@@ -20,11 +20,12 @@ const debugTools = DEBUG_PROFILES.includes(profile);
  * EAS project id (not a secret). Set once after `eas init` (see docs/HUMAN-TODO.md);
  * EAS build servers evaluate this file too, so it must be a literal, not a local env var.
  */
-const EAS_PROJECT_ID: string | undefined = undefined;
+const EAS_PROJECT_ID: string | undefined = 'f8827085-6e06-4898-9bca-ac4c2eee5026';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: brand.displayName,
+  owner: 'balrajdhawan',
   slug: brand.slug,
   version: '0.1.0',
   orientation: 'portrait',
