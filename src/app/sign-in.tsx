@@ -5,6 +5,7 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { brand } from '../brand';
 import { isValidCode, isValidEmail, sendEmailCode, verifyEmailCode } from '../backend/auth';
 import { signInWithGoogle } from '../backend/googleSignIn';
+import { authRedirectUrl } from '../backend/redirect';
 import { getSupabase } from '../backend/supabase';
 import { Button } from '../ui/Button';
 import { colors, ui } from '../ui/theme';
@@ -79,9 +80,11 @@ export default function SignIn() {
             disabled={busy || !isValidEmail(email)}
             onPress={() =>
               run(async () => {
-                await sendEmailCode(sb, email);
+                await sendEmailCode(sb, email, authRedirectUrl());
                 setCodeSent(true);
-                setInfo(`We sent a code to ${email.trim()}. It may take a minute.`);
+                setInfo(
+                  `We sent an email to ${email.trim()}. Type the code from it below — or, if it has a sign-in link instead, tap the link on this phone.`,
+                );
               })
             }
             testID="send-code"

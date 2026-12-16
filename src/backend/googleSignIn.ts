@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
 import { completeOAuthRedirect } from './auth';
+import { authRedirectUrl } from './redirect';
 
 /**
  * "Continue with Google" through the browser (Supabase OAuth, PKCE flow). On Android
@@ -16,12 +16,12 @@ export async function signInWithGoogle(sb: SupabaseClient): Promise<boolean> {
   if (Platform.OS === 'web') {
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: authRedirectUrl() },
     });
     if (error) throw new Error('Google sign-in did not start. Please try again.');
     return true; // the page navigates away
   }
-  const redirectTo = Linking.createURL('auth-callback');
+  const redirectTo = authRedirectUrl();
   const { data, error } = await sb.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo, skipBrowserRedirect: true },

@@ -18,6 +18,8 @@ export function fakeJwt(userId: string, email: string): string {
 
 export type FakeState = {
   otpRequests: string[];
+  /** The sign-in link each OTP email would contain (Supabase's default template sends only a link). */
+  emailLinks: string[];
   consents: { kind: string; version: string; accepted: boolean; created_at: string }[];
   devices: unknown[];
   deleteCalls: unknown[];
@@ -37,6 +39,7 @@ const cors = {
 export async function installFakeBackend(page: Page, init: Partial<FakeState> = {}): Promise<FakeState> {
   const state: FakeState = {
     otpRequests: [],
+    emailLinks: [],
     consents: [],
     devices: [],
     deleteCalls: [],
@@ -65,9 +68,16 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
     const body = req.postData() ? (JSON.parse(req.postData()!) as Record<string, unknown>) : {};
 
     switch (`${req.method()} ${url.pathname}`) {
-      case 'POST /auth/v1/otp':
+      case 'POST /auth/v1/otp': {
         state.otpRequests.push(String(body.email));
+        // Like Supabase with the default template: the email holds a link that verifies
+        // and then redirects to redirect_to with a one-time PKCE code.
+        const code = `email-link-${state.otpRequests.length}`;
+        challenges.set(code, String(body.code_challenge ?? ''));
+        const back = url.searchParams.get('redirect_to') ?? 'http://localhost:3000';
+        state.emailLinks.push(`${back}${back.includes('?') ? '&' : '?'}code=${code}`);
         return json({});
+      }
       case 'POST /auth/v1/verify': {
         if (body.token !== GOOD_CODE) return json({ code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }, 403);
         return json(session(String(body.email)));

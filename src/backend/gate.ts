@@ -9,7 +9,7 @@ export type GateState = {
 };
 
 /** Reachable without signing in. Settings stays reachable so the Debug screen works before sign-in. */
-const PUBLIC = new Set(['sign-in', 'settings', 'debug', 'legal']);
+const PUBLIC = new Set(['sign-in', 'auth-callback', 'settings', 'debug', 'legal']);
 /** Reachable when signed in but consent is not (yet) given. */
 const BEFORE_CONSENT = new Set(['consent', 'legal', 'settings', 'debug', 'delete-account']);
 
@@ -21,6 +21,6 @@ export function decideRoute(s: GateState, firstSegment: string | undefined): Gat
   if (!s.signedIn) return PUBLIC.has(seg) ? { ok: true } : { redirect: '/sign-in' };
   if (s.consent === 'unknown') return BEFORE_CONSENT.has(seg) ? { ok: true } : { wait: true };
   if (s.consent !== 'given') return BEFORE_CONSENT.has(seg) ? { ok: true } : { redirect: '/consent' };
-  if (seg === 'sign-in' || seg === 'consent') return { redirect: '/' };
+  if (seg === 'sign-in' || seg === 'consent' || seg === 'auth-callback') return { redirect: '/' };
   return { ok: true };
 }

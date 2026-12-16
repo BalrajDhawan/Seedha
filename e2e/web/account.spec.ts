@@ -55,6 +55,25 @@ test.describe('ONB-1 sign in', () => {
     expect(state.pkceExchanges).toEqual([{ authCode: 'pkce-code-1', verifierMatched: true }]);
   });
 
+  test('an emailed sign-in link (no code in the email) signs in on the same device', async ({ page }) => {
+    const state = await installFakeBackend(page);
+    await page.goto('/');
+    await page.getByTestId('email-input').fill('owner@example.com');
+    await page.getByTestId('send-code').click();
+    await expect(page.getByText(/tap the link on this phone/)).toBeVisible();
+    const link = state.emailLinks[0]!;
+    expect(link).toMatch(/^http:\/\/127\.0\.0\.1:8089\/auth-callback\?code=email-link-1$/);
+    await page.goto(link);
+    await expect(page.getByTestId('consent-screen')).toBeVisible();
+    expect(state.pkceExchanges).toEqual([{ authCode: 'email-link-1', verifierMatched: true }]);
+  });
+
+  test('a sign-in link with an error shows a message instead of spinning', async ({ page }) => {
+    await installFakeBackend(page);
+    await page.goto('/auth-callback?error=access_denied&error_description=Email+link+is+invalid+or+has+expired');
+    await expect(page.getByTestId('auth-callback')).toContainText('link has expired');
+  });
+
   test('tokens placed in the URL (implicit flow) do not sign anyone in', async ({ page }) => {
     await installFakeBackend(page);
     await page.goto('/#access_token=stolen.token.value&refresh_token=stolen&token_type=bearer&expires_in=3600');

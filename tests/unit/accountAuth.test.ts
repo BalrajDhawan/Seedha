@@ -1,4 +1,4 @@
-import { completeOAuthRedirect, friendlyAuthError, isValidCode, isValidEmail, normalizeEmail, parseAuthCallback } from '../../src/backend/auth';
+import { completeOAuthRedirect, friendlyAuthError, sendEmailCode, isValidCode, isValidEmail, normalizeEmail, parseAuthCallback } from '../../src/backend/auth';
 import { bindAutoRefresh } from '../../src/backend/autoRefresh';
 import { CONSENT_VERSION, needsConsent } from '../../src/backend/consent';
 import { newInstallId } from '../../src/backend/device';
@@ -13,6 +13,7 @@ describe('auth helpers (ONB-1)', () => {
     expect(isValidCode('123456')).toBe(true);
     expect(isValidCode(' 12345678 ')).toBe(true);
     expect(isValidCode('12345')).toBe(false);
+    expect(isValidCode('87654321')).toBe(true); // tolerates 8-digit codes if the project setting changes
     expect(isValidCode('12a456')).toBe(false);
   });
 
@@ -54,6 +55,28 @@ describe('auth helpers (ONB-1)', () => {
   });
 });
 
+describe('emailed sign-in links (hosted templates without a code)', () => {
+  it('asks Supabase to send the link back to the app', async () => {
+    const signInWithOtp = jest.fn(async () => ({ error: null }));
+    await sendEmailCode({ auth: { signInWithOtp } } as never, ' Me@Example.com ', 'phoneagent://auth-callback');
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email: 'me@example.com',
+      options: { shouldCreateUser: true, emailRedirectTo: 'phoneagent://auth-callback' },
+    });
+  });
+
+  it('exchanges each code only once, even if two places finish the same redirect', async () => {
+    let resolve!: (v: { error: null }) => void;
+    const exchangeCodeForSession = jest.fn(() => new Promise<{ error: null }>((r) => (resolve = r)));
+    const sb = { auth: { exchangeCodeForSession } };
+    const a = completeOAuthRedirect(sb, 'phoneagent://auth-callback?code=same-code');
+    const b = completeOAuthRedirect(sb, 'auth-callback?code=same-code');
+    resolve({ error: null });
+    await Promise.all([a, b]);
+    expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('token auto-refresh follows the app state', () => {
   it('runs only in the foreground and stops on cleanup', () => {
     const auth = { startAutoRefresh: jest.fn(async () => {}), stopAutoRefresh: jest.fn(async () => {}) };
@@ -90,7 +113,7 @@ describe('route gate', () => {
   it('sends signed-out users to sign-in, but keeps settings/debug/legal reachable', () => {
     expect(decideRoute(s({}), undefined)).toEqual({ redirect: '/sign-in' });
     expect(decideRoute(s({}), 'delete-account')).toEqual({ redirect: '/sign-in' });
-    for (const seg of ['sign-in', 'settings', 'debug', 'legal']) expect(decideRoute(s({}), seg)).toEqual({ ok: true });
+    for (const seg of ['sign-in', 'auth-callback', 'settings', 'debug', 'legal']) expect(decideRoute(s({}), seg)).toEqual({ ok: true });
   });
   it('cannot skip consent', () => {
     for (const c of ['needed', 'error'] as const) {
@@ -105,6 +128,8 @@ describe('route gate', () => {
     expect(decideRoute(ok, undefined)).toEqual({ ok: true });
     expect(decideRoute(ok, 'sign-in')).toEqual({ redirect: '/' });
     expect(decideRoute(ok, 'consent')).toEqual({ redirect: '/' });
+    expect(decideRoute(ok, 'auth-callback')).toEqual({ redirect: '/' });
+    expect(decideRoute(s({ signedIn: true, consent: 'needed' }), 'auth-callback')).toEqual({ redirect: '/consent' });
   });
 });
 

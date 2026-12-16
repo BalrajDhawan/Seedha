@@ -36,6 +36,7 @@ function Gate() {
       <Stack>
         <Stack.Screen name="index" options={{ title: brand.displayName }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerBackVisible: false }} />
+        <Stack.Screen name="auth-callback" options={{ title: 'Signing in', headerBackVisible: false }} />
         <Stack.Screen name="consent" options={{ title: 'Before you start', headerBackVisible: false }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete my account' }} />

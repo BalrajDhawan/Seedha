@@ -13,8 +13,17 @@ export const isValidEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@
 /** Supabase email codes are 6 digits by default (configurable up to 10). */
 export const isValidCode = (code: string): boolean => /^\d{6,10}$/.test(code.trim());
 
-export async function sendEmailCode(sb: SupabaseClient, email: string): Promise<void> {
-  const { error } = await sb.auth.signInWithOtp({ email: normalizeEmail(email), options: { shouldCreateUser: true } });
+/**
+ * Sends the sign-in email. It contains a 6-digit code when the Supabase template has
+ * `{{ .Token }}`; with the default template it contains only a link, which comes back
+ * to `redirectTo` (the app's /auth-callback screen) with a PKCE code. The link works
+ * on the phone that asked for it (the PKCE verifier is stored there).
+ */
+export async function sendEmailCode(sb: SupabaseClient, email: string, redirectTo?: string): Promise<void> {
+  const { error } = await sb.auth.signInWithOtp({
+    email: normalizeEmail(email),
+    options: { shouldCreateUser: true, emailRedirectTo: redirectTo },
+  });
   if (error) throw new Error(friendlyAuthError(error.message));
 }
 
@@ -69,11 +78,24 @@ type CodeExchanger = {
   };
 };
 
-/** Finishes Google sign-in from the redirect URL. Throws a plain-language error on any problem. */
-export async function completeOAuthRedirect(sb: CodeExchanger, url: string): Promise<void> {
+// One exchange per code: on Android the Google redirect reaches both the browser
+// session and the /auth-callback route, and a code can only be exchanged once.
+const exchanges = new Map<string, Promise<void>>();
+
+/**
+ * Finishes Google sign-in or an emailed sign-in link from the redirect URL.
+ * Throws a plain-language error on any problem.
+ */
+export function completeOAuthRedirect(sb: CodeExchanger, url: string): Promise<void> {
   const r = parseAuthCallback(url);
-  if ('rejected' in r) throw new Error('Google sign-in did not finish. Please try again.');
-  if ('error' in r) throw new Error('Google sign-in was refused. Please try again.');
-  const { error } = await sb.auth.exchangeCodeForSession(r.code, r.flowId ? { flowId: r.flowId } : undefined);
-  if (error) throw new Error('Google sign-in did not finish. Please try again.');
+  if ('rejected' in r) return Promise.reject(new Error('Sign-in did not finish. Please try again.'));
+  if ('error' in r) return Promise.reject(new Error('Sign-in was refused or the link has expired. Please try again.'));
+  const existing = exchanges.get(r.code);
+  if (existing) return existing;
+  const p = (async () => {
+    const { error } = await sb.auth.exchangeCodeForSession(r.code, r.flowId ? { flowId: r.flowId } : undefined);
+    if (error) throw new Error('Sign-in did not finish. Open the link on the same phone where you asked for it, or ask for a new one.');
+  })();
+  exchanges.set(r.code, p);
+  return p;
 }
