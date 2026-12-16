@@ -162,6 +162,7 @@ function ProviderDetails({ id }: { id: ProviderId }) {
             onPress={() => void ai.setModel(id, m)}
             accessibilityRole="radio"
             accessibilityState={{ checked: m === model }}
+            aria-checked={m === model}
             testID={`model-${id}-${m}`}
             style={[ui.buttonSecondary, { paddingVertical: 8, paddingHorizontal: 12 }, m === model ? { borderWidth: 3, borderColor: colors.primary } : null]}
           >
