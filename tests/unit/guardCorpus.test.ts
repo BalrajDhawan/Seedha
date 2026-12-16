@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 
-import { classifyTapDetail } from '../../src/agent/guards';
+import { classifyTapDetail, foldLabel } from '../../src/agent/guards';
 import { decideTap } from '../../src/agent/safety/decide';
 import { DEFAULT_SAFETY_SETTINGS } from '../../src/agent/safety/settings';
 import { loadFixture } from '../harness/simulator';
 import { BUILTIN_BLOCKED_APPS, BUILTIN_PAYMENT_APPS } from '../../src/agent/safety/lists';
-import { recipientStatus } from '../../src/agent/safety/recipient';
+import { KO, recipientStatus, SKIP_AT_START, STOP_WORDS, TRIGGERS } from '../../src/agent/safety/recipient';
 import { redactCodes, typingRefusal } from '../../src/agent/safety/secrets';
 
 /**
@@ -75,5 +75,24 @@ describe('built-in app lists: the JS copy equals the native copy (SafetyLists.kt
   });
   it('blocked apps (password managers, authenticators)', () => {
     expect(block('BUILTIN_BLOCKED_APPS')).toEqual([...BUILTIN_BLOCKED_APPS].sort());
+  });
+});
+
+describe('recipient word lists: the JS copy equals the native copy (RecipientGuard.kt; review M5-round2 SHOULD-8)', () => {
+  const kt = fs.readFileSync(
+    path.join(__dirname, '../../modules/seedha-agent/android/src/main/java/dev/balraj/phoneagent/core/guard/RecipientGuard.kt'),
+    'utf8',
+  );
+  const words = (name: string) => {
+    const m = new RegExp(`val ${name}[^=]*= (?:setOf|listOf)\\(([\\s\\S]*?)\\)`).exec(kt);
+    return [...new Set([...(m?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((x) => foldLabel(x[1]!)))].sort();
+  };
+  it.each([
+    ['STOP_WORDS', STOP_WORDS],
+    ['TRIGGERS', TRIGGERS],
+    ['KO', KO],
+    ['SKIP_AT_START', SKIP_AT_START],
+  ] as const)('%s', (name, js) => {
+    expect(words(name)).toEqual([...js].sort());
   });
 });

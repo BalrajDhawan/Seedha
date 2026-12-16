@@ -43,6 +43,7 @@ export function foldLabel(s: string): string {
     .normalize('NFC')
     .replace(/ँ/g, 'ं') // chandrabindu -> anusvara
     .replace(/[­​-‍⁠﻿]/g, '') // soft hyphen, zero-width space/joiners
+    .replace(/[\u0966-\u096F]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x0966 + 48)) // Devanagari digits -> 0-9 (M5 round 3)
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
@@ -56,10 +57,14 @@ const PAYMENT_STRONG = [
   /\b(transfer|subscribe)\b.*(₹\s?\d|\brs\.?\s?\d|\binr\s?\d)/,
   // M5 round 2 (review MUST-3): money sent from chat / social apps ("Send money", WhatsApp payments).
   /\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\b/, /\brecharge now\b/, /\bdonate( now)?\b/,
+  /\b(send|buy|gift|redeem) (a )?gift ?cards?\b/,
 ];
 const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'ऑर्डर दें', 'पे करें', 'पैसे भेज', 'पैसे ट्रांसफर', 'पैसे मांग'].map(foldLabel);
-/** M5 round 2 (MUST-3): a currency amount ("Send ₹500", "Request ₹500", "Tip ₹20", "Rent ₹99"). */
-const MONEY = /(₹|\brs\.?|\binr)\s?\d/;
+/**
+ * A currency amount: "₹500", "Rs 500", "INR 500", "$20", "€20", "£20", and (M5 round 3, review
+ * M5-round2 MUST-1) "500 rupees / rupaye / rs / रुपये / रु / 500 /-" (Devanagari digits are folded first).
+ */
+const MONEY = /(₹|\brs\.?|\binr|[$€£])\s?\d|\d\s?(rupees?|rupaye|rupaiye|rupaya|rs\.?|inr|bucks|dollars?|euros?|pounds?)\b|\d\s?(रुपये|रुपए|रुपया|रुपयों|रु)|\d\s?\/-/;
 const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
 const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
 /** Removed before the generic check: app names and settings entries, not pay buttons. */

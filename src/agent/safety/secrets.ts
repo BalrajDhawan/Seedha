@@ -22,12 +22,12 @@ export function foldDigits(s: string): string {
 
 /** Words that mark a text as being about a code (English + Hindi). */
 export const CODE_WORDS =
-  /\b(otp|one[- ]time|verification|verify|passcode|pass code|security code|log ?in|sign ?in|auth(entication)? code|2fa|code|pin|password|key|do not share|don'?t share)\b|ओटीपी|कोड|सत्यापन|लॉगिन|पिन|पासवर्ड/;
+  /\b(otp|one[- ]time|verification|verify|passcode|pass code|security code|log ?in|sign ?in|auth(entication)? code|2fa|code|pin|password|key|do not share|don'?t share|not to be shared)\b|ओटीपी|कोड|सत्यापन|लॉगिन|पिन|पासवर्ड/;
 // A 4–8 digit group, "123 456", "123-456" or "48 29 13", not touching other digits. No lookbehind (Hermes).
-const CODE_GROUP = /(^|[^0-9])([0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{4,8})(?![0-9])/g;
-const ONLY_CODE = /^\s*([0-9]{6,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3})\s*$/;
+const CODE_GROUP = /(^|[^0-9])([0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{4,8}|[0-9](?:[ -][0-9]){3,7})(?![0-9])/g;
+const ONLY_CODE = /^\s*([0-9]{6,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9](?:[ -][0-9]){5,7})\s*$/;
 /** A text that is nothing but a 4–8 digit code (used next to code context on the same screen). */
-const BARE_CODE = /^\s*([0-9]{4,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3})\s*$/;
+const BARE_CODE = /^\s*([0-9]{4,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9](?:[ -][0-9]){3,7})\s*$/;
 
 /** Hides one-time codes in a piece of screen text (see above). Devanagari digits come back as ASCII. */
 export function redactCodes(text: string): string {
@@ -50,8 +50,18 @@ export function redactBareCode(text: string, codeContext: boolean): string {
 const SECRET_FIELD =
   /\b(password|passcode|passwd|pin|mpin|upi pin|otp|one[- ]time|verification code|security code|cvv|cvc|card number|card no|debit card|credit card|expiry|expiration|valid thru|mm ?\/ ?yy|upi id|vpa|account number|account no|acc no|ifsc|routing number|iban|swift)\b|पासवर्ड|पिन|ओटीपी|कार्ड/;
 const POSTAL_PIN = /\bpin ?code\b|\bpincode\b/g;
-/** Fields where a plain number is ordinary (a year in search, a postal PIN code, an amount, a phone number). */
-const NUMBER_FIELD = /\b(search|query|pin ?code|pincode|postal|zip|year|amount|qty|quantity|phone|mobile|age|count|price)\b|खोज/;
+/**
+ * Where a plain number is ordinary (M5 round 3, review M5-round2 SHOULD-1 — never a bare code into a
+ * search box): a 4-digit year (19xx / 20xx) in a search field, a 5–6 digit postal code in a PIN-code /
+ * ZIP field, a phone number (10+ digits) in a phone field, an amount (up to 7 digits) in an amount field.
+ */
+function plainNumberIsFine(field: string, t: string): boolean {
+  if (/\b(search|query)\b|खोज/.test(field)) return /^(19|20)[0-9]{2}$/.test(t);
+  if (/\b(pin ?code|pincode|postal|zip)\b/.test(field)) return /^[0-9]{5,6}$/.test(t);
+  if (/\b(phone|mobile)\b/.test(field)) return /^\+?[0-9 -]+$/.test(t) && t.replace(/[^0-9]/g, '').length >= 10;
+  if (/\b(amount|price|qty|quantity)\b/.test(field)) return /^[0-9]{1,7}$/.test(t);
+  return false;
+}
 const CARD_RUN = /[0-9](?:[ -]?[0-9]){12,18}/g;
 
 function luhn(digits: string): boolean {
@@ -89,8 +99,7 @@ export function typingRefusal(fieldLabel: string, text: string): string | null {
   }
   const t = foldDigits(text.trim());
   if (containsCardNumber(t)) return 'That contains a card number. Card details are never typed.';
-  const plainNumberField = NUMBER_FIELD.test(field) && /^[0-9 -]+$/.test(t);
-  if (!plainNumberField) {
+  if (!plainNumberIsFine(field, t)) {
     if (ONLY_CODE.test(t) || /^[0-9]{4,5}$/.test(t) || redactCodes(t) !== t) {
       return 'That looks like (or contains) a one-time code. Codes are never typed by the assistant.';
     }

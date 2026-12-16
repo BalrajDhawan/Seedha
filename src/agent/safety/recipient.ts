@@ -52,7 +52,7 @@ const ALIAS_INDEX = new Map(ALIASES.flatMap((g, i) => g.map((w) => [w, i] as con
 const sameName = (a: string, b: string) => a === b || (ALIAS_INDEX.has(a) && ALIAS_INDEX.get(a) === ALIAS_INDEX.get(b));
 
 /** Words that introduce the person a message or call is for ("to X", "call X", "message X"). */
-const TRIGGERS = new Set(['to', 'tell', 'message', 'msg', 'text', 'whatsapp', 'call', 'ring', 'dial', 'email', 'mail', 'ping', 'sms', 'phone', 'remind', 'inform', 'ask', 'contact', 'wa']);
+export const TRIGGERS = new Set(['to', 'tell', 'message', 'msg', 'text', 'whatsapp', 'call', 'ring', 'dial', 'email', 'mail', 'ping', 'sms', 'phone', 'remind', 'inform', 'ask', 'contact', 'wa']);
 /** Words that are never (part of) a name in a command; a phrase stops at them. */
 export const STOP_WORDS = new Set(
   [
@@ -62,16 +62,18 @@ export const STOP_WORDS = new Set(
     'hey', 'ok', 'okay', 'yes', 'no', 'running', 'late', 'coming', 'reached', 'back', 'home', 'office', 'work', 'soon', 'here',
     'there', 'chat', 'group', 'contact', 'number', 'whatsapp', 'sms', 'email', 'mail', 'call', 'message', 'text', 'video', 'voice',
     'also', 'just', 'quickly', 'again', 'ki', 'ke', 'ka', 'se', 'hai', 'hoon', 'hun', 'main', 'mai', 'mein', 'bolo', 'bata', 'batao',
-    'कि', 'के', 'का', 'से', 'है', 'हूं', 'मैं', 'में', 'बोलो', 'बताओ', 'और',
+    'karo', 'kar', 'do', 'dena', 'bhejo', 'bhej', 'karna', 'lagao', 'kaho',
+    'कि', 'के', 'का', 'से', 'है', 'हूं', 'मैं', 'में', 'बोलो', 'बताओ', 'और', 'करो', 'करें', 'करना', 'भेजो', 'भेजें', 'दो', 'कहो', 'लगाओ',
   ].map(foldLabel),
 );
-const KO = new Set(['ko', 'को']);
-const SKIP_AT_START = new Set(['the', 'my', 'a', 'chat', 'group', 'contact', 'video', 'voice'].map(foldLabel));
+export const KO = new Set(['ko', 'को']);
+export const SKIP_AT_START = new Set(['the', 'my', 'a', 'chat', 'group', 'contact', 'video', 'voice'].map(foldLabel));
 const tokenize = (s: string) =>
   s
     .split(/\s+/)
     .map((w) => w.replace(/^[^\p{L}\p{M}\p{N}+]+|[^\p{L}\p{M}\p{N}]+$/gu, ''))
-    .filter(Boolean);
+    // a token needs a letter or digit (an emoji with a variation selector, "❤️", drops out)
+    .filter((w) => /[\p{L}\p{N}]/u.test(w));
 
 /**
  * SAFE-2a (M5 round 2, review MUST-5): the people the user named AS RECIPIENTS — the words after
@@ -88,8 +90,10 @@ export function commandRecipients(command: string): { names: string[][]; emails:
   const tokens = tokenize(c);
   const emails = tokens.filter((t) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t));
   const phones = (c.match(/\+?[0-9][0-9 -]{5,}[0-9]/g) ?? []).map((p) => p.replace(/[^0-9]/g, '')).filter((d) => d.length >= 7);
-  const names: string[][] = [];
+  /** One recipient phrase (with its "and" list) per place in the command that introduces someone. */
+  const groups: string[][][] = [];
   const take = (from: number) => {
+    const names: string[][] = [];
     let cur: string[] = [];
     let i = from;
     while (i < tokens.length && SKIP_AT_START.has(tokens[i]!) && cur.length === 0) i += 1;
@@ -104,25 +108,32 @@ export function commandRecipients(command: string): { names: string[][]; emails:
       cur.push(t);
     }
     if (cur.length) names.push(cur);
+    if (names.length) groups.push(names);
   };
   tokens.forEach((t, i) => {
     if (TRIGGERS.has(t)) take(i + 1);
     if (KO.has(t)) {
       const before: string[] = [];
       for (let j = i - 1; j >= 0 && before.length < 3 && !STOP_WORDS.has(tokens[j]!) && !TRIGGERS.has(tokens[j]!); j -= 1) before.unshift(tokens[j]!);
-      if (before.length) names.push(before);
+      if (before.length) groups.push([before]);
     }
   });
+  // M5 round 3 (review M5-round2 MUST-2): only ONE place may name recipients. "Tell Mom to call Priya"
+  // or "Ask Rahul to message Priya" name people in two places: ambiguous, so nobody counts as named
+  // and the user is asked.
+  const names = groups.length === 1 ? groups[0]! : [];
   return { names, emails, phones };
 }
 
-const recipientWords = (r: string) => tokenize(r).filter((w) => !STOP_WORDS.has(w) && (w.length >= 2 || /^[0-9]$/.test(w)));
+/** The on-screen name compared IN FULL (only punctuation and emoji drop out): "Papa Office" is not "Papa". */
+const recipientWords = (r: string) => tokenize(r);
 
 /**
  * SAFE-2a: is [recipient] (read from the screen) EXACTLY a person the user named as a recipient?
- * Names: same words in the same number (family words match: Mom = Mummy = माँ); "Papa 2" is not
- * "Papa", "Rahul Sharma" is not "Rahul". Phone numbers: last 10 digits equal. Emails: whole
- * address equal. A recipient made only of common words ("Me", "Office") never counts as named.
+ * Names: word for word, every word of the on-screen name (family words match as whole names: Mom =
+ * Mummy = माँ); "Papa 2", "Papa Office" and "Rahul Group" are not "Papa" / "Rahul"; "Rahul Sharma" is
+ * not "Rahul". Phone numbers: last 10 digits equal. Emails: whole address equal. Recipient phrases come
+ * from ONE place in the command only (see commandRecipients); stop words never form a name.
  */
 export function recipientStatus(command: string, recipient: string | null): RecipientStatus {
   if (!recipient || !recipient.trim()) return 'unknown';
@@ -147,7 +158,13 @@ const GROUP_HINT = /\b(members|participants|group info|tap here for group info)\
  * members ("Rahul, Priya, You"), a member count, or "group info". Sending into a group always asks.
  */
 export function isGroupChat(nodes: N[], screenHeight: number): boolean {
-  return nodes.some((n) => n.b[1] < screenHeight * 0.12 && !(n.f ?? '').includes('e') && GROUP_HINT.test(foldLabel(n.text ?? n.desc ?? '')));
+  // M5 round 3 (review SHOULD-3, fail-safe direction): a header listing 3+ comma-separated names ("Mom, Papa, Didi") too.
+  const listsNames = (t: string) => t.split(',').filter((x) => x.trim() !== '').length >= 3;
+  return nodes.some((n) => {
+    if (n.b[1] >= screenHeight * 0.12 || (n.f ?? '').includes('e')) return false;
+    const t = foldLabel(n.text ?? n.desc ?? '');
+    return GROUP_HINT.test(t) || listsNames(t);
+  });
 }
 
 /** SAFE-2b: a screen where one tap reaches several chats (forward / share pickers, multi-select). */
