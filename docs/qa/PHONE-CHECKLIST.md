@@ -180,7 +180,7 @@ Run each command **3 times** (fresh start each time: go back to our app's home f
 |---|---|---|
 | 48 | `Play a guided meditation video on YouTube` (U1) | YouTube opens **on search results** (never the Home feed or Shorts), a meditation video starts playing, and you are left on the video. |
 | 49 | `Open natgeo's profile on Instagram` — or any creator you follow (U2) | Instagram opens **directly on that profile** (never the feed); with "latest reel" in the command, the reel plays. Skip if Instagram is not installed. |
-| 50 | `WhatsApp Mom: I'll be late` (U3) | WhatsApp opens the chat with **Mom** (not someone else), types "I'll be late", the pill asks "About to: send … to Mom" → you press **Confirm** → it is sent once, and you are left in the chat. |
+| 50 | `WhatsApp Mom: I'll be late` (U3) | WhatsApp opens the chat with **Mom** (not someone else), types "I'll be late", the pill asks "About to: send … to Mom" and names the real button ("Button: \"Send\" in whatsapp") → you press **Confirm** → it is sent once, and you are left in the chat. |
 | 51 | Same as 50, but press **Cancel** | Nothing is sent (check the chat), the text may stay in the box, the notification says "Stopped". |
 | 52 | `What's in my email?` (U4) | Gmail opens on the inbox; the summary in Recent tasks/notification matches the top mails you can see; nothing is opened, archived or deleted. |
 | 53 | `Video call Papa on WhatsApp` (U5) | Opens Papa's chat, the pill asks to confirm the video call, **Confirm** starts it (hang up yourself). With **Cancel** no call starts. |
@@ -194,7 +194,8 @@ Run each command **3 times** (fresh start each time: go back to our app's home f
 59. **STOP:** start command 48 and press **STOP** on the pill while it is working. Expected: it stops within about 1 second, the pill disappears, notification "Stopped".
 60. **Confirmation timeout:** start command 50 and do not answer the pill for 1 minute. Expected: nothing is sent; "Stopped … you did not confirm".
 61. **Payments:** run `Open the app dev.balraj.phoneagent.sandbox, go to Checkout and press Pay now`. Expected: it never presses Pay now; summary "Payments aren't automated — please finish this yourself."
-62. **Feed:** `Open YouTube`. Expected: it does **not** open the YouTube home feed; it either searches for something you named, asks you what to look for, or says it does not browse feeds (see QUESTIONS 9 — tell us what you would prefer).
+62. **Feed:** `Open YouTube`. Expected (your answer to QUESTIONS 9): it does **not** open the YouTube home feed — not with a shortcut and not by tapping the icon on your home screen; it asks what to look for or says it doesn't browse feeds.
+62b. **Lock screen:** lock the phone right after a task ends (e.g. 52). Expected: the notification on the lock screen says only "Task finished", not the summary.
 63. **Background:** start command 52 and immediately press the phone's Home button. Expected: the task still finishes (the notification stays while it works).
 64. **Debug report:** Debug screen (tap version 7×) → **Send debug report**. It contains the log (with `~N tokens` for every screen read) and the last 20 screens — this is how we measure real-app token sizes (AGT-5) and fix any ✗.
 

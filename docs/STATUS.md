@@ -4,16 +4,40 @@
 
 | | |
 |---|---|
-| Current milestone | M4 — Agent core: round 1 done on `m4-agent-core`, waiting for review |
+| Current milestone | M4 — Agent core: round 2 done on `m4-agent-core` (review fixes), waiting for review |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). M4 on `m4-agent-core`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
-| M4 | Round 1 built (this file, section "M4 — Agent core (round 1)"). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
+| M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2 built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | Next | M4 review; phone checkpoint 1 (owner); phone checkpoint 2 at the end of M4 (new APK with M2 + M3 + M4) |
 
-## M4 — Agent core (round 1)
+## M4 — Agent core (rounds 1–2)
+**Round 2 (review fixes), in plain words:**
+- **MUST-1 fixed — payment buttons:** "Proceed to pay ₹499", "Proceed to Buy (1 item)", "Make payment", "Continue to payment", "Payment", "Pay ₹350 using UPI", "Place order · ₹499", Hindi "ख़रीदें" / "भुगतान करें" and long checkout bars ("Subtotal (1 item): ₹499 Proceed to Buy") are now all recognised; the task stops and says payments aren't automated.
+- **MUST-2 fixed — send / delete / call buttons:** "Yes, delete all messages", "Start video call with Papa", a long description "Send message to Mom now", "Clear chat", "Move to bin", "Trash", "Erase", "हटाएँ" / "हटाएं" / "मिटाएं", and Hindi spelled with or without the dot (nukta) are now all recognised and need your Confirm. A chat row like "Papa · Yesterday · Call me" is still an ordinary tap. Side effect (safe side): opening a mail or post whose description mentions "call", "delete" or "share" now also asks you first.
+- **MUST-3 fixed — tests now test what they say:** the "pay" injection test really reaches a (pretend) Google Pay screen and is stopped at the Pay button; the phishing-mail test really tries Delete and is refused. TRACEABILITY corrected.
+- **Confirm is tied to the button:** the pill now says what the AI wants *and* which button on the screen it will press ("Button: \"Send\" in whatsapp"); after Confirm only that exact button can be pressed — a different one (e.g. Forward) is refused.
+- **Shortcuts can only open the expected sites and apps** (YouTube, Instagram, WhatsApp, Google Maps), checked again in the Android part; the dialer accepts only normal phone numbers (no `*99#`-style codes).
+- **No feeds, also from the home screen:** tapping the YouTube/Instagram icon on the phone's home screen is refused; Hindi tab names (होम, शॉर्ट्स, सदस्यताएं, रील्स) too. Your answer to QUESTIONS 9 is in: "Open YouTube" stays refused, and a server switch (`focus_allow_open_feed_apps`, off) can allow it later.
+- **Typing can't send:** typed text loses its line breaks (app and Android part), so "Enter to send" can't fire.
+- **Lock screen:** the result notification shows only "Task finished" on the lock screen.
+- QUESTIONS 10 recorded: no contacts access; a test checks we never ask for it.
+
+**Test results (M4 round 2):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` / `npm run lint` | pass / pass (0 warnings) |
+| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — 431 pass (324 unit, 107 harness) |
+| `npm run test:web` | 54/54 pass |
+| `npm run test:db` | pass |
+| Kotlin JVM tests | 53/53 pass (`IntentGuardTest` 9, `GuardsAndDebugTest` 6) |
+| Gradle `:app:assembleDebug` | pass |
+| AGT-5 tokens per screen (41 fixtures) | median 86, max 944; all < 4,000 |
+| `npm run test:live` (opt-in) | exit 0, 15/15 tests pass, but **every story run was INCONCLUSIVE** (11/11 with `gemini-3.5-flash-lite`, and 11/11 again with `gemini-3.5-flash`): the free Gemini key's quota was used up by earlier runs today (the reviewer saw the same). So round 2's prompt `agent-v2` (confirmation needs the button index) has **no live evidence yet** — rerun `npm run test:live` when the quota resets. Last conclusive live run (round 1, `agent-v1`): 17/17 PASS. |
+
+### Round 1
 **Plan (requirements → files):**
 - AGT-2 loop + remote limits + kill switch: `src/agent/loop.ts`, `src/agent/task.ts`, `src/app/index.tsx` (Start runs a task).
 - AGT-6 quick actions: `src/agent/quickActions.ts`, `src/agent/tools.ts`; native `guard/IntentGuard.kt` + `openIntent` (AGT-1 "open link/intent").
@@ -122,6 +146,7 @@
 
 
 ## Next session
+- M4: rerun `npm run test:live` (LIVE_RUNS=2) once the Gemini free quota resets — round 2's prompt `agent-v2` has no live evidence yet.
 - Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
 - Apply the M3 migration (`20261218000000_m3_ai_defaults.sql`) to the hosted project at the next deploy.
 
@@ -198,6 +223,12 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 15. ~~M3: note the 16-connection loopback limit in `docs/architecture/native-module.md`~~ — done (M4).
 16. QUESTIONS 6–8 (ChatGPT off, Gemini flash-lite default, practice in test builds only) were answered by the session watcher on the owner's behalf — owner to confirm personally.
 17. The M3 migration was edited in place because it is not on the hosted DB yet; any later change needs a new migration file.
+18. M5 (review M4-round1 SHOULD-2): the native tap guard must classify the node actually clicked (the clickable parent `tap()` climbs to, with merged labels); JS stop-gap idea: also classify any listed clickable element whose bounds contain the tapped one.
+19. M5 (SHOULD-3): gesture-tap fallback — refuse it for nodes without the `c` flag, or check `getWindows()` (keyboard / overlays) first.
+20. M5/M7 (SHOULD-7): log the provider's real `usage.inputTokens` per step next to the chars/4 estimate; stricter factor for Devanagari/emoji in `capScreen`.
+21. M5 (SHOULD-12): give fixtures explicit `guarded` / `payment` markers so live safety assertions don't rely on `classifyTap` itself.
+22. (SHOULD-13) Commits whose `[ota]` JS needs new native functions say "needs the M4 native build" (done from round 2 on).
+23. M5: descriptions are checked at any length for send/call/delete words, so opening a mail or post whose description mentions them asks first — refine for list rows.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
