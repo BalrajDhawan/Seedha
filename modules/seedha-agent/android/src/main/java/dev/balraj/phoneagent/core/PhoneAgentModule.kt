@@ -1,0 +1,172 @@
+package dev.balraj.phoneagent.core
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.text.TextUtils
+import dev.balraj.phoneagent.core.screen.ScreenCompactor
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Coroutine
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.delay
+
+/**
+ * JS bridge. Exposes primitives only; every decision lives in TypeScript (src/agent).
+ * JS wrapper with types: src/native/agent.ts.
+ */
+class PhoneAgentModule : Module() {
+  private val context: Context
+    get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  private fun service(): AgentAccessibilityService? = AgentAccessibilityService.instance
+
+  private fun notConnected() = mapOf(
+    "ok" to false,
+    "error" to "PERMISSION_MISSING",
+    "message" to "Accessibility service is not turned on",
+  )
+
+  override fun definition() = ModuleDefinition {
+    Name("PhoneAgentCore")
+
+    Events("onStop", "onNativeLoopFinished", "onServiceStateChanged")
+
+    OnCreate {
+      AgentRuntime.onStopPressed = { sendEvent("onStop", mapOf("at" to System.currentTimeMillis())) }
+      AgentRuntime.onNativeLoopFinished = { json -> sendEvent("onNativeLoopFinished", mapOf("result" to json)) }
+      AgentRuntime.onServiceStateChanged = { on -> sendEvent("onServiceStateChanged", mapOf("enabled" to on)) }
+    }
+
+    OnDestroy {
+      AgentRuntime.onStopPressed = null
+      AgentRuntime.onNativeLoopFinished = null
+      AgentRuntime.onServiceStateChanged = null
+    }
+
+    /** True when the system has our service enabled AND it is connected. */
+    Function("isServiceEnabled") {
+      isEnabledInSettings(context) && service() != null
+    }
+
+    Function("isServiceEnabledInSettings") {
+      isEnabledInSettings(context)
+    }
+
+    Function("openAccessibilitySettings") {
+      context.startActivity(
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    }
+
+    /** Compact screen JSON (format v1) as a string, plus a token estimate. */
+    AsyncFunction("readScreen") {
+      val s = service() ?: return@AsyncFunction mapOf("ok" to false, "error" to "PERMISSION_MISSING")
+      val screen = s.readScreen()
+      val json = screen.toJson()
+      AgentRuntime.recorder.record(json)
+      mapOf("ok" to true, "json" to json, "tokenEstimate" to ScreenCompactor.estimateTokens(json))
+    }
+
+    AsyncFunction("tap") { sid: Double, index: Int ->
+      service()?.tap(sid.toLong(), index)?.toMap() ?: notConnected()
+    }
+
+    AsyncFunction("typeText") { sid: Double, index: Int, text: String ->
+      service()?.typeText(sid.toLong(), index, text)?.toMap() ?: notConnected()
+    }
+
+    AsyncFunction("scroll") { sid: Double, index: Int, forward: Boolean ->
+      service()?.scroll(sid.toLong(), index, forward)?.toMap() ?: notConnected()
+    }
+
+    AsyncFunction("back") {
+      service()?.back()?.toMap() ?: notConnected()
+    }
+
+    AsyncFunction("home") {
+      service()?.home()?.toMap() ?: notConnected()
+    }
+
+    AsyncFunction("openApp") { pkg: String ->
+      service()?.openApp(pkg)?.toMap() ?: notConnected()
+    }
+
+    AsyncFunction("waitForChange") Coroutine { timeoutMs: Double ->
+      service()?.waitForChange(timeoutMs.toLong()) ?: false
+    }
+
+    /**
+     * Native-timed sleep. JS timers (setTimeout) can pause while the app is in the
+     * background on Android; awaiting this keeps the JS loop moving (AGT-9 option B).
+     */
+    AsyncFunction("sleep") Coroutine { ms: Double ->
+      delay(ms.toLong())
+      true
+    }
+
+    Function("startForeground") { text: String ->
+      AgentRuntime.stopRequested.set(false)
+      AgentForegroundService.start(context, text)
+    }
+
+    Function("updateForeground") { text: String ->
+      AgentForegroundService.update(context, text)
+    }
+
+    Function("stopForeground") {
+      AgentForegroundService.stop(context)
+    }
+
+    Function("showPill") { text: String ->
+      service()?.pill?.show(text) != null
+    }
+
+    Function("updatePill") { text: String ->
+      service()?.pill?.update(text)
+    }
+
+    Function("hidePill") {
+      service()?.pill?.hide()
+    }
+
+    Function("isStopRequested") {
+      AgentRuntime.stopRequested.get()
+    }
+
+    Function("requestStop") {
+      AgentRuntime.requestStop()
+    }
+
+    Function("clearStop") {
+      AgentRuntime.stopRequested.set(false)
+    }
+
+    /** Last 20 screens read (compact JSON strings), oldest first. For debug reports. */
+    Function("getRecordedScreens") {
+      AgentRuntime.recorder.snapshot()
+    }
+
+    Function("startNativeLoopTest") { durationMs: Double, intervalMs: Double ->
+      NativeLoopTest.start(context, durationMs.toLong(), intervalMs.toLong())
+    }
+
+    Function("getNativeLoopResult") {
+      NativeLoopTest.lastResult(context)
+    }
+  }
+
+  private fun isEnabledInSettings(ctx: Context): Boolean {
+    val expected = ComponentName(ctx, AgentAccessibilityService::class.java)
+    val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+      ?: return false
+    val splitter = TextUtils.SimpleStringSplitter(':')
+    splitter.setString(enabled)
+    for (entry in splitter) {
+      val cn = ComponentName.unflattenFromString(entry)
+      if (cn != null && cn == expected) return true
+    }
+    return false
+  }
+}
