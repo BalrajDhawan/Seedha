@@ -4,14 +4,14 @@
 
 | | |
 |---|---|
-| Current milestone | M4 — Agent core: **PASS** in round 2; round 3 polish (pre-checkpoint SHOULDs) done on `m4-agent-core`, ready to merge |
+| Current milestone | M4 — Agent core: **PASS** (round 2), rounds 3–4 pre-checkpoint polish also **PASS** (`docs/review/M4-round4.md`); ready to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). M4 on `m4-agent-core`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
-| M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: pre-checkpoint polish. Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
-| Next | M4 review; phone checkpoint 1 (owner); phone checkpoint 2 at the end of M4 (new APK with M2 + M3 + M4) |
+| M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
+| Next | Owner merges M4; rerun `npm run test:live` once the Gemini quota resets (agent-v2 has no live evidence yet); new preview APK (M2 + M3 + M4) → phone checkpoints 1 and 2; then M5 — Safety |
 
 ## M4 — Agent core (rounds 1–3)
 **Round 4 (review M4-round3 MUST-1), in plain words:** a checkout bar that starts with "Payment method…" (e.g. "Payment method: UPI · Change · ₹499 · PAY") is a Pay button again — the round-3 shortcut that skipped such rows was removed; a bare "Payment methods" row is still an ordinary tap. Also caught now: "Transfer ₹500", "Subscribe for ₹129/month", "ऑर्डर दें". Tests: `npm test` exit 0 — 477 pass; `npm run test:web` 54/54. No native change.
@@ -243,6 +243,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 26. M5 (SHOULD-8): "Leave group", "Exit group", "Block", "Report", "Archive", "Discard", "Submit" still `normal` — cover under SAFE-2c (account/privacy changes always ask) and the delete group ("Discard").
 27. QUESTIONS 9 and 10 were answered by the session watcher on the owner's behalf — owner to confirm personally.
 28. M5 (review M4-round3): payment-app hand-off buttons ("Paytm", "Continue with PhonePe", "Proceed with Paytm") are not caught by the payment words — cover them with M5's "open the payment app, then stop" rule (SAFE-3).
+29. M5 (review M4-round4): share the ~170-label payment/confirm corpus as one test table for the JS and Kotlin guards so they cannot drift apart.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
