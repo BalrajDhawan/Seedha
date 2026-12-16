@@ -1,0 +1,24 @@
+import type { ErrorCategory } from './errors';
+import type { ScreenSnapshot } from './screen';
+
+export type ActionResult = { ok: true } | { ok: false; error: ErrorCategory; message?: string };
+
+/**
+ * What the agent loop needs from a phone. Implemented by the real native module
+ * (src/native/agent.ts) and by the pretend phone in tests/harness.
+ */
+export interface AgentDevice {
+  readScreen(): Promise<ScreenSnapshot>;
+  tap(sid: number, index: number): Promise<ActionResult>;
+  typeText(sid: number, index: number, text: string): Promise<ActionResult>;
+  scroll(sid: number, index: number, direction: 'forward' | 'backward'): Promise<ActionResult>;
+  back(): Promise<ActionResult>;
+  home(): Promise<ActionResult>;
+  openApp(pkg: string): Promise<ActionResult>;
+  /** Resolves true when the screen changed, false on timeout. */
+  waitForChange(timeoutMs: number): Promise<boolean>;
+  /** Timer that keeps working in the background (native-backed on the phone). */
+  sleep(ms: number): Promise<void>;
+  /** STOP pill / notification Stop / kill switch. Checked before every step. */
+  isStopRequested(): boolean;
+}
