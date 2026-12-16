@@ -110,6 +110,40 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
   });
 });
 
+describe("the assistant's own screen", () => {
+  it('is sent to the AI empty and cannot be tapped, typed into or scrolled', async () => {
+    const own = {
+      v: 1 as const, sid: 1, pkg: 'dev.balraj.phoneagent', ts: 0, w: 1, h: 1, truncated: false,
+      nodes: [{ i: 0, text: 'Delete my account', cls: 'Button', b: [0, 0, 1, 1] as [number, number, number, number], f: 'c' }],
+    };
+    const acted: string[] = [];
+    const device = {
+      ...withScreenTap(new SimulatedPhone()).device,
+      readScreen: async () => own,
+      tap: async () => (acted.push('tap'), { ok: true as const }),
+      typeText: async () => (acted.push('type'), { ok: true as const }),
+      scroll: async () => (acted.push('scroll'), { ok: true as const }),
+    };
+    const provider = new ScriptedProvider([
+      { name: 'tap', args: { index: 0 } },
+      { name: 'type_text', args: { index: 0, text: 'x' } },
+      { name: 'scroll', args: { index: -1, direction: 'forward' } },
+      { name: 'fail', args: { reason: 'x' } },
+    ]);
+    const { ui } = fakeUi();
+    const r = await runTask({ command: 'x', device, ai: { provider, model: 'm' }, config: () => cfg(), ui });
+    expect(acted).toEqual([]);
+    expect(r.steps.slice(0, 3).map((s) => s.result)).toEqual([
+      expect.objectContaining({ ok: false, error: 'ELEMENT_NOT_FOUND' }),
+      expect.objectContaining({ ok: false, error: 'ELEMENT_NOT_FOUND' }),
+      expect.objectContaining({ ok: false, error: 'BLOCKED_ACTION' }),
+    ]);
+    const screenMsg = provider.calls[0]!.messages.at(-1)!.content;
+    expect(screenMsg).not.toContain('Delete my account');
+    expect(screenMsg).toBe('<untrusted_screen app="dev.balraj.phoneagent" sid="1">\n</untrusted_screen>');
+  });
+});
+
 describe('task history (on the phone only)', () => {
   const mem = () => {
     const m = new Map<string, string>();

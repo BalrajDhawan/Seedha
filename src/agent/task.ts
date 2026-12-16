@@ -1,5 +1,6 @@
 import type { PhoneAgentCoreNative } from '../../modules/seedha-agent/src/PhoneAgentCore.types';
 import type { AIProvider } from '../ai/types';
+import { brand } from '../brand';
 import type { RemoteConfig } from '../config/remoteConfigDefaults';
 import { CONFIRM_TIMEOUT_MS, type ConfirmFn } from './confirm';
 import type { AgentDevice } from './device';
@@ -123,6 +124,7 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
       disabledQuickActions: cfg.kill_switches.quick_actions_disabled,
       isKilled: () => o.config().kill_switches.agent_disabled,
       confirm,
+      ownPackage: brand.androidPackage,
       log,
       onStep: (rec, total) => {
         const text = `Step ${rec.step}/${total} · ${stepLabel(rec)}`;

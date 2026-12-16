@@ -67,6 +67,12 @@ export type RunOptions = {
   disabledQuickActions?: readonly string[];
   /** Remote kill switch (remote config `kill_switches.agent_disabled`), checked before every step. */
   isKilled?: () => boolean;
+  /**
+   * The assistant's own Android package. Its screen (the home screen the user pressed Start on)
+   * is sent to the AI as empty and cannot be tapped or typed into, so the agent never presses
+   * its own buttons (e.g. Start, Delete account).
+   */
+  ownPackage?: string;
   /** Asks the user before a send/call/delete-like tap. Default: never confirms (fail closed). */
   confirm?: ConfirmFn;
   onStep?: (record: StepRecord, total: number) => void;
@@ -159,6 +165,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         return finish('failed', `Could not read the screen: ${(e as Error).message}`, category);
       }
       lastPkg = screen.pkg;
+      if (opts.ownPackage && screen.pkg === opts.ownPackage) screen = { ...screen, nodes: [], truncated: false };
       const screenText = formatScreenForModel(screen);
       const screenTokens = estimateTokens(screenText);
       log(`step ${step}: screen ${screen.pkg} nodes=${screen.nodes.length} ~${screenTokens} tokens`);
@@ -262,6 +269,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       | { result: ActionResult; end: { status: TaskStatus; summary: string; error: ErrorCategory } };
 
     async function act(call: ToolCall, screen: ScreenSnapshot, step: number): Promise<Outcome> {
+      // On the assistant's own screen nothing is listed, so every tap / type / scroll index is refused below.
       const node = (i: number) => screen.nodes.find((n) => n.i === i);
       const notOnScreen: ActionResult = {
         ok: false,
@@ -313,6 +321,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         case 'scroll': {
           const index = num(call.args.index, -1);
           if (index >= 0 && !node(index)) return { result: notOnScreen };
+          if (opts.ownPackage && screen.pkg === opts.ownPackage) return { result: blocked('Open the app for the task first.') };
           return { result: await device.scroll(screen.sid, index, call.args.direction === 'backward' ? 'backward' : 'forward') };
         }
         case 'back':

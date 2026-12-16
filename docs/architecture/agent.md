@@ -57,6 +57,7 @@ Only `VIEW`, `DIAL`, `SENDTO`, `SET_ALARM`, `SET_TIMER` exist, with fixed URI sc
 | Password field (`p` flag) | Never typed into (also refused natively) | `loop.ts`, `ActionGuard.kt` (SAFE-4) |
 | Feed apps (YouTube, Instagram, Facebook, TikTok, Snapchat, X, Moj) | `open_app` refused with a pointer to `youtube_search` / `instagram_profile`; feed tabs (Home, Shorts, Reels, Explore, …) inside them refused | `guards.ts` (FOCUS-1) |
 | Index not on the screen just read | Refused without touching the phone (fail closed) | `loop.ts` |
+| Our own app's screen (where the user pressed Start) | Sent to the AI with no elements; taps, typing and scrolling there are refused, so the agent never presses our own buttons | `loop.ts` (`ownPackage`, set by `runTask`) |
 
 M4 is "Ask first" for everything and `runAgent` has **no option to skip confirmation** (a test checks the source). M5 adds the user's choice (Ask first / Fully automatic with a 3-second Undo), the named-recipient rule (SAFE-2a), blocked apps, and the same button checks in native code.
 
