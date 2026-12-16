@@ -7,24 +7,35 @@ import { brand } from '../brand';
 import { AuthProvider, useAuth } from '../backend/AuthProvider';
 import { decideRoute } from '../backend/gate';
 import { RemoteConfigProvider } from '../config/RemoteConfigProvider';
+import { SetupProvider, useSetup } from '../onboarding/SetupProvider';
+import { AppearanceProvider, useTheme } from '../ui/AppearanceProvider';
 
 export default function RootLayout() {
   return (
     <RemoteConfigProvider>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <Gate />
-      </AuthProvider>
+      <AppearanceProvider>
+        <AuthProvider>
+          <SetupProvider>
+            <StatusBar style="dark" />
+            <Gate />
+          </SetupProvider>
+        </AuthProvider>
+      </AppearanceProvider>
     </RemoteConfigProvider>
   );
 }
 
-/** Sends signed-out users to sign-in and users without consent to the consent screen. */
+/**
+ * Sends signed-out users to sign-in, users without consent to the consent screen, and
+ * users who have not finished first-run setup to the permission checklist.
+ */
 function Gate() {
   const { ready, session, consent } = useAuth();
+  const setup = useSetup();
+  const { colors, fontScale } = useTheme();
   const segments = useSegments();
   const router = useRouter();
-  const decision = decideRoute({ ready, signedIn: session !== null, consent }, segments[0]);
+  const decision = decideRoute({ ready, signedIn: session !== null, consent, setup: setup.status }, segments[0]);
   const redirect = 'redirect' in decision ? decision.redirect : null;
 
   useEffect(() => {
@@ -33,12 +44,21 @@ function Gate() {
 
   return (
     <>
-      <Stack>
+      <Stack
+        screenOptions={{
+          headerTitleStyle: { fontSize: Math.round(20 * fontScale), color: colors.text },
+          headerTintColor: colors.text,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Screen name="index" options={{ title: brand.displayName }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerBackVisible: false }} />
         <Stack.Screen name="auth-callback" options={{ title: 'Signing in', headerBackVisible: false }} />
         <Stack.Screen name="consent" options={{ title: 'Before you start', headerBackVisible: false }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="permissions" options={{ title: 'Phone setup' }} />
+        <Stack.Screen name="tutorial" options={{ title: 'Try these first' }} />
+        <Stack.Screen name="display" options={{ title: 'Text and display' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete my account' }} />
         <Stack.Screen name="legal/[doc]" options={{ title: '' }} />
         <Stack.Screen name="debug" options={{ title: 'Debug' }} />

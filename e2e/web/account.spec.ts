@@ -93,7 +93,8 @@ test.describe('ONB-3 consent', () => {
     await expect(page.getByTestId('consent-screen')).toContainText('AI provider');
     await expect(page.getByTestId('consent-screen')).toContainText('Not');
     await page.getByTestId('consent-accept').click();
-    await expect(page.getByTestId('service-card')).toBeVisible();
+    // A new user goes on to phone setup (ONB-2).
+    await expect(page.getByTestId('permissions-screen')).toBeVisible();
     expect(state.consents).toHaveLength(1);
     expect(state.consents[0]).toMatchObject({ kind: 'agent_data', version: '2026-12-17', accepted: true });
     expect(state.consents[0]!.created_at).toBeTruthy();
@@ -108,7 +109,9 @@ test.describe('ONB-3 consent', () => {
     await page.getByTestId('send-code').click();
     await page.getByTestId('code-input').fill('123456');
     await page.getByTestId('verify-code').click();
-    await expect(page.getByTestId('service-card')).toBeVisible();
+    // Not asked for consent again; straight on to phone setup (new browser = first run on this phone).
+    await expect(page.getByTestId('permissions-screen')).toBeVisible();
+    await expect(page.getByTestId('consent-screen')).toHaveCount(0);
   });
 
   test('an older consent version asks again', async ({ page }) => {
