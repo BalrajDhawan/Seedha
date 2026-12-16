@@ -4,12 +4,12 @@
 
 | | |
 |---|---|
-| Current milestone | M3 — AI connection: round 1 done on `m3-ai`, waiting for review |
+| Current milestone | M3 — AI connection: round 2 (review fixes) done on `m3-ai`, waiting for review |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). M3 on `m3-ai`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
-| M3 | Round 1 built and tested in the cloud (below). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
+| M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2 fixes done (below). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | Next | M3 review; phone checkpoint 1 (owner); then M4 — agent core |
 
 ## M3 — AI connection (round 1)
@@ -22,6 +22,27 @@
 - AI-1 screens: `src/app/ai.tsx` (choose provider, key, model, test), `src/app/ai-help/[provider].tsx` (how to get a key: steps + official links).
 - AI-5 ChatGPT plan: PKCE + loopback (`src/ai/siwc/*`), native loopback listener `modules/seedha-agent/.../loopback/*` (new native code), behind `siwc_enabled` (off).
 - Carried forward 3: only real network failures count as `AI_NETWORK` (`src/ai/errors.ts`, `src/agent/loop.ts`).
+
+**Round 2 (review fixes), in plain words:**
+- MUST-1 fixed: the normal test run (`npm test`) no longer talks to the real AI, so a busy or rate-limited Gemini cannot turn it red. Real-AI tests now run only on request: `npm run test:live` (it uses the shipped default model; another one with `GEMINI_LIVE_MODEL=gemini-3.5-flash npm run test:live`). If Gemini is busy or out of quota, that check is reported as INCONCLUSIVE instead of failed; a wrong-key or broken-answer result still fails. Details: `docs/architecture/testing.md`.
+- Your answers (relayed by the session watcher) are in: the Gemini default is now **gemini-3.5-flash-lite** (flash stays in the list); Continue with ChatGPT stays off until checked against OpenAI's docs; Practice with your AI only in test builds. Live run: with the old default `gemini-3.5-flash`, 2 of 3 checks were INCONCLUSIVE ("rate limit"); with the new default `gemini-3.5-flash-lite`, 3/3 real passes in 8 s.
+- Practice with your AI now refuses a tap on anything that is not on the current screen, and is shown only in test (development/preview) builds, as you decided (QUESTIONS 8).
+- The ChatGPT sign-in listener can no longer be held up by another app opening idle connections; it also rebinds cleanly right after a previous attempt.
+- Extra key-safety test for ChatGPT tokens (including a refresh); error replies are cleaned of any key or token we sent.
+- "No internet" detection is narrower (a programming error that merely mentions "tls" or "timeout" is not called a network problem).
+- New database test: the new "no credit" category is accepted, unknown ones are refused, and there is exactly one rule on that column.
+- Agent-loop diagram shows the M3 provider layer.
+
+**Test results (M3 round 2):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` (with `GEMINI_API_KEY` set, as in every session) | exit 0 — 257 pass (224 unit, 33 harness) |
+| `npm run test:live` (opt-in) | new default `gemini-3.5-flash-lite`: 3/3 real passes (7.7 s), none inconclusive; earlier run with `gemini-3.5-flash`: 3 passed, 2 INCONCLUSIVE (rate limit) |
+| `npm run test:web` | 50/50 pass (1 new: practice button shown in the development build) |
+| Kotlin JVM tests | pass (40/40: LoopbackServerTest now 5) |
+| `npm run test:db` | pass (debug_reports 7, M1 core, new M3 checks) |
 
 **Round 1 — in plain words, what works now (cloud-tested):**
 - **Settings → AI connection**: choose Google Gemini, OpenAI or Anthropic Claude. Each has **How to get a key** with simple numbered steps and buttons to the providers' own websites.
@@ -45,12 +66,16 @@
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass (0 warnings) |
 | `npm test` (Jest) | 245 pass (212 unit, 33 harness); 3 live Gemini tests skipped without a key |
-| Live Gemini (`GEMINI_API_KEY`, opt-in) | `gemini-3.5-flash-lite`: 3/3 pass. Default `gemini-3.5-flash`: test connection ✓ and wrong-key ✓ every run; the practice task passed in a full run (5 steps, never touched Send) but failed in 3 later runs because Gemini answered "model is experiencing high demand" (503) or took over 90 s — a provider-side problem, not ours. One automatic retry for "busy" answers was added. |
+| Live Gemini (round 1, then part of `npm test`; opt-in since round 2) | `gemini-3.5-flash-lite`: 3/3 pass. Default `gemini-3.5-flash`: test connection ✓ and wrong-key ✓ every run; the practice task passed in a full run (5 steps, never touched Send) but failed in 3 later runs because Gemini answered "model is experiencing high demand" (503) or took over 90 s — a provider-side problem, not ours. One automatic retry for "busy" answers was added. |
 | `npm run test:web` (Playwright) | 49/49 pass (38 earlier + 11 M3) |
 | Kotlin module compile + JVM tests | pass (38/38: 27 earlier + 11 M3 loopback) |
 | `npm run test:db` (migrations incl. M3 + RLS) | pass (7 + all M1 checks) |
 | Full app `:app:assembleDebug` (with expo-secure-store + loopback listener) | pass |
 
+
+## Next session
+- Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page; if it still does, ask the owner to paste the relevant doc sections or confirm via a phone test.
+- Apply the M3 migration (`20261218000000_m3_ai_defaults.sql`) to the hosted project at the next deploy.
 
 ## Phone checkpoint 1
 Preview builds (open on the phone, install both):
@@ -195,7 +220,8 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - After M1 merge: hosted backend deployed, EAS projects linked, first preview builds of both apps started; M2 started.
 - M2 round 1: phone setup checklist with real permission state (ONB-2), sample commands (ONB-4), text and display settings (PRIV-4); agent loop refuses to start without Accessibility.
 - M2 round 2: review fixes (no false ✓ for restricted settings on Android 15+, required readiness check, AA contrast, wording, battery note); voice-first offered during setup, off by default (QUESTIONS 5). **PASS.**
-- M3 round 1 (18 Dec): AI providers (Gemini, OpenAI, Claude, ChatGPT plan behind a switch), keys in encrypted storage, test connection, model picker, practice with your AI.
+- M3 round 1 (18 Dec): AI providers (Gemini, OpenAI, Claude, ChatGPT plan behind a switch), keys in encrypted storage, test connection, model picker, practice with your AI. CHANGES_REQUESTED (live test made `npm test` red).
+- M3 round 2 (18 Dec): live AI tests opt-in (`npm run test:live`) with inconclusive handling; practice fail-closed + dev/preview only; loopback hardening; token-safety test; narrower network pattern; AI_QUOTA SQL test; diagram.
 
 ## Notion
 Notion sync pending for M3 (after review).

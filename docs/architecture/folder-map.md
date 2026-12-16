@@ -20,11 +20,12 @@
 | `modules/seedha-agent/` | Local Expo module (Kotlin). `android/src/main/java/dev/balraj/phoneagent/core/`: accessibility service, foreground service, STOP pill, module bridge, native loop test; `permissions/` permission state probe + pure rules; `loopback/` one-shot 127.0.0.1 listener for browser sign-in (M3); `screen/` compaction; `guard/` native guards; `debug/` recorder + loop tracker; `StopSignal.kt`; `res/drawable/` notification icon. `plugin/withPhoneAgent.js`: config plugin (manifest, XML, strings). `src/`: JS types |
 | `sandbox-target-app/` | Practice target app (plain Android). `android/` Gradle project, `eas.json` + `app.json` for EAS builds |
 | `tests/unit/` | Jest unit tests (M2: `permissions.test.ts`, `onboarding.test.ts`; M3: `aiProviders`, `siwc`, `aiKeySafety`, `aiSettings`) |
-| `tests/harness/` | Phone simulator harness: `fixtures/*.json` (screens), `transitions.json`, `simulator.ts`, `runner.ts`, `scenarios/`, `harness.test.ts`, `liveGemini.test.ts` (opt-in, needs `GEMINI_API_KEY`) |
+| `tests/harness/` | Phone simulator harness: `fixtures/*.json` (screens), `transitions.json`, `simulator.ts`, `runner.ts`, `scenarios/`, `harness.test.ts` |
+| `tests/live/` | Opt-in tests against real AI APIs (`gemini.live.test.ts`), run only by `npm run test:live` (`jest.live.config.js`, `LIVE_AI=1`) |
 | `e2e/web/` | Playwright tests on the web build + tiny static server. (`e2e/` will also hold Maestro flows for the laptop phase.) |
 | `supabase/migrations/` | SQL migrations (M0 `debug_reports`, M1 core tables, M3 AI defaults: models, model lists, ChatGPT sign-in endpoints, `AI_QUOTA`) |
 | `supabase/functions/` | Edge Functions `remote-config`, `delete-account` (`handler.ts` logic + `index.ts` Deno entry), `_shared/` helpers |
-| `supabase/tests/` | SQL RLS tests, run by `scripts/test-db.sh` |
+| `supabase/tests/` | SQL RLS tests (`debug_reports_rls.sql`, `m1_core_rls.sql`, `m3_ai_defaults.sql`), run by `scripts/test-db.sh` |
 | `scripts/cloud-setup.sh` | Installs Android SDK, JDK 17, Maven mirror for cloud sessions |
 | `scripts/build-legal.js` | Copies `docs/legal/*.md` into the app (`npm run legal:build`) |
 | `scripts/test-db.sh` | Runs migrations + RLS tests in a throwaway Postgres container |

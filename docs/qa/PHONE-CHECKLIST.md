@@ -134,17 +134,17 @@ You need: a Gemini key (free, see the app's "How to get a key"), optionally an O
 ### K. Choose an AI and save a key (AI-1, AI-2, AI-4)
 31. Settings → **AI connection**. Expected: cards for Google Gemini, OpenAI (API key) and Anthropic Claude (API key). **Continue with ChatGPT is not shown yet** (it is switched off on the server).
 32. Open Gemini → **How to get a key**: numbered steps and buttons that open Google AI Studio. Follow them, copy the key, come back.
-33. Paste the key → the box shows dots, not the key. Tap **Save key**. Expected: "Saved key: ••••••••" plus the last 4 characters; Gemini shows **✓ In use**; the model list has **gemini-3.5-flash (recommended)** selected.
+33. Paste the key → the box shows dots, not the key. Tap **Save key**. Expected: "Saved key: ••••••••" plus the last 4 characters; Gemini shows **✓ In use**; the model list has **gemini-3.5-flash-lite (recommended)** selected.
 34. Close the app fully and reopen → Settings → AI connection: the key is still saved (masked).
 
 ### L. Test connection (AI-3)
-35. Tap **Test connection**. Expected: "✓ Connected. Google Gemini answered in … s using gemini-3.5-flash."
+35. Tap **Test connection**. Expected: "✓ Connected. Google Gemini answered in … s using gemini-3.5-flash-lite."
 36. Wrong key: **Remove key**, paste the key with the last character changed, save, test. Expected: "✗ The key was not accepted…". Put the right key back.
 37. No internet: turn on airplane mode, test. Expected: "✗ Could not reach the AI. Check your internet connection…". Turn airplane mode off.
 38. (Optional, if you have one) OpenAI key with **no** credit → "no credit left, or billing is not set up". Claude key → test works.
 
 ### M. Practice with your AI (AI-6, end to end)
-39. Home → **Practice with your AI**. Expected: the practice app opens, your AI goes to Contacts → Mom, types "I'll be late", and stops **without** pressing Send. The pill shows the steps; STOP works at any time.
+39. Home → **Practice with your AI** (shown in test/preview builds only). Expected: the practice app opens, your AI goes to Contacts → Mom, types "I'll be late", and stops **without** pressing Send. The pill shows the steps; STOP works at any time.
 40. Debug screen → **Send debug report** (the log shows the AI calls but never the key).
 
 ### N. Continue with ChatGPT (AI-5) — only after the owner turns it on for testing
