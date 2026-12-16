@@ -1,5 +1,6 @@
 package dev.balraj.phoneagent.core.guard
 
+import dev.balraj.phoneagent.core.screen.CompactNode
 import dev.balraj.phoneagent.core.screen.RawNode
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
 
@@ -48,5 +49,23 @@ object TapInputs {
     }
     root?.let(::visit)
     return out
+  }
+
+  /**
+   * The same targets JS `tapTargets` (src/agent/safety/decide.ts) builds from the compact screen: an
+   * unclickable element plus the smallest clickable element containing it, merged with the texts of
+   * the unclickable elements inside. Used by the shared decision table so both layers judge the same
+   * input; on the phone the real clickable parent ([merged]) is used.
+   */
+  fun compactTargets(nodes: List<CompactNode>, n: CompactNode): List<TapClassifier.Labels> {
+    fun labels(x: CompactNode) = TapClassifier.Labels.of(x.text, x.desc, x.id)
+    if ('c' in n.f) return listOf(labels(n))
+    fun contains(o: IntArray, i: IntArray) = o[0] <= i[0] && o[1] <= i[1] && o[2] >= i[2] && o[3] >= i[3]
+    fun area(b: IntArray) = maxOf(0, b[2] - b[0]).toLong() * maxOf(0, b[3] - b[1])
+    val parent = nodes.filter { it.i != n.i && 'c' in it.f && contains(it.b, n.b) }.sortedBy { area(it.b) }.firstOrNull()
+      ?: return listOf(labels(n))
+    val inside = nodes.filter { it.i != parent.i && 'c' !in it.f && contains(parent.b, it.b) }
+    val merged = (listOf(parent.text) + inside.map { it.text ?: it.desc }).filter { !it.isNullOrEmpty() }.joinToString(" ")
+    return listOf(labels(n), labels(parent), TapClassifier.Labels.of(merged.ifEmpty { null }, parent.desc, parent.id))
   }
 }

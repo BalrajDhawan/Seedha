@@ -4,6 +4,7 @@ import dev.balraj.phoneagent.core.guard.RecipientGuard
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
 import dev.balraj.phoneagent.core.guard.SecretGuard
 import dev.balraj.phoneagent.core.guard.TapClassifier
+import dev.balraj.phoneagent.core.guard.TapInputs
 import dev.balraj.phoneagent.core.guard.TapPolicy
 import dev.balraj.phoneagent.core.screen.CompactNode
 import org.junit.Assert.assertEquals
@@ -107,7 +108,7 @@ class GuardCorpusTest {
       val level = if (r[2] == "auto") "auto" else "ask"
       val policy = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to level, "call" to level, "delete" to level)))
       val d = TapPolicy.decide(
-        TapPolicy.Input(pkg, listOf(TapClassifier.classify(n.text, n.desc, n.id, pkg)), nodes, h, RecipientGuard.isNavigationControl(n.text, n.desc, n.id), r[1], policy, grantMatches = false),
+        TapPolicy.Input(pkg, TapInputs.compactTargets(nodes, n).map { TapClassifier.classify(it, pkg) }, nodes, h, RecipientGuard.isNavigationControl(n.text, n.desc, n.id), r[1], policy, grantMatches = false),
       )
       when (d) {
         is TapPolicy.Decision.Block -> when {

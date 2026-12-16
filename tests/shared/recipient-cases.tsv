@@ -27,11 +27,11 @@ message rahul.k	rahul.k	named
 WhatsApp Mom	Momo	not_named
 Send hi	Mom	not_named
 x	😀	unknown
-Tell Rahul I'm leaving office	Office	unknown
+Tell Rahul I'm leaving office	Office	not_named
 Tell Rahul I'm leaving office	Rahul	named
 Send 'happy birthday didi' to Rahul	Didi	not_named
 Send 'happy birthday didi' to Rahul	Rahul	named
-WhatsApp Mom: call me back	Me	unknown
+WhatsApp Mom: call me back	Me	not_named
 WhatsApp Mom: call me back	Mom	named
 call papa	Papa 2	not_named
 call papa 2	Papa 2	named
@@ -49,4 +49,14 @@ Call 98765 43210	+91 98765 43210	named
 Call 98765 43210	+91 98765 43211	not_named
 Send hi to the College friends group	College friends	named
 Remind me to call Papa	Papa	named
-Tell Rahul: office party at 5	Office	unknown
+Tell Rahul: office party at 5	Office	not_named
+Tell Mom to call Priya	Priya	not_named
+Tell Mom to call Priya	Mom	not_named
+Ask Rahul to message Priya	Priya	not_named
+WhatsApp Mom saying call Priya	Priya	not_named
+call papa	Papa Office	not_named
+call papa	Papa Home	not_named
+tell Rahul hi	Rahul Group	not_named
+Tell mummy I'll be late	Mummy	named
+Message Mom and Papa: dinner at 8	Mom Papa	not_named
+मम्मी को बोलो कि पापा को कॉल करें	पापा	not_named

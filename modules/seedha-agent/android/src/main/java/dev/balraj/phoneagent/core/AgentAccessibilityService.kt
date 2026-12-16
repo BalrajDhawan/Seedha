@@ -191,7 +191,7 @@ class AgentAccessibilityService : AccessibilityService() {
    */
   suspend fun tap(sid: Long, index: Int, note: String?): ActionResult {
     val node = resolve(sid, index) ?: return staleOrMissing(sid).also { AgentRuntime.grants.clear() }
-    val ctx = evaluate(node, sid) ?: return screenChanged.also { AgentRuntime.grants.clear() }
+    var ctx = evaluate(node, sid) ?: return screenChanged.also { AgentRuntime.grants.clear() }
     when (val d = ctx.decision) {
       is TapPolicy.Decision.Block -> {
         AgentRuntime.grants.clear() // a different tap ends any confirmation (MUST-1)
@@ -209,6 +209,7 @@ class AgentAccessibilityService : AccessibilityService() {
             return (again.decision as? TapPolicy.Decision.Block)?.let { ActionResult(false, it.error, it.message) }
               ?: ActionResult(false, "BLOCKED_ACTION", "${TapPolicy.CONFIRM_MARKER} The screen changed during the countdown.")
           }
+          ctx = again // the gesture fallback below uses the screen as it is now (review M5-round2 SHOULD-6)
         }
       }
       TapPolicy.Decision.Allow -> AgentRuntime.grants.clear()

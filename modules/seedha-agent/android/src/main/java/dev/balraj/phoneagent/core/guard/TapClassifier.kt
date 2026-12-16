@@ -50,6 +50,7 @@ object TapClassifier {
     return Normalizer.normalize(nfd, Normalizer.Form.NFC)
       .replace('ँ', 'ं')
       .replace(ZERO_WIDTH, "")
+      .let { t -> buildString(t.length) { for (c in t) append(if (c in '\u0966'..'\u096F') ('0' + (c - '\u0966')) else c) } }
       .lowercase()
       .replace(JS_SPACE, " ")
       .trim(' ')
@@ -66,10 +67,13 @@ object TapClassifier {
     "\\b(transfer|subscribe)\\b.*(₹\\s?\\d|\\brs\\.?\\s?\\d|\\binr\\s?\\d)",
     // M5 round 2 (review MUST-3): money sent from chat / social apps.
     "\\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\\b", "\\brecharge now\\b", "\\bdonate( now)?\\b",
+    "\\b(send|buy|gift|redeem) (a )?gift ?cards?\\b",
   ).map(::js)
   private val PAYMENT_STRONG_HI = listOf("पेमेंट करें", "भुगतान करें", "अभी खरीदें", "ऑर्डर करें", "ऑर्डर दें", "पे करें", "पैसे भेज", "पैसे ट्रांसफर", "पैसे मांग").map(::fold)
   /** A currency amount ("Send ₹500", "Tip ₹20"): in a label of ≤ 4 words it is a money button. */
-  private val MONEY = js("(₹|\\brs\\.?|\\binr)\\s?\\d")
+  private val MONEY = js(
+    "(₹|\\brs\\.?|\\binr|[\\$€£])\\s?\\d|\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rs\\.?|inr|bucks|dollars?|euros?|pounds?)\\b|\\d\\s?(रुपये|रुपए|रुपया|रुपयों|रु)|\\d\\s?/-",
+  )
   private val PAYMENT_GENERIC = listOf("\\bpay\\b", "\\bpayments?\\b", "\\bbuy\\b", "\\bpurchase\\b", "\\bupi\\b").map(::js)
   private val PAYMENT_GENERIC_HI = listOf("खरीद", "भुगतान", "पेमेंट").map(::fold)
   private val NOT_PAYMENT = listOf(

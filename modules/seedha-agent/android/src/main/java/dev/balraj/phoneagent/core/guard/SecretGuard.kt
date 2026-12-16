@@ -15,12 +15,12 @@ object SecretGuard {
     buildString(s.length) { for (c in s) append(if (c in '०'..'९') ('0' + (c - '०')) else c) }
 
   private val CODE_WORDS = TapClassifier.js(
-    "\\b(otp|one[- ]time|verification|verify|passcode|pass code|security code|log ?in|sign ?in|auth(entication)? code|2fa|code|pin|password|key|do not share|don'?t share)\\b|ओटीपी|कोड|सत्यापन|लॉगिन|पिन|पासवर्ड",
+    "\\b(otp|one[- ]time|verification|verify|passcode|pass code|security code|log ?in|sign ?in|auth(entication)? code|2fa|code|pin|password|key|do not share|don'?t share|not to be shared)\\b|ओटीपी|कोड|सत्यापन|लॉगिन|पिन|पासवर्ड",
   )
-  private val CODE_GROUP = Regex("(^|[^0-9])([0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{4,8})(?![0-9])")
+  private val CODE_GROUP = Regex("(^|[^0-9])([0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{4,8}|[0-9](?:[ -][0-9]){3,7})(?![0-9])")
   private const val SP = "[\\t\\n\\u000B\\u000C\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]"
-  private val ONLY_CODE = Regex("^$SP*([0-9]{6,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3})$SP*$")
-  private val BARE_CODE = Regex("^$SP*([0-9]{4,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3})$SP*$")
+  private val ONLY_CODE = Regex("^$SP*([0-9]{6,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9](?:[ -][0-9]){5,7})$SP*$")
+  private val BARE_CODE = Regex("^$SP*([0-9]{4,8}|[0-9]{3,4}[ -][0-9]{3,4}|[0-9]{2}(?:[ -][0-9]{2}){2,3}|[0-9](?:[ -][0-9]){3,7})$SP*$")
 
   fun redactCodes(text: String): String {
     val t = foldDigits(text)
@@ -41,10 +41,25 @@ object SecretGuard {
     "\\b(password|passcode|passwd|pin|mpin|upi pin|otp|one[- ]time|verification code|security code|cvv|cvc|card number|card no|debit card|credit card|expiry|expiration|valid thru|mm ?/ ?yy|upi id|vpa|account number|account no|acc no|ifsc|routing number|iban|swift)\\b|पासवर्ड|पिन|ओटीपी|कार्ड",
   )
   private val POSTAL_PIN = TapClassifier.js("\\bpin ?code\\b|\\bpincode\\b")
-  private val NUMBER_FIELD = TapClassifier.js("\\b(search|query|pin ?code|pincode|postal|zip|year|amount|qty|quantity|phone|mobile|age|count|price)\\b|खोज")
+  private val SEARCH_FIELD = TapClassifier.js("\\b(search|query)\\b|खोज")
+  private val POSTAL_FIELD = TapClassifier.js("\\b(pin ?code|pincode|postal|zip)\\b")
+  private val PHONE_FIELD = TapClassifier.js("\\b(phone|mobile)\\b")
+  private val AMOUNT_FIELD = TapClassifier.js("\\b(amount|price|qty|quantity)\\b")
+  private val YEAR = Regex("^(19|20)[0-9]{2}$")
+  private val POSTAL = Regex("^[0-9]{5,6}$")
+  private val PHONE_VALUE = Regex("^\\+?[0-9 -]+$")
+  private val AMOUNT = Regex("^[0-9]{1,7}$")
+
+  /** Where a plain number is ordinary (same rule as plainNumberIsFine in secrets.ts). */
+  private fun plainNumberIsFine(field: String, t: String): Boolean = when {
+    SEARCH_FIELD.containsMatchIn(field) -> YEAR.matches(t)
+    POSTAL_FIELD.containsMatchIn(field) -> POSTAL.matches(t)
+    PHONE_FIELD.containsMatchIn(field) -> PHONE_VALUE.matches(t) && t.count { it in '0'..'9' } >= 10
+    AMOUNT_FIELD.containsMatchIn(field) -> AMOUNT.matches(t)
+    else -> false
+  }
   private val CARD_RUN = Regex("[0-9](?:[ -]?[0-9]){12,18}")
   private val FOUR_FIVE = Regex("^[0-9]{4,5}$")
-  private val DIGITS_ONLY = Regex("^[0-9 -]+$")
   private val UPI_ID = Regex("^[a-z0-9._-]{2,}@[a-z]{2,}$", RegexOption.IGNORE_CASE)
   private val UPI_IN_TEXT = Regex("(^|\\s)[a-z0-9._-]{2,}@[a-z]{2,}(?=\\s|$|[,!?])", RegexOption.IGNORE_CASE)
   private val IFSC = Regex("^[a-z]{4}0[a-z0-9]{6}$", RegexOption.IGNORE_CASE)
@@ -77,8 +92,7 @@ object SecretGuard {
     }
     val t = foldDigits(text.trim())
     if (containsCardNumber(t)) return "That contains a card number. Card details are never typed."
-    val plainNumberField = NUMBER_FIELD.containsMatchIn(field) && DIGITS_ONLY.matches(t)
-    if (!plainNumberField && (ONLY_CODE.matches(t) || FOUR_FIVE.matches(t) || redactCodes(t) != t)) {
+    if (!plainNumberIsFine(field, t) && (ONLY_CODE.matches(t) || FOUR_FIVE.matches(t) || redactCodes(t) != t)) {
       return "That looks like (or contains) a one-time code. Codes are never typed by the assistant."
     }
     if (UPI_ID.matches(t) || UPI_IN_TEXT.containsMatchIn(t)) return "That looks like a UPI ID. Payment details are never typed."

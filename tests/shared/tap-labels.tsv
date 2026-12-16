@@ -237,3 +237,15 @@ sensitive			Delete account
 normal		Transfer		
 normal		Format		
 message		Send message		
+payment		Send 500 rupees		
+payment		Send 500 /-		
+payment		500 रुपये भेजें		
+payment		Send ₹५००		
+payment		₹५००		
+payment		Send $20		
+payment		Send €20		
+payment		Send £20		
+payment		Send gift card		
+payment		Pay 500 rs		
+payment		Send 500 rupaye		
+message		Send 500 photos		

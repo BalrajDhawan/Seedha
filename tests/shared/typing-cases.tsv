@@ -44,3 +44,12 @@ entry	mail priya@example.com today	allow
 amount	500	allow
 entry	४८२९१३	block
 entry	Dear user, 48 29 13 is your OTP	block
+entry	4 8 2 9 1 3	block
+search	482913	block
+search	2024	allow
+phone_number Phone	9876543210	allow
+phone_number Phone	482913	block
+pincode	110001	allow
+pincode	4829	block
+amount	1500	allow
+entry Message	I live at house 4021 near the key shop	block

@@ -173,6 +173,12 @@ class SafetyGuardsTest {
     val group = whatsappMom + node(9, text = "Rahul, Priya, You", f = "", top = 150)
     assertTrue(decide(listOf(send), auto, screen = group, command = "WhatsApp Mom: hi") is TapPolicy.Decision.Block)
     assertTrue(decide(listOf(TapClassifier.classify("Delete my account", null, null)), auto, screen = emptyList()) is TapPolicy.Decision.Block)
+    // Round 3: amounts without ₹, Hindi digits, foreign currency; a header listing 3+ names is a group.
+    for (label in listOf("Send 500 rupees", "Send 500 /-", "500 रुपये भेजें", "Send ₹५००", "₹५००", "Send \$20", "Send gift card")) {
+      assertEquals(label, TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(TapClassifier.classify(label, null, null)), auto)))
+    }
+    val family = whatsappMom + node(9, text = "Mom, Papa, Didi", f = "", top = 150)
+    assertTrue(decide(listOf(send), auto, screen = family, command = "WhatsApp Mom: hi") is TapPolicy.Decision.Block)
   }
 
   @Test fun theClickedParentCarriesItsChildrensLabels() {

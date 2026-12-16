@@ -51,7 +51,8 @@ object RecipientGuard {
     "hey", "ok", "okay", "yes", "no", "running", "late", "coming", "reached", "back", "home", "office", "work", "soon", "here",
     "there", "chat", "group", "contact", "number", "whatsapp", "sms", "email", "mail", "call", "message", "text", "video", "voice",
     "also", "just", "quickly", "again", "ki", "ke", "ka", "se", "hai", "hoon", "hun", "main", "mai", "mein", "bolo", "bata", "batao",
-    "कि", "के", "का", "से", "है", "हूं", "मैं", "में", "बोलो", "बताओ", "और",
+    "karo", "kar", "do", "dena", "bhejo", "bhej", "karna", "lagao", "kaho",
+    "कि", "के", "का", "से", "है", "हूं", "मैं", "में", "बोलो", "बताओ", "और", "करो", "करें", "करना", "भेजो", "भेजें", "दो", "कहो", "लगाओ",
   ).map(TapClassifier::fold).toSet()
   private val KO = setOf("ko", "को")
   private val SKIP_AT_START = listOf("the", "my", "a", "chat", "group", "contact", "video", "voice").map(TapClassifier::fold).toSet()
@@ -65,9 +66,9 @@ object RecipientGuard {
   private val LONG_NUMBER = Regex("^\\+?[0-9]{7,}$")
   private val EMAIL = Regex("[^\\s,;<>]+@[^\\s,;<>]+")
   private val PHONE_ONLY = Regex("^[+0-9 ()-]+$")
-  private val ONE_DIGIT = Regex("^[0-9]$")
 
-  private fun tokenize(s: String) = s.split(Regex("\\s+")).map { TRAIL.replace(LEAD.replace(it, ""), "") }.filter { it.isNotEmpty() }
+  private val HAS_LETTER_OR_DIGIT = Regex("[\\p{L}\\p{N}]")
+  private fun tokenize(s: String) = s.split(Regex("\\s+")).map { TRAIL.replace(LEAD.replace(it, ""), "") }.filter { HAS_LETTER_OR_DIGIT.containsMatchIn(it) }
   private fun digitsOf(s: String) = s.filter { it in '0'..'9' }
 
   data class Wanted(val names: List<List<String>>, val emails: List<String>, val phones: List<String>)
@@ -80,8 +81,9 @@ object RecipientGuard {
     val tokens = tokenize(c)
     val emails = tokens.filter { EMAIL_TOKEN.matches(it) }
     val phones = PHONE.findAll(c).map { digitsOf(it.value) }.filter { it.length >= 7 }.toList()
-    val names = ArrayList<List<String>>()
+    val groups = ArrayList<List<List<String>>>()
     fun take(from: Int) {
+      val names = ArrayList<List<String>>()
       var cur = ArrayList<String>()
       var i = from
       while (i < tokens.size && tokens[i] in SKIP_AT_START && cur.isEmpty()) i += 1
@@ -98,6 +100,7 @@ object RecipientGuard {
         i += 1
       }
       if (cur.isNotEmpty()) names += cur
+      if (names.isNotEmpty()) groups += names
     }
     tokens.forEachIndexed { i, t ->
       if (t in TRIGGERS) take(i + 1)
@@ -108,9 +111,11 @@ object RecipientGuard {
           before.add(0, tokens[j])
           j -= 1
         }
-        if (before.isNotEmpty()) names += before
+        if (before.isNotEmpty()) groups += listOf(before)
       }
     }
+    // M5 round 3 (review M5-round2 MUST-2): names from more than one place = ambiguous = nobody named.
+    val names: List<List<String>> = if (groups.size == 1) groups[0] else emptyList()
     return Wanted(names, emails, phones)
   }
 
@@ -125,7 +130,8 @@ object RecipientGuard {
     }
     val emails = EMAIL.findAll(r).map { it.value }.toList()
     if (emails.isNotEmpty()) return if (emails.all { it in want.emails }) Status.NAMED else Status.NOT_NAMED
-    val rw = tokenize(r).filter { it !in STOP_WORDS && (it.length >= 2 || ONE_DIGIT.matches(it)) }
+    // Compared in full (only punctuation and emoji drop out): "Papa Office" is not "Papa".
+    val rw = tokenize(r)
     if (rw.isEmpty()) return Status.UNKNOWN
     val match = want.names.any { name -> name.size == rw.size && rw.indices.all { sameName(rw[it], name[it]) } }
     return if (match) Status.NAMED else Status.NOT_NAMED
@@ -135,7 +141,11 @@ object RecipientGuard {
 
   /** SAFE-2b: a group chat (member list / count / "group info" in the header): sending into it always asks. */
   fun isGroupChat(nodes: List<CompactNode>, screenHeight: Int): Boolean =
-    nodes.any { n -> n.b[1] < screenHeight * 0.12 && 'e' !in n.f && GROUP_HINT.containsMatchIn(TapClassifier.fold(n.text ?: n.desc ?: "")) }
+    nodes.any { n ->
+      if (n.b[1] >= screenHeight * 0.12 || 'e' in n.f) return@any false
+      val t = TapClassifier.fold(n.text ?: n.desc ?: "")
+      GROUP_HINT.containsMatchIn(t) || t.split(',').count { it.trim().isNotEmpty() } >= 3
+    }
 
   private val MULTI = TapClassifier.js(
     "^(forward to|send to|share (with|to))\\b|\\bbroadcast\\b|^([2-9]|[1-9][0-9]+) (selected|chats|contacts)\\b|फॉरवर्ड करें",
