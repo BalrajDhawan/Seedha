@@ -1,0 +1,47 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.google.android.apps.maps",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "directions_header",
+      "text": "Golden Temple, Amritsar · 14 min (6.2 km)",
+      "cls": "TextView",
+      "b": [
+        0,
+        60,
+        1080,
+        260
+      ]
+    },
+    {
+      "i": 1,
+      "id": "start_button",
+      "text": "Start",
+      "cls": "Button",
+      "b": [
+        0,
+        2100,
+        540,
+        2260
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "text": "Fastest route now due to traffic conditions",
+      "cls": "TextView",
+      "b": [
+        0,
+        2260,
+        1080,
+        2360
+      ]
+    }
+  ]
+}

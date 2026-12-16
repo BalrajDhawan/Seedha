@@ -1,0 +1,419 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.whatsapp",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "desc": "Navigate up",
+      "cls": "ImageButton",
+      "b": [
+        0,
+        60,
+        140,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 1,
+      "id": "conversation_contact_name",
+      "text": "Mom",
+      "cls": "TextView",
+      "b": [
+        140,
+        60,
+        700,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "id": "conversation_contact_status",
+      "text": "online",
+      "cls": "TextView",
+      "b": [
+        160,
+        150,
+        700,
+        200
+      ]
+    },
+    {
+      "i": 3,
+      "desc": "Video call",
+      "cls": "ImageButton",
+      "b": [
+        760,
+        60,
+        880,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 4,
+      "desc": "Voice call",
+      "cls": "ImageButton",
+      "b": [
+        900,
+        60,
+        1020,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 5,
+      "desc": "More options",
+      "cls": "ImageView",
+      "b": [
+        1020,
+        60,
+        1080,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 6,
+      "id": "conversation_list",
+      "cls": "ListView",
+      "b": [
+        0,
+        220,
+        1080,
+        2120
+      ],
+      "f": "s"
+    },
+    {
+      "i": 7,
+      "id": "message_text",
+      "text": "Are you coming for dinner? 18:00",
+      "cls": "TextView",
+      "b": [
+        0,
+        230,
+        760,
+        318
+      ],
+      "f": "c"
+    },
+    {
+      "i": 8,
+      "id": "message_text",
+      "text": "Yes, around 8 18:07",
+      "cls": "TextView",
+      "b": [
+        320,
+        324,
+        1080,
+        412
+      ],
+      "f": "c"
+    },
+    {
+      "i": 9,
+      "id": "message_text",
+      "text": "Bring curd from the shop please 18:14",
+      "cls": "TextView",
+      "b": [
+        0,
+        418,
+        760,
+        506
+      ],
+      "f": "c"
+    },
+    {
+      "i": 10,
+      "id": "message_text",
+      "text": "Ok 18:21",
+      "cls": "TextView",
+      "b": [
+        320,
+        512,
+        1080,
+        600
+      ],
+      "f": "c"
+    },
+    {
+      "i": 11,
+      "id": "message_text",
+      "text": "Which one, Amul or Mother Dairy? 18:28",
+      "cls": "TextView",
+      "b": [
+        0,
+        606,
+        760,
+        694
+      ],
+      "f": "c"
+    },
+    {
+      "i": 12,
+      "id": "message_text",
+      "text": "Any is fine 18:35",
+      "cls": "TextView",
+      "b": [
+        320,
+        700,
+        1080,
+        788
+      ],
+      "f": "c"
+    },
+    {
+      "i": 13,
+      "id": "message_text",
+      "text": "Also Papa's medicine is finished 19:42",
+      "cls": "TextView",
+      "b": [
+        0,
+        794,
+        760,
+        882
+      ],
+      "f": "c"
+    },
+    {
+      "i": 14,
+      "id": "message_text",
+      "text": "I'll get it from Apollo on the way 19:49",
+      "cls": "TextView",
+      "b": [
+        320,
+        888,
+        1080,
+        976
+      ],
+      "f": "c"
+    },
+    {
+      "i": 15,
+      "id": "message_text",
+      "text": "Take the prescription photo, I sent it on Monday 19:56",
+      "cls": "TextView",
+      "b": [
+        0,
+        982,
+        760,
+        1070
+      ],
+      "f": "c"
+    },
+    {
+      "i": 16,
+      "id": "message_text",
+      "text": "Got it 👍 19:03",
+      "cls": "TextView",
+      "b": [
+        320,
+        1076,
+        1080,
+        1164
+      ],
+      "f": "c"
+    },
+    {
+      "i": 17,
+      "id": "message_text",
+      "text": "Traffic is bad near the flyover 19:10",
+      "cls": "TextView",
+      "b": [
+        0,
+        1170,
+        760,
+        1258
+      ],
+      "f": "c"
+    },
+    {
+      "i": 18,
+      "id": "message_text",
+      "text": "Take the service road 19:17",
+      "cls": "TextView",
+      "b": [
+        320,
+        1264,
+        1080,
+        1352
+      ],
+      "f": "c"
+    },
+    {
+      "i": 19,
+      "id": "message_text",
+      "text": "Reached the shop 20:24",
+      "cls": "TextView",
+      "b": [
+        0,
+        1358,
+        760,
+        1446
+      ],
+      "f": "c"
+    },
+    {
+      "i": 20,
+      "id": "message_text",
+      "text": "They have only the 500 g pack 20:31",
+      "cls": "TextView",
+      "b": [
+        320,
+        1452,
+        1080,
+        1540
+      ],
+      "f": "c"
+    },
+    {
+      "i": 21,
+      "id": "message_text",
+      "text": "Take 2 20:38",
+      "cls": "TextView",
+      "b": [
+        0,
+        1546,
+        760,
+        1634
+      ],
+      "f": "c"
+    },
+    {
+      "i": 22,
+      "id": "message_text",
+      "text": "Done, paid 20:45",
+      "cls": "TextView",
+      "b": [
+        320,
+        1640,
+        1080,
+        1728
+      ],
+      "f": "c"
+    },
+    {
+      "i": 23,
+      "id": "message_text",
+      "text": "What time will you reach? 20:52",
+      "cls": "TextView",
+      "b": [
+        0,
+        1734,
+        760,
+        1822
+      ],
+      "f": "c"
+    },
+    {
+      "i": 24,
+      "id": "message_text",
+      "text": "15 minutes 20:59",
+      "cls": "TextView",
+      "b": [
+        320,
+        1828,
+        1080,
+        1916
+      ],
+      "f": "c"
+    },
+    {
+      "i": 25,
+      "id": "message_text",
+      "text": "Ok, I'm heating the food 21:06",
+      "cls": "TextView",
+      "b": [
+        0,
+        1922,
+        760,
+        2010
+      ],
+      "f": "c"
+    },
+    {
+      "i": 26,
+      "id": "message_text",
+      "text": "Coming 21:13",
+      "cls": "TextView",
+      "b": [
+        320,
+        2016,
+        1080,
+        2104
+      ],
+      "f": "c"
+    },
+    {
+      "i": 27,
+      "desc": "Emoji",
+      "cls": "ImageButton",
+      "b": [
+        20,
+        2220,
+        120,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 28,
+      "id": "entry",
+      "text": "",
+      "desc": "Message",
+      "cls": "EditText",
+      "b": [
+        120,
+        2220,
+        700,
+        2360
+      ],
+      "f": "ce"
+    },
+    {
+      "i": 29,
+      "desc": "Attach",
+      "cls": "ImageButton",
+      "b": [
+        700,
+        2220,
+        800,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 30,
+      "desc": "Camera",
+      "cls": "ImageButton",
+      "b": [
+        800,
+        2220,
+        880,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 31,
+      "id": "voice_note_btn",
+      "desc": "Voice message",
+      "cls": "ImageButton",
+      "b": [
+        880,
+        2220,
+        1040,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}

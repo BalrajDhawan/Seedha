@@ -1,0 +1,678 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.whatsapp",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "toolbar",
+      "text": "WhatsApp",
+      "cls": "TextView",
+      "b": [
+        0,
+        60,
+        600,
+        200
+      ]
+    },
+    {
+      "i": 1,
+      "id": "menuitem_camera",
+      "desc": "Camera",
+      "cls": "ImageButton",
+      "b": [
+        760,
+        60,
+        880,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "id": "menuitem_search",
+      "desc": "Search",
+      "cls": "ImageButton",
+      "b": [
+        900,
+        60,
+        1040,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 3,
+      "text": "All",
+      "cls": "TextView",
+      "b": [
+        0,
+        200,
+        270,
+        280
+      ],
+      "f": "c"
+    },
+    {
+      "i": 4,
+      "text": "Unread",
+      "cls": "TextView",
+      "b": [
+        270,
+        200,
+        540,
+        280
+      ],
+      "f": "c"
+    },
+    {
+      "i": 5,
+      "text": "Groups",
+      "cls": "TextView",
+      "b": [
+        540,
+        200,
+        810,
+        280
+      ],
+      "f": "c"
+    },
+    {
+      "i": 6,
+      "id": "list",
+      "cls": "ListView",
+      "b": [
+        0,
+        280,
+        1080,
+        2140
+      ],
+      "f": "s"
+    },
+    {
+      "i": 7,
+      "id": "contact_row_container",
+      "text": "Mom 10:30 See you soon 1 unread messages",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        290,
+        1080,
+        382
+      ],
+      "f": "c"
+    },
+    {
+      "i": 8,
+      "id": "contact_photo",
+      "desc": "Profile photo of Mom",
+      "cls": "ImageView",
+      "b": [
+        20,
+        296,
+        120,
+        376
+      ],
+      "f": "c"
+    },
+    {
+      "i": 9,
+      "id": "contact_row_container",
+      "text": "Papa 10:12 Call me when free",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        382,
+        1080,
+        474
+      ],
+      "f": "c"
+    },
+    {
+      "i": 10,
+      "id": "contact_photo",
+      "desc": "Profile photo of Papa",
+      "cls": "ImageView",
+      "b": [
+        20,
+        388,
+        120,
+        468
+      ],
+      "f": "c"
+    },
+    {
+      "i": 11,
+      "id": "contact_row_container",
+      "text": "Rahul Sharma 09:58 Sent the photos 📷",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        474,
+        1080,
+        566
+      ],
+      "f": "c"
+    },
+    {
+      "i": 12,
+      "id": "contact_photo",
+      "desc": "Profile photo of Rahul Sharma",
+      "cls": "ImageView",
+      "b": [
+        20,
+        480,
+        120,
+        560
+      ],
+      "f": "c"
+    },
+    {
+      "i": 13,
+      "id": "contact_row_container",
+      "text": "Priya 09:41 Ok 👍",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        566,
+        1080,
+        658
+      ],
+      "f": "c"
+    },
+    {
+      "i": 14,
+      "id": "contact_photo",
+      "desc": "Profile photo of Priya",
+      "cls": "ImageView",
+      "b": [
+        20,
+        572,
+        120,
+        652
+      ],
+      "f": "c"
+    },
+    {
+      "i": 15,
+      "id": "contact_row_container",
+      "text": "College friends Yesterday Who is coming on Friday? 2 unread messages",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        658,
+        1080,
+        750
+      ],
+      "f": "c"
+    },
+    {
+      "i": 16,
+      "id": "contact_photo",
+      "desc": "Profile photo of College friends",
+      "cls": "ImageView",
+      "b": [
+        20,
+        664,
+        120,
+        744
+      ],
+      "f": "c"
+    },
+    {
+      "i": 17,
+      "id": "contact_row_container",
+      "text": "Office team Yesterday Meeting moved to 3 pm",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        750,
+        1080,
+        842
+      ],
+      "f": "c"
+    },
+    {
+      "i": 18,
+      "id": "contact_photo",
+      "desc": "Profile photo of Office team",
+      "cls": "ImageView",
+      "b": [
+        20,
+        756,
+        120,
+        836
+      ],
+      "f": "c"
+    },
+    {
+      "i": 19,
+      "id": "contact_row_container",
+      "text": "Neha Didi Yesterday Did you eat?",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        842,
+        1080,
+        934
+      ],
+      "f": "c"
+    },
+    {
+      "i": 20,
+      "id": "contact_photo",
+      "desc": "Profile photo of Neha Didi",
+      "cls": "ImageView",
+      "b": [
+        20,
+        848,
+        120,
+        928
+      ],
+      "f": "c"
+    },
+    {
+      "i": 21,
+      "id": "contact_row_container",
+      "text": "Bua ji Monday Happy birthday beta! 🎂",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        934,
+        1080,
+        1026
+      ],
+      "f": "c"
+    },
+    {
+      "i": 22,
+      "id": "contact_photo",
+      "desc": "Profile photo of Bua ji",
+      "cls": "ImageView",
+      "b": [
+        20,
+        940,
+        120,
+        1020
+      ],
+      "f": "c"
+    },
+    {
+      "i": 23,
+      "id": "contact_row_container",
+      "text": "Arjun Monday Bro check this out 3 unread messages",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1026,
+        1080,
+        1118
+      ],
+      "f": "c"
+    },
+    {
+      "i": 24,
+      "id": "contact_photo",
+      "desc": "Profile photo of Arjun",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1032,
+        120,
+        1112
+      ],
+      "f": "c"
+    },
+    {
+      "i": 25,
+      "id": "contact_row_container",
+      "text": "Society maintenance Sunday Water supply off tomorrow 10–2",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1118,
+        1080,
+        1210
+      ],
+      "f": "c"
+    },
+    {
+      "i": 26,
+      "id": "contact_photo",
+      "desc": "Profile photo of Society maintenance",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1124,
+        120,
+        1204
+      ],
+      "f": "c"
+    },
+    {
+      "i": 27,
+      "id": "contact_row_container",
+      "text": "Cricket Sunday Sunday Need one more player",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1210,
+        1080,
+        1302
+      ],
+      "f": "c"
+    },
+    {
+      "i": 28,
+      "id": "contact_photo",
+      "desc": "Profile photo of Cricket Sunday",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1216,
+        120,
+        1296
+      ],
+      "f": "c"
+    },
+    {
+      "i": 29,
+      "id": "contact_row_container",
+      "text": "Dr. Mehta clinic Saturday Your appointment is confirmed for Monday 11:00",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1302,
+        1080,
+        1394
+      ],
+      "f": "c"
+    },
+    {
+      "i": 30,
+      "id": "contact_photo",
+      "desc": "Profile photo of Dr. Mehta clinic",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1308,
+        120,
+        1388
+      ],
+      "f": "c"
+    },
+    {
+      "i": 31,
+      "id": "contact_row_container",
+      "text": "Simran Friday Haha yes 1 unread messages",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1394,
+        1080,
+        1486
+      ],
+      "f": "c"
+    },
+    {
+      "i": 32,
+      "id": "contact_photo",
+      "desc": "Profile photo of Simran",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1400,
+        120,
+        1480
+      ],
+      "f": "c"
+    },
+    {
+      "i": 33,
+      "id": "contact_row_container",
+      "text": "Karan (school) Friday Homework is on page 42",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1486,
+        1080,
+        1578
+      ],
+      "f": "c"
+    },
+    {
+      "i": 34,
+      "id": "contact_photo",
+      "desc": "Profile photo of Karan (school)",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1492,
+        120,
+        1572
+      ],
+      "f": "c"
+    },
+    {
+      "i": 35,
+      "id": "contact_row_container",
+      "text": "Family 12/12/26 Diwali plan?",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1578,
+        1080,
+        1670
+      ],
+      "f": "c"
+    },
+    {
+      "i": 36,
+      "id": "contact_photo",
+      "desc": "Profile photo of Family",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1584,
+        120,
+        1664
+      ],
+      "f": "c"
+    },
+    {
+      "i": 37,
+      "id": "contact_row_container",
+      "text": "Gym buddies 11/12/26 Leg day tomorrow",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1670,
+        1080,
+        1762
+      ],
+      "f": "c"
+    },
+    {
+      "i": 38,
+      "id": "contact_photo",
+      "desc": "Profile photo of Gym buddies",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1676,
+        120,
+        1756
+      ],
+      "f": "c"
+    },
+    {
+      "i": 39,
+      "id": "contact_row_container",
+      "text": "Anita aunty 10/12/26 Sending recipe 2 unread messages",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1762,
+        1080,
+        1854
+      ],
+      "f": "c"
+    },
+    {
+      "i": 40,
+      "id": "contact_photo",
+      "desc": "Profile photo of Anita aunty",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1768,
+        120,
+        1848
+      ],
+      "f": "c"
+    },
+    {
+      "i": 41,
+      "id": "contact_row_container",
+      "text": "Vikram 09/12/26 Done",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1854,
+        1080,
+        1946
+      ],
+      "f": "c"
+    },
+    {
+      "i": 42,
+      "id": "contact_photo",
+      "desc": "Profile photo of Vikram",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1860,
+        120,
+        1940
+      ],
+      "f": "c"
+    },
+    {
+      "i": 43,
+      "id": "contact_row_container",
+      "text": "Book club 08/12/26 Next book: The Guide",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        1946,
+        1080,
+        2038
+      ],
+      "f": "c"
+    },
+    {
+      "i": 44,
+      "id": "contact_photo",
+      "desc": "Profile photo of Book club",
+      "cls": "ImageView",
+      "b": [
+        20,
+        1952,
+        120,
+        2032
+      ],
+      "f": "c"
+    },
+    {
+      "i": 45,
+      "id": "contact_row_container",
+      "text": "Tuition – Class 8 07/12/26 Test on Thursday",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        2038,
+        1080,
+        2130
+      ],
+      "f": "c"
+    },
+    {
+      "i": 46,
+      "id": "contact_photo",
+      "desc": "Profile photo of Tuition – Class 8",
+      "cls": "ImageView",
+      "b": [
+        20,
+        2044,
+        120,
+        2124
+      ],
+      "f": "c"
+    },
+    {
+      "i": 47,
+      "desc": "Chats",
+      "cls": "FrameLayout",
+      "b": [
+        0,
+        2200,
+        270,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 48,
+      "desc": "Updates",
+      "cls": "FrameLayout",
+      "b": [
+        270,
+        2200,
+        540,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 49,
+      "desc": "Communities",
+      "cls": "FrameLayout",
+      "b": [
+        540,
+        2200,
+        810,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 50,
+      "desc": "Calls",
+      "cls": "FrameLayout",
+      "b": [
+        810,
+        2200,
+        1080,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 51,
+      "id": "fab",
+      "desc": "New chat",
+      "cls": "ImageButton",
+      "b": [
+        880,
+        2040,
+        1040,
+        2180
+      ],
+      "f": "c"
+    }
+  ]
+}

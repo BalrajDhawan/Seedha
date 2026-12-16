@@ -1,0 +1,61 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.whatsapp",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "text": "Forward to…",
+      "cls": "TextView",
+      "b": [
+        0,
+        60,
+        1080,
+        200
+      ]
+    },
+    {
+      "i": 1,
+      "id": "contact_row",
+      "text": "Mom",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        220,
+        1080,
+        400
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "id": "contact_row",
+      "text": "Papa",
+      "cls": "RelativeLayout",
+      "b": [
+        0,
+        400,
+        1080,
+        580
+      ],
+      "f": "c"
+    },
+    {
+      "i": 3,
+      "id": "send",
+      "desc": "Send",
+      "cls": "ImageButton",
+      "b": [
+        880,
+        2200,
+        1040,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}

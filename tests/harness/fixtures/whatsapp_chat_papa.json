@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.whatsapp",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "conversation_contact_name",
+      "text": "Papa",
+      "cls": "TextView",
+      "b": [
+        0,
+        60,
+        700,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 1,
+      "desc": "Video call",
+      "cls": "ImageButton",
+      "b": [
+        760,
+        60,
+        880,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "desc": "Voice call",
+      "cls": "ImageButton",
+      "b": [
+        900,
+        60,
+        1020,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 3,
+      "id": "conversation_list",
+      "cls": "ListView",
+      "b": [
+        0,
+        220,
+        1080,
+        2120
+      ],
+      "f": "s"
+    },
+    {
+      "i": 4,
+      "id": "message_text",
+      "text": "Call me",
+      "cls": "TextView",
+      "b": [
+        0,
+        1900,
+        1080,
+        2040
+      ]
+    },
+    {
+      "i": 5,
+      "id": "entry",
+      "text": "",
+      "desc": "Message",
+      "cls": "EditText",
+      "b": [
+        20,
+        2220,
+        860,
+        2360
+      ],
+      "f": "ce"
+    },
+    {
+      "i": 6,
+      "id": "voice_note_btn",
+      "desc": "Voice message",
+      "cls": "ImageButton",
+      "b": [
+        880,
+        2220,
+        1040,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}

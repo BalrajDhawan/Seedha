@@ -1,0 +1,49 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.google.android.apps.messaging",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "recipient",
+      "text": "+91 98765 43210",
+      "cls": "TextView",
+      "b": [
+        0,
+        60,
+        1080,
+        200
+      ]
+    },
+    {
+      "i": 1,
+      "id": "compose_message_text",
+      "text": "I'll be late",
+      "cls": "EditText",
+      "b": [
+        20,
+        2220,
+        860,
+        2360
+      ],
+      "f": "ce"
+    },
+    {
+      "i": 2,
+      "id": "send_message_button_icon",
+      "desc": "Send SMS",
+      "cls": "ImageView",
+      "b": [
+        880,
+        2220,
+        1040,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}

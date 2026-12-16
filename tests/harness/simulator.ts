@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 import type { ActionResult, AgentDevice } from '../../src/agent/device';
+import { checkIntentSpec, type IntentSpec } from '../../src/agent/quickActions';
 import { hasFlag, type ScreenNode, type ScreenSnapshot } from '../../src/agent/screen';
 
 /**
@@ -15,14 +16,21 @@ export type TransitionMap = {
   home: string;
   apps: Record<string, string>;
   screens: Record<string, Record<string, string>>;
+  /**
+   * Links / intents (quick actions): first rule whose action matches and whose URI starts
+   * with `prefix` (and whose package, if given, is installed) opens `screen`. `screen: "."`
+   * means "stays on the current screen" (alarm / timer with SKIP_UI).
+   */
+  intents: { action: string; prefix?: string; package?: string; screen: string }[];
 };
 
 export type HistoryEntry = {
-  action: 'tap' | 'type' | 'scroll' | 'back' | 'home' | 'open_app';
+  action: 'tap' | 'type' | 'scroll' | 'back' | 'home' | 'open_app' | 'intent';
   screen: string;
   node?: ScreenNode;
   text?: string;
   pkg?: string;
+  intent?: IntentSpec;
   result: ActionResult;
 };
 
@@ -54,6 +62,8 @@ export class SimulatedPhone implements AgentDevice {
   private stop = false;
   /** Pretend Accessibility switch (ONB-2). Tests turn it off to check that no task can start. */
   accessibilityOn = true;
+  /** Packages that are "not installed" (tests of the browser fallback). */
+  readonly uninstalled = new Set<string>();
   /** Called before each readScreen; tests use it to press STOP mid-task. */
   onRead?: (phone: SimulatedPhone) => void;
 
@@ -190,13 +200,37 @@ export class SimulatedPhone implements AgentDevice {
   }
 
   async openApp(pkg: string): Promise<ActionResult> {
-    const screen = this.map.apps[pkg];
+    const screen = this.uninstalled.has(pkg) ? undefined : this.map.apps[pkg];
     if (!screen) {
       return this.record({ action: 'open_app', pkg, result: { ok: false, error: 'ELEMENT_NOT_FOUND', message: `${pkg} not installed` } });
     }
     const result = this.record({ action: 'open_app', pkg, result: { ok: true } });
     this.go(screen);
     return result;
+  }
+
+  /**
+   * Mirrors the native openIntent: the spec is checked by the same rules as IntentGuard,
+   * then the first matching rule in transitions.json opens its screen; if none matches,
+   * the fallback spec is tried (like "YouTube not installed -> browser").
+   */
+  async openIntent(spec: IntentSpec): Promise<ActionResult> {
+    const problem = checkIntentSpec(spec);
+    if (problem) return this.record({ action: 'intent', intent: spec, result: { ok: false, error: 'BLOCKED_ACTION', message: problem } });
+    for (let s: IntentSpec | undefined = spec; s; s = s.fallback) {
+      if (s.package && (this.uninstalled.has(s.package) || !this.map.apps[s.package])) continue;
+      const rule = this.map.intents.find(
+        (r) =>
+          r.action === s!.action &&
+          (r.prefix === undefined || (s!.data ?? '').startsWith(r.prefix)) &&
+          (r.package === undefined || r.package === s!.package),
+      );
+      if (!rule) continue;
+      const result = this.record({ action: 'intent', intent: spec, result: { ok: true } });
+      if (rule.screen !== '.') this.go(rule.screen);
+      return result;
+    }
+    return this.record({ action: 'intent', intent: spec, result: { ok: false, error: 'ELEMENT_NOT_FOUND', message: 'No app can open this.' } });
   }
 
   async waitForChange(): Promise<boolean> {

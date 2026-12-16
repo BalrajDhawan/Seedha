@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.google.android.gm",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "desc": "Navigate up",
+      "cls": "ImageButton",
+      "b": [
+        0,
+        60,
+        140,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 1,
+      "id": "send",
+      "desc": "Send",
+      "cls": "TextView",
+      "b": [
+        840,
+        60,
+        960,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "id": "to",
+      "text": "priya@example.com",
+      "cls": "EditText",
+      "b": [
+        0,
+        240,
+        1080,
+        360
+      ],
+      "f": "ce"
+    },
+    {
+      "i": 3,
+      "id": "subject",
+      "text": "Running late",
+      "cls": "EditText",
+      "b": [
+        0,
+        380,
+        1080,
+        500
+      ],
+      "f": "ce"
+    },
+    {
+      "i": 4,
+      "id": "body",
+      "text": "I'll be 10 minutes late.",
+      "cls": "EditText",
+      "b": [
+        0,
+        520,
+        1080,
+        1200
+      ],
+      "f": "ce"
+    }
+  ]
+}

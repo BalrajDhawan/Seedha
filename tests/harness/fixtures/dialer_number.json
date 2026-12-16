@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.google.android.dialer",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "digits",
+      "text": "+91 98765 43210",
+      "cls": "EditText",
+      "b": [
+        0,
+        300,
+        1080,
+        460
+      ],
+      "f": "ce"
+    },
+    {
+      "i": 1,
+      "id": "dialpad_voice_call_button",
+      "desc": "Call",
+      "cls": "ImageButton",
+      "b": [
+        440,
+        2000,
+        640,
+        2200
+      ],
+      "f": "c"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.instagram.android",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "clips_video_container",
+      "desc": "Reel by calmmind.studio. 1 minute box breathing. Playing",
+      "cls": "FrameLayout",
+      "b": [
+        0,
+        0,
+        1080,
+        2200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 1,
+      "id": "clips_author_username",
+      "text": "calmmind.studio",
+      "cls": "TextView",
+      "b": [
+        40,
+        1900,
+        800,
+        1980
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "id": "clips_caption",
+      "text": "1 minute box breathing. Breathe in 4, hold 4, out 4.",
+      "cls": "TextView",
+      "b": [
+        40,
+        1990,
+        1000,
+        2100
+      ]
+    },
+    {
+      "i": 3,
+      "desc": "Like",
+      "cls": "ImageView",
+      "b": [
+        960,
+        1300,
+        1060,
+        1400
+      ],
+      "f": "c"
+    },
+    {
+      "i": 4,
+      "desc": "Comment",
+      "cls": "ImageView",
+      "b": [
+        960,
+        1440,
+        1060,
+        1540
+      ],
+      "f": "c"
+    },
+    {
+      "i": 5,
+      "desc": "Share",
+      "cls": "ImageView",
+      "b": [
+        960,
+        1580,
+        1060,
+        1680
+      ],
+      "f": "c"
+    }
+  ]
+}

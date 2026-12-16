@@ -78,6 +78,9 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
     back: refused,
     home: refused,
     openApp: refused,
+    openIntent: refused,
+    askConfirmation: async () => 'unavailable',
+    notifyResult: () => {},
     waitForChange: async () => false,
     sleep: (ms) =>
       new Promise((resolve) => {

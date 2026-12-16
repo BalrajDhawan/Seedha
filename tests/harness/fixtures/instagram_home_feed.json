@@ -1,0 +1,85 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.instagram.android",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "title_logo",
+      "desc": "Instagram",
+      "cls": "ImageView",
+      "b": [
+        0,
+        60,
+        600,
+        200
+      ]
+    },
+    {
+      "i": 1,
+      "id": "feed",
+      "cls": "RecyclerView",
+      "b": [
+        0,
+        220,
+        1080,
+        2200
+      ],
+      "f": "s"
+    },
+    {
+      "i": 2,
+      "desc": "Suggested reel. Watch more like this",
+      "cls": "FrameLayout",
+      "b": [
+        0,
+        240,
+        1080,
+        1400
+      ],
+      "f": "c"
+    },
+    {
+      "i": 3,
+      "desc": "Sponsored. Shop now",
+      "cls": "FrameLayout",
+      "b": [
+        0,
+        1420,
+        1080,
+        2200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 4,
+      "id": "feed_tab",
+      "desc": "Home",
+      "cls": "FrameLayout",
+      "b": [
+        0,
+        2220,
+        216,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 5,
+      "id": "clips_tab",
+      "desc": "Reels",
+      "cls": "FrameLayout",
+      "b": [
+        432,
+        2220,
+        648,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}
