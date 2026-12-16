@@ -3,13 +3,13 @@
 **In short:** Everything that can be tested without a phone is tested in the cloud on every round: unit tests, a "pretend phone" that the real agent loop taps through, Kotlin tests for the native code, UI tests on the web version of the app, and database security tests. At checkpoints the owner runs a short checklist on his real phone and sends a debug report.
 
 ## How to run (cloud)
-| What | Command | M0 count |
+| What | Command | Count (M2 round 2) |
 |---|---|---|
 | Type-check | `npx tsc --noEmit` | — |
 | Lint | `npm run lint` (ESLint, 0 warnings allowed) | — |
-| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | 132 unit + 33 harness (M2) |
-| Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 35 (M2) |
-| Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 25 (M2) |
+| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | 133 unit + 33 harness |
+| Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 38 |
+| Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 27 |
 | Native compile | `./gradlew :seedha-agent:compileDebugKotlin`; full app `:app:assembleDebug`; sandbox `cd sandbox-target-app/android && ./gradlew :app:assembleDebug` | — |
 | Database / RLS | `npm run test:db` (needs Docker) | 7 + 50 checks |
 | Edge Functions type-check | `npm run check:functions` (Deno) | — |

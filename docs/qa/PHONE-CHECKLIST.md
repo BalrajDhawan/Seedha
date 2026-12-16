@@ -86,6 +86,7 @@ Short steps to follow on your own Android phone. Each checkpoint ends with "send
 ### F. First-run setup (ONB-2)
 17. Sign in and agree to the consent screen. Expected: **Set up your phone** opens (not the home screen), saying **0 of 5 ready** or similar, with five cards: Allow restricted settings, Screen access (required), Microphone, Notifications, Battery.
     - Each card shows **✓ Done**, **✗ Not yet**, **✓ Not needed on this phone**, or **?**. Write down what each shows before you change anything.
+    - **Check (MUST):** on a fresh install, before you allow anything, the **Allow restricted settings** card shows **✗ Not yet** or **?** — never **✓**. (Android 12 or older: "✓ Not needed on this phone" is correct.) If it shows ✓ Done, note your Android version and send a debug report.
 18. **Allow restricted settings** card (Android 13+): tap **Open App info** → ⋮ (top right) → **Allow restricted settings** → confirm. Press Back to return.
     - Expected: the card turns **✓ Done** by itself within a second or two of coming back. If the ⋮ menu has no such option, first do step 19 once (Android will say "Restricted setting"), then try again.
 19. **Screen access** card: tap **Open Accessibility settings** → the app → On → Allow. Come back.
@@ -102,6 +103,7 @@ Short steps to follow on your own Android phone. Each checkpoint ends with "send
 25. Tap **Finish phone setup** on the banner → turn screen access on again → back on home the banner is gone and the status says **ON ✓**.
 
 ### H. Sample commands (ONB-4)
+25a. (Fresh install only) On **Try one of these first**, the **Voice-first home screen** switch is **Off**. Turn it On → **Go to the home screen** → the big **Tap to speak** button is first. Turn it off again in Settings → Text and display if you prefer.
 26. Settings → **Sample commands**. Expected: three cards — meditation video on YouTube, alarm 6:30 am, what's in my email. Tap **Try this** on the alarm → home opens with the command already in the box. (Running it needs the AI, M3/M4.)
 27. Close the app fully and reopen: it goes straight to home (setup is remembered).
 
@@ -115,6 +117,8 @@ Short steps to follow on your own Android phone. Each checkpoint ends with "send
 | Step | Proves | Requirement |
 |---|---|---|
 | 17–22 | Each permission's real state is detected and re-checked on return | ONB-2 |
+| 17 (MUST check) | Restricted settings is never a false ✓ on a fresh sideloaded install (Android 15+ `MODE_DEFAULT`) | ONB-2 (b) |
+| 25a | Voice-first offered during setup, off by default | PRIV-4 |
 | 18 | Restricted-settings detection on Android 13+ (AppOps) | ONB-2 (b) |
 | 22 | Battery exemption + phone-maker tips/screens | ONB-2 (e) |
 | 23 | No stale ✓ after a permission is turned off | ONB-2 |
@@ -122,4 +126,4 @@ Short steps to follow on your own Android phone. Each checkpoint ends with "send
 | 26–27 | Three safe sample commands; setup remembered | ONB-4 |
 | 28–29 | Large text, high contrast, voice-first home | PRIV-4 |
 
-**Pass rule (P1):** 17, 19, 23, 24, 26, 28 as expected. 18 and 22 (phone-specific) are P2 — report what happened.
+**Pass rule (P1):** 17 (including the "never ✓ on a fresh install" check), 19, 23, 24, 26, 28 as expected. 18 and 22 (phone-specific) are P2 — report what happened.

@@ -1,13 +1,13 @@
 # Status
 
-**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is now live (database + two server functions on the Mumbai project) and the two phone apps are being built on Expo. Nothing has run on a real phone yet: phone checkpoint 1 is next (links below). M2 (permission setup screens) round 1 is built on `m2-permissions` and waiting for review (details in the M2 section below).
+**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is now live (database + two server functions on the Mumbai project) and the two phone apps are being built on Expo. Nothing has run on a real phone yet: phone checkpoint 1 is next (links below). M2 (permission setup screens) round 2 is built on `m2-permissions`: the round 1 review fixes are done and it is waiting for review again (details in the M2 section below).
 
 | | |
 |---|---|
 | Current milestone | M1 — Accounts & backend: **PASS** (`docs/review/M1-round2.md`), round 3 = owner edits + handoff |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | Branch | `m1-accounts` merged to `main` via PR #2 (92bc244). M2 goes on `m2-permissions`. |
-| M2 | Round 1 built on `m2-permissions` — waiting for review. Needs a new APK (native change) for its phone checks |
+| M2 | Round 1 review: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2 fixes done — waiting for review. **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | Next | Phone checkpoint 1 (owner); M2 review |
 
 ## Phone checkpoint 1
@@ -76,7 +76,16 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 8. ONB-1: real Google and email sign-in on the phone are unproven until checkpoint 1 (Hermes crypto, PKCE deep link, email link back to the app).
 9. Auth callback: drop failed entries from the per-code exchange cache so retrying a link gets a fresh attempt (M1 round 3 SHOULD-2).
 
-## M2 — Permission setup (round 1)
+## M2 — Permission setup (rounds 1–2)
+**Round 2 (review fixes):**
+- MUST-1 fixed: "Allow restricted settings" can no longer show a false ✓ on Android 15+. It shows ✓ only when you really allowed it; a downloaded (not store) install shows ✗; unsure shows "?". Phone checklist step 17 now checks this.
+- The "Accessibility must be on" check can no longer be skipped by a code wrapper that forgets it (it is now required).
+- Tutorial wording: "no messages are sent, and nothing is deleted or bought".
+- Normal look now has readable contrast everywhere (buttons, links, red "Not yet"), tested.
+- Battery ✓ on Xiaomi/Oppo/Realme/Vivo/Samsung/OnePlus adds "Also check the extra steps below".
+- QUESTIONS 5 answered: voice-first home stays off by default; it is now offered as a switch on the sample-commands step of first-run setup, and in Settings.
+- **M2 as a whole needs a new APK** (new native code); nothing here can ship over the air alone.
+
 **Plan (requirements → files):**
 - ONB-2 guided permission setup: native state probe (`modules/seedha-agent/.../permissions/`), checklist logic + wording + phone-maker tips (`src/permissions/`), screen `src/app/permissions.tsx`, first-run step in the route gate, link in Settings; "no task without Accessibility" enforced in `src/agent/loop.ts`.
 - ONB-4 first-task tutorial: `src/onboarding/samples.ts`, `src/app/tutorial.tsx`.
@@ -96,15 +105,15 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - The command box and mic don't run tasks yet: the AI is connected in M3/M4, voice in M6.
 - Notion sync pending for M2 (done after the M2 review passes).
 
-**Test results (M2 round 1):**
+**Test results (M2 round 2):**
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass (0 warnings) |
-| `npm test` (Jest) | 165/165 pass (132 unit, 33 harness) |
-| `npm run test:web` (Playwright, fake backend) | 35/35 pass (18 earlier + 17 new) |
-| Kotlin module compile + JVM tests | pass (25/25: 19 earlier + 6 new) |
-| Full app `:app:assembleDebug` (manifest has `RECORD_AUDIO` + `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) | pass |
+| `npm test` (Jest) | 166/166 pass (133 unit, 33 harness) |
+| `npm run test:web` (Playwright, fake backend) | 38/38 pass (18 earlier + 20 M2) |
+| Kotlin module compile + JVM tests | pass (27/27: 19 earlier + 8 M2) |
+| Full app `:app:assembleDebug` (manifest has `RECORD_AUDIO` + `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) | pass (round 2) |
 
 ## What works now (tested in the cloud)
 - **M0:** app skeleton; Android part (read screen as compact list, tap, type, scroll, back/home, open apps, STOP pill, task notification, password guard, last-20-screens recorder); practice app; pretend-phone harness; AGT-9 background test in both loop modes; hidden Debug screen and debug reports.
@@ -140,6 +149,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 
 - After M1 merge: hosted backend deployed, EAS projects linked, first preview builds of both apps started; M2 started.
 - M2 round 1: phone setup checklist with real permission state (ONB-2), sample commands (ONB-4), text and display settings (PRIV-4); agent loop refuses to start without Accessibility.
+- M2 round 2: review fixes (no false ✓ for restricted settings on Android 15+, required readiness check, AA contrast, wording, battery note); voice-first offered during setup, off by default (QUESTIONS 5).
 
 ## Notion
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3).
