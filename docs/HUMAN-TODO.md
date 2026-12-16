@@ -72,5 +72,8 @@ Then add the app's public values as EAS environment variables (not secrets; Clau
 ### 12. Review the privacy policy and terms (drafts)
 Read `docs/legal/privacy-policy.md` and `docs/legal/terms.md` and answer questions 2–4 in `docs/QUESTIONS.md`.
 
+### 13. (Optional) Allow Notion uploads from the cloud
+Add `api.notion.com` to the cloud environment's allowed domains. Without it, diagram pictures reach Notion via GitHub links instead (works, but only after a push).
+
 ## Later
 - Phone checkpoint 1 (end of M0): install two APKs and follow `docs/qa/PHONE-CHECKLIST.md`.

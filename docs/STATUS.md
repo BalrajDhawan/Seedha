@@ -107,4 +107,4 @@ Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-
 CLAUDE.md asks for one branch per milestone (`m<N>-<slug>`). This cloud session may only push to `claude/compassionate-cori-r3wwlb`, so M0 work goes there. M1 work is on a local `m1-accounts` branch created from M0's HEAD; the orchestrator decides where it is pushed.
 
 ## Notion
-M0 sync: in progress (see end of milestone note).
+M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 sync after M1 PASS.
