@@ -1,6 +1,6 @@
 # Overview
 
-**In short:** The app runs on your Android phone. A small native part (Kotlin) can see the screen of other apps and tap or type in them, using Android's Accessibility feature. The app's "brain" (TypeScript) looks at the screen, asks an AI what to do next, and asks the native part to do it, one step at a time. A free Supabase backend will hold logins, usage numbers and settings; in M0 it only receives debug reports. No AI traffic goes through the backend.
+**In short:** The app runs on your Android phone. A small native part (Kotlin) can see the screen of other apps and tap or type in them, using Android's Accessibility feature. The app's "brain" (TypeScript) looks at the screen, asks an AI what to do next, and asks the native part to do it, one step at a time. A free Supabase backend holds accounts, consent records, usage numbers and remote settings (M1). No AI traffic and no screen contents go through the backend.
 
 Diagrams: [`../diagrams/architecture.drawio`](../diagrams/architecture.drawio) ([png](../diagrams/architecture.png)), [`../diagrams/agent-loop.drawio`](../diagrams/agent-loop.drawio) ([png](../diagrams/agent-loop.png)).
 
@@ -11,7 +11,7 @@ Diagrams: [`../diagrams/architecture.drawio`](../diagrams/architecture.drawio) (
 | Phone — app (JS) | Screens, agent loop, AI calls (M3), safety rules in JS (M5), debug screen | Yes (from M8, `expo-updates`) |
 | Phone — native module (Kotlin) | Accessibility service (read screen, tap, type, scroll, back, home, open app), foreground service + notification, STOP pill, screen recorder, native guards | No — needs a new APK |
 | Phone — Sandbox practice app | Fake contacts / chat / videos / checkout / login, for safe testing | No (separate APK) |
-| Supabase | `debug_reports` table (M0); accounts, usage, remote config from M1 | Migrations |
+| Supabase | Accounts (Google / email code), consents, devices, tasks, AI calls, remote config, app versions, debug reports; Edge Functions `remote-config`, `delete-account` | Migrations / function deploys |
 | Expo EAS | Builds installable APKs from GitHub code | — |
 | Cloud test sandbox | Phone simulator harness, Kotlin JVM tests, Playwright on the web build, Postgres RLS tests | — |
 

@@ -1,0 +1,194 @@
+import { REMOTE_CONFIG_DEFAULTS, type RemoteConfig } from './remoteConfigDefaults';
+
+/**
+ * Remote config client: fetched at launch and every 15 minutes, cached on the device,
+ * validated value by value (a bad server value falls back to the built-in default, so
+ * a typo can never switch safety limits off).
+ */
+export const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
+export const CACHE_KEY = 'remote_config.v1';
+
+export type ConfigSource = 'default' | 'cache' | 'network';
+
+export type ConfigState = {
+  config: RemoteConfig;
+  source: ConfigSource;
+  version: number;
+  etag: string | null;
+  fetchedAt: number | null;
+};
+
+export type FetchResult =
+  | { status: 200; payload: { version: number; etag: string; config: Record<string, unknown> } }
+  | { status: 304 };
+
+export type KeyValueStore = {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** Validates every key against the defaults' shape. Unknown keys are ignored. */
+export function sanitizeConfig(raw: Record<string, unknown>): RemoteConfig {
+  const d = REMOTE_CONFIG_DEFAULTS;
+  const out: RemoteConfig = structuredCloneSafe(d);
+
+  const limits = raw.limits;
+  if (isObj(limits)) {
+    // Clamped so remote config can tighten or relax limits, but never remove them.
+    if (isNum(limits.max_steps)) out.limits.max_steps = clamp(Math.round(limits.max_steps), 1, 100);
+    if (isNum(limits.max_duration_ms)) out.limits.max_duration_ms = clamp(limits.max_duration_ms, 10_000, 15 * 60_000);
+  }
+  if (isObj(raw.default_models)) {
+    out.default_models = Object.fromEntries(
+      Object.entries(raw.default_models).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    );
+  }
+  const ks = raw.kill_switches;
+  if (isObj(ks)) {
+    if (typeof ks.agent_disabled === 'boolean') out.kill_switches.agent_disabled = ks.agent_disabled;
+    if (isStrArr(ks.quick_actions_disabled)) out.kill_switches.quick_actions_disabled = ks.quick_actions_disabled;
+    if (isStrArr(ks.app_targets_disabled)) out.kill_switches.app_targets_disabled = ks.app_targets_disabled;
+  }
+  if (isStrArr(raw.blocked_apps)) out.blocked_apps = raw.blocked_apps;
+  if (isStrArr(raw.payment_apps)) out.payment_apps = raw.payment_apps;
+  if (isObj(raw.feature_flags)) {
+    for (const [k, v] of Object.entries(raw.feature_flags)) if (typeof v === 'boolean') out.feature_flags[k] = v;
+  }
+  if (isObj(raw.price_table)) out.price_table = raw.price_table;
+  if (isNum(raw.min_native_version)) out.min_native_version = Math.max(0, Math.floor(raw.min_native_version));
+  if (isNum(raw.recommended_native_version)) {
+    out.recommended_native_version = Math.max(0, Math.floor(raw.recommended_native_version));
+  }
+  if (typeof raw.system_prompt_version === 'string') out.system_prompt_version = raw.system_prompt_version;
+  return out;
+}
+
+function structuredCloneSafe<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v)) as T;
+}
+
+export class RemoteConfigClient {
+  private state: ConfigState = {
+    config: structuredCloneSafe(REMOTE_CONFIG_DEFAULTS),
+    source: 'default',
+    version: 0,
+    etag: null,
+    fetchedAt: null,
+  };
+  private readonly listeners = new Set<(s: ConfigState) => void>();
+  private inFlight: Promise<boolean> | null = null;
+
+  constructor(
+    private readonly deps: {
+      /** Null when no backend is configured: the client stays on defaults/cache. */
+      fetchConfig: ((etag: string | null) => Promise<FetchResult>) | null;
+      store: KeyValueStore;
+      now?: () => number;
+      log?: (line: string) => void;
+    },
+  ) {}
+
+  get current(): ConfigState {
+    return this.state;
+  }
+
+  subscribe(listener: (s: ConfigState) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private set(next: ConfigState) {
+    this.state = next;
+    this.listeners.forEach((l) => l(next));
+  }
+
+  /** Loads the cached copy, if any (fast; call before the first refresh). */
+  async loadCache(): Promise<void> {
+    try {
+      const raw = await this.deps.store.getItem(CACHE_KEY);
+      if (!raw) return;
+      const c = JSON.parse(raw) as { config: Record<string, unknown>; version: number; etag: string; fetchedAt: number };
+      this.set({ config: sanitizeConfig(c.config), source: 'cache', version: c.version, etag: c.etag, fetchedAt: c.fetchedAt });
+    } catch {
+      // A corrupt cache is ignored; defaults stay.
+    }
+  }
+
+  /** Fetches from the backend. Keeps the current config on any error. Returns true on success. */
+  refresh(): Promise<boolean> {
+    if (!this.deps.fetchConfig) return Promise.resolve(false);
+    if (!this.inFlight) {
+      this.inFlight = this.doRefresh().finally(() => {
+        this.inFlight = null;
+      });
+    }
+    return this.inFlight;
+  }
+
+  private async doRefresh(): Promise<boolean> {
+    const now = this.deps.now ?? Date.now;
+    try {
+      const r = await this.deps.fetchConfig!(this.state.etag);
+      if (r.status === 304) {
+        this.set({ ...this.state, source: 'network', fetchedAt: now() });
+        return true;
+      }
+      const { payload } = r;
+      const next: ConfigState = {
+        config: sanitizeConfig(payload.config),
+        source: 'network',
+        version: payload.version,
+        etag: payload.etag,
+        fetchedAt: now(),
+      };
+      this.set(next);
+      await this.deps.store.setItem(
+        CACHE_KEY,
+        JSON.stringify({ config: payload.config, version: payload.version, etag: payload.etag, fetchedAt: next.fetchedAt }),
+      );
+      return true;
+    } catch (e) {
+      this.deps.log?.(`remote config refresh failed: ${(e as Error).message}`);
+      return false;
+    }
+  }
+
+  isStale(maxAgeMs = REFRESH_INTERVAL_MS): boolean {
+    const now = (this.deps.now ?? Date.now)();
+    return this.state.fetchedAt === null || now - this.state.fetchedAt >= maxAgeMs;
+  }
+
+  /** Loads the cache, fetches now, then every [intervalMs]. Returns a stop function. */
+  start(intervalMs = REFRESH_INTERVAL_MS): () => void {
+    void this.loadCache().then(() => this.refresh());
+    const timer = setInterval(() => void this.refresh(), intervalMs);
+    return () => clearInterval(timer);
+  }
+}
+
+/** Fetch implementation against the `remote-config` Edge Function. */
+export function createHttpFetcher(
+  supabaseUrl: string,
+  anonKey: string,
+  fetchImpl: typeof fetch = fetch,
+): (etag: string | null) => Promise<FetchResult> {
+  return async (etag) => {
+    const headers: Record<string, string> = { apikey: anonKey };
+    if (etag) headers['If-None-Match'] = `"${etag}"`;
+    const res = await fetchImpl(`${supabaseUrl.replace(/\/$/, '')}/functions/v1/remote-config`, { headers });
+    if (res.status === 304) return { status: 304 };
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = (await res.json()) as { version: number; etag: string; config: Record<string, unknown> };
+    if (typeof payload !== 'object' || payload === null || typeof payload.config !== 'object') {
+      throw new Error('Malformed remote config');
+    }
+    return { status: 200, payload };
+  };
+}

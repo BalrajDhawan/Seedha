@@ -28,7 +28,7 @@
 - Harness fixtures in `tests/harness/fixtures/` use exactly this format; recorded screens from debug reports can be dropped in as new fixtures.
 
 ## JS API (`src/native/agent.ts`, types in `modules/seedha-agent/src/PhoneAgentCore.types.ts`)
-`isServiceEnabled`, `openAccessibilitySettings`, `readScreen`, `tap(sid,i)`, `typeText(sid,i,text)`, `scroll(sid,i,forward)`, `back`, `home`, `openApp(pkg)`, `waitForChange(ms)`, `sleep(ms)` (native timer for background loops), `startForeground/updateForeground/stopForeground`, `showPill/updatePill/hidePill`, `isStopRequested/requestStop/clearStop`, `getRecordedScreens`, `setRecordingEnabled`, `startNativeLoopTest/getNativeLoopResult`. `sleep` resolves `false` if STOP woke it. Events: `onStop`, `onNativeLoopFinished`, `onServiceStateChanged`. Action results: `{ok:true}` or `{ok:false,error:<category>,message}`.
+`isServiceEnabled`, `openAccessibilitySettings`, `readScreen`, `tap(sid,i)`, `typeText(sid,i,text)`, `scroll(sid,i,forward)`, `back`, `home`, `openApp(pkg)`, `waitForChange(ms)`, `sleep(ms)` (native timer for background loops), `startForeground/updateForeground/stopForeground`, `showPill/updatePill/hidePill`, `isStopRequested/requestStop/clearStop`, `getRecordedScreens`, `setRecordingEnabled`, `clearLocalData` (account deletion: screen buffer + saved AGT-9 results), `startNativeLoopTest/getNativeLoopResult`. `sleep` resolves `false` if STOP woke it. Events: `onStop`, `onNativeLoopFinished`, `onServiceStateChanged`. Action results: `{ok:true}` or `{ok:false,error:<category>,message}`.
 
 On web and in Jest the module is absent; `src/native/mock.ts` stands in (service OFF, actions return `PERMISSION_MISSING`).
 

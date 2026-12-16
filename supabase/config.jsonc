@@ -465,6 +465,13 @@
     // },
   },
 
+  // Edge Functions. remote-config is public (the app reads it before sign-in);
+  // delete-account needs a signed-in user's token.
+  "functions": {
+    "remote-config": { "verify_jwt": false },
+    "delete-account": { "verify_jwt": true }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

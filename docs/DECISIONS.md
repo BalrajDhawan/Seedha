@@ -52,3 +52,35 @@ Format: date · decision · why · alternatives considered. Never edit old entri
 - **Decision:** STOP is a `StopSignal` that wakes native sleeps and `waitForChange`; the JS loop also aborts the provider's `AbortSignal` and races the AI call and waits against STOP. `AIProvider.complete` takes an optional `signal` (M3 providers must pass it to `fetch`).
 - **Decision:** the native screen recorder is off by default and enabled from JS only when `debugTools` is true.
 - **Decision:** the monochrome notification icon lives in the module's own `res/drawable` (merged into the app by Gradle, compile-checked via `R.drawable`), not written by the config plugin — simpler and type-safe. The plugin still owns manifest entries, the accessibility XML and strings.
+
+## 2026-12-17 · M1 accounts & backend
+- **Decision: Google sign-in through the browser (Supabase OAuth, implicit flow)** using `expo-web-browser` (Android Custom Tab → `phoneagent://auth-callback` → `setSession`). Needs only a Google *web* OAuth client configured in Supabase; no Google SDK, no SHA-1 fingerprint registration, works on web for tests.
+  - **Alternatives:** native Google Sign-In (`@react-native-google-signin`, needs an Android OAuth client with the signing certificate's SHA-1, nicer one-tap UI). Can be added later; HUMAN-TODO already explains the Android client in case we switch. PKCE flow: needs a crypto polyfill on Hermes; revisit with M3's crypto needs.
+- **Decision: there is no separate sign-up.** The first successful sign-in creates the account; a trigger on `auth.users` creates the profile.
+- **Decision: consent is an append-only log** (`consents`: kind, version, accepted, timestamp; no update/delete for users). `CONSENT_VERSION` in `src/backend/consent.ts`; bumping it asks everyone again. The app's route gate blocks everything except consent, legal, settings, debug and delete-account until consent is given.
+- **Decision: command text needs opt-in, enforced in the database.** `tasks.command_text` is cleared by a `before insert or update` trigger unless `profiles.share_command_text` is true (default false), whatever the client sends.
+- **Decision: delete-account via Edge Function + cascade.** Every user table references `auth.users` with `on delete cascade`; the function only deletes the auth user (service role, inside Supabase). The app then signs out locally and wipes AsyncStorage, registered wipers (secure-store from M3), the log and the native screen buffer.
+- **Decision: export via SQL function** `export_my_data()` (security invoker, so RLS scopes it to the caller); Android shares the JSON through the share sheet, web downloads a file.
+- **Decision: remote config** is public-read (`remote_config` table + public `remote-config` function with ETag/304). The client validates every key against built-in defaults and clamps limits, so a bad server value can never remove safety limits. Fetch at launch, every 15 min, and on return after 15+ min.
+- **Decision: Edge Function logic in `handler.ts`** (no Deno APIs, Jest-tested) with a thin Deno `index.ts` (type-checked with `deno check`). `supabase functions serve` could not run in the cloud VM (edge-runtime image unavailable).
+- **Decision: legal texts live in `docs/legal/*.md`** (reviewed in the repo) and are bundled by `scripts/build-legal.js`; a unit test fails if the app copy is stale. They are DRAFTS (QUESTIONS.md).
+- **Decision: Settings stays reachable before sign-in** so the Debug screen still works for phone checkpoints.
+
+## 2026-12-17 · M1 round 2: Google sign-in uses PKCE (supersedes the implicit-flow decision above)
+- **Decision:** supabase-js runs with `flowType: 'pkce'`. On Android, the redirect `phoneagent://auth-callback?code=…` carries only a one-time code; the app exchanges it with `exchangeCodeForSession(code, {flowId})`. The code verifier never leaves the app (it is stored by auth-js and sent only in the exchange request). `parseAuthCallback` accepts only `code` or `error` and **refuses any redirect that carries tokens** (implicit flow).
+- **Why:** with the implicit flow, access and refresh tokens travel in a custom-scheme deep link; any Android app can register the same scheme and steal them (RFC 8252 §8.1; OAuth 2.1 drops the implicit grant). With PKCE a stolen code is useless without the verifier.
+- **Crypto on Hermes:** `src/backend/cryptoPolyfill.ts` fills `crypto.getRandomValues` and `crypto.subtle.digest('SHA-256')` from `expo-crypto` (new native dependency, same APK cycle as expo-web-browser), so the challenge method is S256, not `plain`. Browsers keep their own WebCrypto.
+- **Also:** token auto-refresh runs only while the app is in the foreground (`bindAutoRefresh`, Supabase's React Native guidance), restarting on resume.
+- **Alternatives:** `react-native-get-random-values` (random only, no digest → `plain` challenge); native Google Sign-In (still possible later).
+
+## 2026-12-17 · M1 round 2: privacy promises enforced
+- Switching "Help improve" off deletes command text already stored (trigger on `profiles`), matching the privacy policy.
+- `export_my_data()` now includes the account email and sign-in method(s), taken from the caller's own token.
+- Account deletion also wipes native data (`clearLocalData()`: screen buffer + AGT-9 results in SharedPreferences `agent_debug`).
+
+## 2026-12-17 · M1 closed (round 3); what changed after the PASS
+- The M1 decisions above stand; M1 passed review in round 2. Round 3 only applies owner input and two small fixes.
+- **Emailed sign-in links work (new):** the hosted project cannot edit email templates until custom SMTP is set up, so emails carry a link, not a code. The app now passes `emailRedirectTo` = `phoneagent://auth-callback` (web: `<origin>/auth-callback`), and a new `/auth-callback` screen finishes the PKCE code exchange. Each code is exchanged once (`completeOAuthRedirect` de-duplicates), because on Android the Google redirect can reach both the browser session and the route. The link only works on the phone that asked for it (the PKCE verifier lives there) — an accepted trade-off. `site_url` is not used by any normal flow; recommended value `phoneagent://auth-callback` (HUMAN-TODO 9).
+- **Export includes the name and picture Google shares** (`user_metadata`), so the updated privacy policy stays true (PRIV-2).
+- **Native AGT-9 test** stops its foreground service in a `finally`, guarded by a run counter so a cancelled older run cannot stop a newer one.
+- **Owner input recorded:** server in Mumbai (ap-south-1); governing law India, courts at Bengaluru (consumer-law carve-out kept); the public contact email lives only in `src/brand.ts`. Legal texts stay DRAFT until a lawyer review before public release.

@@ -104,7 +104,11 @@ class AgentForegroundService : Service() {
     const val EXTRA_TEXT = "text"
     const val MAX_TASK_MS = 10 * 60 * 1000L
 
-    /** True between start() and stop()/onDestroy. Updates are ignored when false. */
+    /**
+     * True between start() and stop(). Only stop() resets it (not onDestroy); a service
+     * the system recreated is caught by the per-instance inForeground check instead.
+     * Updates are ignored when false.
+     */
     @Volatile var running = false
       private set
 

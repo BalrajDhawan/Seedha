@@ -1,90 +1,103 @@
 # Status
 
-**In plain words:** Milestone 0 passed review (round 2) and is ready to merge. The last M0 step — the test on your phone — waits for your Expo token. Meanwhile work moves on to Milestone 1 (accounts & backend). The app, its Android "eyes and hands" part, and the practice app all compile here in the cloud, and all cloud tests pass. What we still don't know — and only your phone can tell us — is whether it really sees and taps on a real phone, and whether it keeps working when you leave the app (the AGT-9 test). For that we need an Expo account to build the phone app (HUMAN-TODO item 1).
+**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is finished on the branch `m1-accounts` and waits for you to merge it. Nothing has run on a real phone yet: the next session deploys the server, builds the two apps and sends you download links for phone checkpoint 1.
 
 | | |
 |---|---|
-| Current milestone | M0 — Foundations + proof of the hard part |
-| Review round | M0: PASS in round 2 (`docs/review/M0-round2.md`) · phone checkpoint 1 pending |
-| Working branch | `claude/compassionate-cori-r3wwlb` |
-| Blocked on owner | Expo token (to build APKs), Supabase project (to receive debug reports) — see `docs/HUMAN-TODO.md` |
+| Current milestone | M1 — Accounts & backend: **PASS** (`docs/review/M1-round2.md`), round 3 = owner edits + handoff |
+| M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
+| Branch | `m1-accounts` (pushed; awaiting the owner's merge) |
+| Next | Deploy + phone builds (handoff below), then M2 — Permission onboarding |
+
+## Handoff for the next session
+
+The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` (= `segbxlrmspfinytjqdrw`, Mumbai, free plan) and `SUPABASE_DB_PASSWORD`. Allowed domains include `*.supabase.co`, `*.pooler.supabase.com`, `api.supabase.com`, `generativelanguage.googleapis.com`, `api.notion.com`, `expo.dev`, `*.expo.dev`, `dl.google.com`. Work from `main` after the owner merges `m1-accounts` (or from `m1-accounts` if it is not merged yet). Run `npm ci` first; the environment setup script already installs the Android SDK.
+
+**Owner-side state (2026-12-17):**
+- Done: Expo, Gemini, Supabase project + tokens + DB password, setup script, Google OAuth client + Supabase Google provider, email provider (Confirm email on, OTP length 6), redirect allow-list `phoneagent://auth-callback`, `http://localhost:8081`.
+- **Still pending (owner):** Gmail custom SMTP sender, then add `Your sign-in code: {{ .Token }}` to the **Magic Link** and **Confirm signup** templates. Until then the hosted project emails links only (the app handles links on the same phone). Don't block on this — phone checkpoint 1 can use Google sign-in.
+- **Site URL is currently `phoneagent://auth-callback`** (owner set it before seeing the M1 round-3 review). The reviewer (M1-round3 SHOULD-1) recommends leaving it at an `http(s)` address: flows the app didn't start (dashboard magic links, invites, email-change) fall back to the Site URL with tokens in the link, and another app could claim the `phoneagent://` scheme. **Owner decision pending** — ask before changing it; do not change it without the owner's OK.
+
+**If a command reports a blocked site**, add it to HUMAN-TODO 11 and continue with the EAS steps.
+
+1. **Deploy the backend**
+   ```
+   npx supabase link --project-ref "$SUPABASE_PROJECT_REF"          # reads SUPABASE_DB_PASSWORD from the env if it needs the DB password
+   npx supabase db push                                             # applies supabase/migrations/* (4 files)
+   npx supabase functions deploy remote-config --no-verify-jwt --use-api
+   npx supabase functions deploy delete-account --use-api
+   ```
+   Check: `curl -s https://segbxlrmspfinytjqdrw.supabase.co/functions/v1/remote-config -H "apikey: <anon key>"` returns `{"version":…,"config":{…}}`. Get the anon/publishable key with `npx supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF"`.
+   Also set the redirect URLs (HUMAN-TODO 9) if the owner hasn't — do NOT change the Site URL to the app scheme (see HUMAN-TODO 9; it stays until there is an https landing page). Redirect URLs: `phoneagent://auth-callback` and `http://localhost:8081/**` (Dashboard → Authentication → URL Configuration, or the Management API `PATCH /v1/projects/{ref}/config/auth` with `uri_allow_list` only).
+
+2. **Put the owner's email on the debug allow-list** (do NOT commit it anywhere; it is read from `src/brand.ts`):
+   ```
+   EMAIL=$(sed -n "s/.*contactEmail: '\([^']*\)'.*/\1/p" src/brand.ts)
+   curl -sS -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+     -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+     --data "{\"query\":\"insert into private.debug_reporters (email) values ('$EMAIL') on conflict do nothing\"}"
+   ```
+   (Fallback: ask the owner to run that `insert` in the Supabase SQL editor.)
+
+3. **EAS projects and preview builds**
+   - App: `npx eas-cli init --non-interactive`. Because the config is `app.config.ts`, EAS prints the project id instead of writing it: put it in the `EAS_PROJECT_ID` constant in `app.config.ts`. Commit (`[native]`).
+   - EAS environment variables for builds (public values, not secrets; `eas.json` maps profile → environment):
+     `npx eas-cli env:set preview --name EXPO_PUBLIC_SUPABASE_URL --value https://segbxlrmspfinytjqdrw.supabase.co --visibility plaintext --non-interactive`
+     `npx eas-cli env:set preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --visibility plaintext --non-interactive`
+     (same two for `development` if a dev build is wanted).
+   - Sandbox: `cd sandbox-target-app && npx eas-cli init --non-interactive` (writes `app.json`). Commit.
+   - Build both: `npx eas-cli build --platform android --profile preview --non-interactive --no-wait` in the repo root and in `sandbox-target-app/`. Free plan, low-priority queue: expect 15–60 min. If EAS rejects the plain-Android sandbox project, use the fallback in DECISIONS.md ("Sandbox practice app is plain Android").
+
+4. **Phone checkpoint 1:** give the owner both build links (expo.dev build pages) and point to `docs/qa/PHONE-CHECKLIST.md` (now includes Google and email sign-in). After the owner sends a debug report, read `public.debug_reports` (service role / dashboard), grade each step, fix issues, and record the AGT-9 decision in DECISIONS.md.
+
+5. **Continue Loop A with M2** (ONB-2, ONB-4, PRIV-4) on branch `m2-permissions`, while waiting for the phone result.
+
+### Branch notes
+- Per-milestone branches `m<N>-<slug>` are allowed now (e.g. `m2-permissions`). One milestone per branch; the owner merges to `main`.
+- Commit tags `[native]` / `[ota]` and the session trailers as before.
+
+### Carried forward (non-blocking reviewer suggestions)
+1. ~~Synchronise `StopSignal.request()`~~ — done (M1).
+2. Strip control characters from `cls`/`id` in screen text — before M4.
+3. Narrow "every TypeError = network error" — in M3.
+4. Windows-friendly npm scripts (`cross-env`) — optional, before M9.
+5. Make the harness "STOP during AI call" test really wait for cancellation.
+6. ~~Fix the comment on `AgentForegroundService.running`~~ — done (M1).
+7. M5: merge remote `blocked_apps` / `payment_apps` with a built-in minimum the server cannot remove (M1 review SHOULD-5).
+8. ONB-1: real Google and email sign-in on the phone are unproven until checkpoint 1 (Hermes crypto, PKCE deep link, email link back to the app).
+9. Auth callback: drop failed entries from the per-code exchange cache so retrying a link gets a fresh attempt (M1 round 3 SHOULD-2).
 
 ## What works now (tested in the cloud)
-- The app skeleton (home, settings, hidden Debug screen) — also runs in a web browser for tests.
-- The Android part: reads another app's screen as a short list of elements, taps, types, scrolls, goes back/home, opens apps; shows a floating STOP pill and a "task running" notification; never types into password fields; keeps the last 20 screens for debug reports. It compiles, and the full app builds into an APK here.
-- The practice ("Sandbox") app with contacts, a chat with a Send button, videos, a fake "Pay now" checkout and a login screen. It builds into an APK here.
-- The "pretend phone": recorded screens of the practice app, YouTube, WhatsApp, Gmail and Settings. The real agent loop taps through them with a scripted fake AI — all scenarios pass.
-- The background test (AGT-9) in both versions (JavaScript loop and native loop), ready to run on your phone.
-- Debug reports: the database table and its security rules are written and tested (only your allow-listed email can send; nobody can read through the app).
+- **M0:** app skeleton; Android part (read screen as compact list, tap, type, scroll, back/home, open apps, STOP pill, task notification, password guard, last-20-screens recorder); practice app; pretend-phone harness; AGT-9 background test in both loop modes; hidden Debug screen and debug reports.
+- **M1:**
+  - Sign in with Google or by email (6-digit code, or the link in the email while the hosted email templates can't show codes). Secure PKCE sign-in; stays signed in after restart; login refreshed when the app comes back.
+  - Consent screen in plain words; cannot be skipped; saved with date and version.
+  - Settings: export my data, delete my account (server + phone), privacy policy and terms (drafts with your edits: Mumbai server, Google data, Indian law/Bengaluru courts, contact email).
+  - Server database with "only your own rows" rules on every table; command text only with opt-in and deleted on opt-out; remote settings fetched at start and every 15 minutes.
 
 ## What does not work yet / not tested
-- Nothing has run on a real phone yet.
-- Phone builds (EAS) not started: no `EXPO_TOKEN`. Command to run once it exists:
-  `npx eas-cli init` (app and `sandbox-target-app/`), then
-  `npx eas-cli build --platform android --profile preview --non-interactive` (in the repo root and in `sandbox-target-app/`).
-- Debug reports not tested end-to-end: no Supabase project yet.
-- The practice app's EAS build is untested (it's a plain Android project; EAS documents React Native projects — fallback in DECISIONS.md).
-- No AI is connected yet (that's M3); the demo uses a scripted fake AI.
+- Nothing has run on a real phone. Server not deployed yet (next session, step 1). No APKs yet (step 3).
+- Emails contain a link, not a code, until custom SMTP + template edit (HUMAN-TODO 9). The link must be opened on the same phone.
+- No AI connected yet (M3); the demo uses a scripted fake AI.
+- Legal texts stay DRAFT until a lawyer review before public release.
 
-## What you need to do
-See `docs/HUMAN-TODO.md`: items 1 (Expo token), 3 (Supabase), 4 (paste the setup script — ready now), 5–6 (after Supabase). Then phone checkpoint 1: `docs/qa/PHONE-CHECKLIST.md`.
-
-## Test results (M0 round 2)
+## Test results (M1 round 3)
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass (0 warnings) |
-| `npm test` (Jest) | 82/82 pass (50 unit, 32 harness) |
-| `npm run test:web` (Playwright, web build) | 3/3 pass |
-| Kotlin JVM tests | 19/19 pass |
-| Gradle: native module compile, full app `assembleDebug`, sandbox `assembleDebug` | pass |
-| `scripts/test-db.sh` (migration + RLS) | 7/7 checks pass |
+| `npm test` (Jest) | 124/124 pass (92 unit, 32 harness) |
+| `npm run test:web` (Playwright, fake backend) | 18/18 pass |
+| `npm run test:db` | debug_reports 7/7, M1 core 50/50 |
+| `npm run check:functions` (deno check) | pass |
+| Kotlin module compile + JVM tests | pass (19/19) |
 
-## M0 plan (round 1, developer)
-Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-1, AGT-3, AGT-4, AGT-5 (native see/tap primitives, foreground service, STOP pill, compact screen JSON). Full AGT work is M4.
-1. `scripts/cloud-setup.sh` — Android SDK for Gradle compiles.
-2. Expo app (`app.config.ts`, `src/brand.ts`, `src/app/*`), local module `modules/seedha-agent` (Kotlin: accessibility service, foreground service, STOP pill, screen recorder, native dummy loop) + config plugin.
-3. `sandbox-target-app/` — plain Kotlin practice app (contacts, chat, videos, checkout, login).
-4. `tests/harness/` — screen fixtures, transitions, Node runner + minimal agent loop (`src/agent/`) with `ScriptedProvider` (`src/ai/`).
-5. Hidden Debug screen (`src/app/debug.tsx`), `supabase/migrations/*_debug_reports.sql` + RLS tests.
-6. `eas.json`, both app configs, `docs/qa/PHONE-CHECKLIST.md`.
-
-## Done
-- Setup (16 Dec 2026): tools checked; `eas-cli` 28.4.1 and `supabase` CLI 3.6.0 installed; tracking docs, `.gitignore` and `.env.example` created.
-
-- M0 round 1 (16 Dec 2026): everything in the plan above, except the EAS builds and live debug-report upload (need owner accounts).
-
-- M0 round 2 (16 Dec 2026): fixed the reviewer's two must-fix items and seven suggestions (see below).
-
-## Round 2 fixes in plain words
-- The hidden Debug screen can no longer slip into a public release by accident: if a build doesn't say which kind it is, it is treated as a public release (Debug off).
-- Text on another app's screen can no longer pretend to be the end of the "untrusted" box and sneak instructions to the AI.
-- STOP now cuts through waits and cancels a pending AI request, so it stops within about a second.
-- AI errors are sorted into clear categories (bad key, rate limit, network, unknown).
-- The notification has a proper small white icon, can't get stuck after a task ends, and release builds don't keep recent screens in memory.
-- Small tidy-ups: setup-script instructions now agree with HUMAN-TODO; removed an unused, wrongly named sandbox name.
-
-- M0 review PASS (16 Dec 2026, round 2). Ready to merge.
-
-## In progress
-- Phone checkpoint 1 — waiting for `EXPO_TOKEN` (then AGT-9 decision).
-- M1 — Accounts & backend (next).
-
-## Carried forward (reviewer suggestions from M0 round 2, non-blocking)
-1. `StopSignal.request()` should be synchronised (rare race with `clear()`).
-2. Strip control characters from `cls`/`id` in screen text before M4.
-3. Narrow "every TypeError = network error" in M3.
-4. Windows-friendly npm scripts (`cross-env`) — later, optional.
-5. Make the harness "STOP during AI call" test really wait for cancellation.
-6. Fix the comment on `AgentForegroundService.running`.
-
-## Blocked / waiting
-- No `EXPO_TOKEN` yet → can't build phone APKs (needed at end of M0).
-- No `GEMINI_API_KEY` yet → live AI tests skipped until then.
-- No `SUPABASE_ACCESS_TOKEN` / project → debug reports tested on local Supabase only.
-
-## Note on branches
-CLAUDE.md asks for one branch per milestone (`m<N>-<slug>`). This cloud session may only push to `claude/compassionate-cori-r3wwlb`, so M0 work goes there. The owner merges it to `main`; later milestones can use `m<N>-…` branches once the owner allows it.
+## History
+- Setup (16 Dec): tools, tracking docs.
+- M0 rounds 1–2 (16 Dec): built; PASS in round 2; merged via PR #1.
+- M1 round 1 (17 Dec): accounts, consent, privacy screens, backend, Edge Functions, remote config.
+- M1 round 2 (17 Dec): Google sign-in moved to PKCE; token refresh on resume; opt-out deletes command text; account deletion clears native data; export shows email + sign-in method. PASS.
+- M1 round 3 (17 Dec): owner edits to legal drafts and contact email; emailed sign-in links work (`/auth-callback`); export shows Google name/picture; AGT-9 native test always stops its foreground service; phone checklist covers sign-in; HUMAN-TODO and this handoff updated.
 
 ## Notion
-M0 sync: in progress (see end of milestone note).
+M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3).
