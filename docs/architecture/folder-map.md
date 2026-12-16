@@ -11,7 +11,7 @@
 | `src/ai/` | AI provider interface (`types.ts`) and `ScriptedProvider` (`scripted.ts`) |
 | `src/native/` | Typed wrapper around the Kotlin module (`agent.ts`), web/test mock (`mock.ts`), notification permission (`permissions.ts`) |
 | `src/debug/` | Log ring buffer, redaction, debug report builder, AGT-9 test logic + persistence |
-| `src/backend/` | Supabase client, auth (email code + Google), consent, device registration, account export/delete/wipe, route gate, `AuthProvider` |
+| `src/backend/` | Supabase client (PKCE) + crypto polyfill, token auto-refresh, auth (email code + Google), consent, device registration, account export/delete/wipe, route gate, `AuthProvider` |
 | `src/legal/` | Markdown renderer + `texts.generated.ts` (built from `docs/legal/`) |
 | `src/config/` | `build.ts` (version, profile, debug tools), remote config defaults + client + provider |
 | `src/ui/` | Theme, button, hooks |

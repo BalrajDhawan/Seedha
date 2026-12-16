@@ -12,7 +12,8 @@
 | Expo Router | 58.1 | File-based screens in `src/app/` | Free |
 | expo-dev-client | 58.0 | Development builds (not Expo Go) | Free |
 | expo-build-properties | 58 | Sets `minSdkVersion` 28 | Free |
-| expo-web-browser | 58.1 | "Continue with Google" in a Custom Tab (Supabase OAuth) | Free |
+| expo-crypto | 58.0 | `getRandomValues` + SHA-256 for PKCE on Hermes | Free |
+| expo-web-browser | 58.1 | "Continue with Google" in a Custom Tab (Supabase OAuth, PKCE) | Free |
 | expo-constants, expo-application, expo-device | 58 | Build profile, version, phone model for debug reports | Free |
 | @supabase/supabase-js | 2.120 | Backend client | Free |
 | @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results. **Never** AI keys (those go to expo-secure-store in M3) | Free |

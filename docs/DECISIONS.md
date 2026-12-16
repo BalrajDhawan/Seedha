@@ -65,3 +65,15 @@ Format: date · decision · why · alternatives considered. Never edit old entri
 - **Decision: Edge Function logic in `handler.ts`** (no Deno APIs, Jest-tested) with a thin Deno `index.ts` (type-checked with `deno check`). `supabase functions serve` could not run in the cloud VM (edge-runtime image unavailable).
 - **Decision: legal texts live in `docs/legal/*.md`** (reviewed in the repo) and are bundled by `scripts/build-legal.js`; a unit test fails if the app copy is stale. They are DRAFTS (QUESTIONS.md).
 - **Decision: Settings stays reachable before sign-in** so the Debug screen still works for phone checkpoints.
+
+## 2026-12-17 · M1 round 2: Google sign-in uses PKCE (supersedes the implicit-flow decision above)
+- **Decision:** supabase-js runs with `flowType: 'pkce'`. On Android, the redirect `phoneagent://auth-callback?code=…` carries only a one-time code; the app exchanges it with `exchangeCodeForSession(code, {flowId})`. The code verifier never leaves the app (it is stored by auth-js and sent only in the exchange request). `parseAuthCallback` accepts only `code` or `error` and **refuses any redirect that carries tokens** (implicit flow).
+- **Why:** with the implicit flow, access and refresh tokens travel in a custom-scheme deep link; any Android app can register the same scheme and steal them (RFC 8252 §8.1; OAuth 2.1 drops the implicit grant). With PKCE a stolen code is useless without the verifier.
+- **Crypto on Hermes:** `src/backend/cryptoPolyfill.ts` fills `crypto.getRandomValues` and `crypto.subtle.digest('SHA-256')` from `expo-crypto` (new native dependency, same APK cycle as expo-web-browser), so the challenge method is S256, not `plain`. Browsers keep their own WebCrypto.
+- **Also:** token auto-refresh runs only while the app is in the foreground (`bindAutoRefresh`, Supabase's React Native guidance), restarting on resume.
+- **Alternatives:** `react-native-get-random-values` (random only, no digest → `plain` challenge); native Google Sign-In (still possible later).
+
+## 2026-12-17 · M1 round 2: privacy promises enforced
+- Switching "Help improve" off deletes command text already stored (trigger on `profiles`), matching the privacy policy.
+- `export_my_data()` now includes the account email and sign-in method(s), taken from the caller's own token.
+- Account deletion also wipes native data (`clearLocalData()`: screen buffer + AGT-9 results in SharedPreferences `agent_debug`).

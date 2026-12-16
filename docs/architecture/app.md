@@ -25,12 +25,14 @@
 Settings stays reachable while signed out so the Debug screen (phone checkpoints) works before sign-in.
 
 ## Accounts (`src/backend/`)
-- `supabase.ts` — one client from `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The session is stored in AsyncStorage, so it **survives app restarts**. Without these env vars the sign-in screen says the build has no account server.
-- `auth.ts` — email one-time code (`signInWithOtp` / `verifyOtp`), validation, plain-language error messages, Google redirect parsing.
-- `googleSignIn.ts` — "Continue with Google": Supabase OAuth in the browser (Android Custom Tab via `expo-web-browser`, returns to `phoneagent://auth-callback`; on web the page redirects).
+- `supabase.ts` — one client from `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`, **PKCE flow** (`flowType: 'pkce'`). The session is stored in AsyncStorage, so it **survives app restarts**. Without these env vars the sign-in screen says the build has no account server.
+- `cryptoPolyfill.ts` — imported first by `supabase.ts`: gives Hermes `crypto.getRandomValues` and `crypto.subtle.digest('SHA-256')` from `expo-crypto`, so PKCE uses the S256 challenge. No-op in browsers.
+- `autoRefresh.ts` — token auto-refresh runs only while the app is in the foreground and restarts on resume (Android pauses JS timers in the background).
+- `auth.ts` — email one-time code (`signInWithOtp` / `verifyOtp`), validation, plain-language error messages. `parseAuthCallback` accepts only a PKCE `code` (+ `sb_flow_id`) or an `error` and **refuses redirects carrying tokens**; `completeOAuthRedirect` exchanges the code.
+- `googleSignIn.ts` — "Continue with Google": Supabase OAuth with PKCE in the browser. Android: Custom Tab via `expo-web-browser` → `phoneagent://auth-callback?code=…` → `exchangeCodeForSession` (the verifier never leaves the app, so an app that hijacks the scheme gets nothing usable). Web: the page redirects and supabase-js exchanges the code itself.
 - `AuthProvider.tsx` — session + consent state (per user id) + `acceptConsent`, `signOut`. Registers the device (`devices` upsert, random install id) after sign-in.
 - `consent.ts` — `CONSENT_VERSION` (bump to ask everyone again), `needsConsent`, append-only `recordConsent`.
-- `account.ts` — export (`export_my_data` RPC), delete (`delete-account` function, then local sign-out and `wipeLocalData`: AsyncStorage, registered wipers such as secure-store keys from M3, the log, the native screen buffer).
+- `account.ts` — export (`export_my_data` RPC), delete (`delete-account` function, then local sign-out and `wipeLocalData`: AsyncStorage, registered wipers such as secure-store keys from M3, the log, and native data via `clearLocalData()` — screen buffer and saved AGT-9 results).
 - `shareExport.ts` — web: file download; Android: share sheet with the JSON.
 
 ## Remote config (`src/config/`)

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Current milestone | M1 — Accounts & backend |
-| Review round | M1 round 1 (developer done, waiting for reviewer). M0: PASS in round 2 · phone checkpoint 1 pending |
+| Review round | M1 round 2 (developer fixes done, waiting for reviewer). M0: PASS in round 2 · phone checkpoint 1 pending |
 | Working branch | `m1-accounts` (local, from M0 HEAD; the orchestrator decides where it is pushed) |
 | Blocked on owner | Expo token (APKs), Supabase project + token (deploy, live sign-in), Google OAuth client (Google sign-in), legal review — see `docs/HUMAN-TODO.md` |
 
@@ -38,16 +38,17 @@
 ## What you need to do
 See `docs/HUMAN-TODO.md`: items 1 (Expo token), 3 (Supabase), 4 (paste the setup script — ready now), 5–6 and 9–11 (after Supabase: email codes, Google sign-in, deploy), 12 (read the legal drafts). Then phone checkpoint 1: `docs/qa/PHONE-CHECKLIST.md`.
 
-## Test results (M1 round 1)
+## Test results (M1 round 2)
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass (0 warnings) |
-| `npm test` (Jest) | 117/117 pass (85 unit, 32 harness) |
-| `npm run test:web` (Playwright, web build + fake backend) | 15/15 pass |
-| `npm run test:db` (migrations + RLS on Postgres 17) | debug_reports 7/7, M1 core 42/42 checks pass |
+| `npm test` (Jest) | 122/122 pass (90 unit, 32 harness) |
+| `npm run test:web` (Playwright, web build + fake backend) | 16/16 pass |
+| `npm run test:db` | debug_reports 7/7, M1 core 48/48 checks pass |
 | `npm run check:functions` (deno check) | pass |
-| Kotlin JVM tests + module compile (after the two carry-forward fixes) | pass (19/19) |
+| Kotlin JVM tests + module compile | pass (19/19) |
+| Full app `assembleDebug` (new native deps expo-web-browser, expo-crypto) | pass (arm64, 3m06s) |
 
 ## M1 plan (round 1, developer)
 Requirement IDs: ONB-1, ONB-3, PRIV-1, PRIV-2, PRIV-3 + M1 backend.
@@ -85,9 +86,15 @@ Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-
 
 - M1 round 1 (17 Dec 2026): everything in the M1 plan above, plus carry-forward items 1 and 6.
 
+- M1 round 2 (17 Dec 2026), in plain words:
+  - Google sign-in is now safer: the link that comes back to the phone only carries a one-time code that is useless to anyone else, instead of the login keys themselves.
+  - The app refreshes your login when you come back to it, so you are not logged out by surprise.
+  - Switching off "Help improve" now also deletes commands already saved (as the privacy policy promises).
+  - Deleting your account also clears the test data the Android part keeps; the data export now shows your email and how you sign in.
+
 ## In progress
 - Phone checkpoint 1 — waiting for `EXPO_TOKEN` (then AGT-9 decision).
-- M1 round 1 review.
+- M1 round 2 review.
 
 ## Carried forward (reviewer suggestions from M0 round 2, non-blocking)
 1. ~~`StopSignal.request()` should be synchronised~~ — done in M1.
@@ -96,6 +103,7 @@ Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-
 4. Windows-friendly npm scripts (`cross-env`) — later, optional.
 5. Make the harness "STOP during AI call" test really wait for cancellation.
 6. ~~Fix the comment on `AgentForegroundService.running`~~ — done in M1.
+7. (from M1 review, SHOULD-5) In M5, merge the remote `blocked_apps` / `payment_apps` lists with a built-in minimum that the server cannot remove (like the clamped limits).
 
 ## Blocked / waiting
 - No `EXPO_TOKEN` yet → can't build phone APKs (needed at end of M0).
