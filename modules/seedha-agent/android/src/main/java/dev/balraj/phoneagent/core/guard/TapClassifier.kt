@@ -64,8 +64,12 @@ object TapClassifier {
     "\\bbuy now\\b", "\\border now\\b", "\\bbook now\\b", "\\bmake (a )?payment\\b", "\\bcontinue to (payment|pay|checkout)\\b",
     "\\bcheck ?out\\b", "\\bpay (₹|rs\\.?|inr)\\s?\\d",
     "\\b(transfer|subscribe)\\b.*(₹\\s?\\d|\\brs\\.?\\s?\\d|\\binr\\s?\\d)",
+    // M5 round 2 (review MUST-3): money sent from chat / social apps.
+    "\\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\\b", "\\brecharge now\\b", "\\bdonate( now)?\\b",
   ).map(::js)
-  private val PAYMENT_STRONG_HI = listOf("पेमेंट करें", "भुगतान करें", "अभी खरीदें", "ऑर्डर करें", "ऑर्डर दें", "पे करें").map(::fold)
+  private val PAYMENT_STRONG_HI = listOf("पेमेंट करें", "भुगतान करें", "अभी खरीदें", "ऑर्डर करें", "ऑर्डर दें", "पे करें", "पैसे भेज", "पैसे ट्रांसफर", "पैसे मांग").map(::fold)
+  /** A currency amount ("Send ₹500", "Tip ₹20"): in a label of ≤ 4 words it is a money button. */
+  private val MONEY = js("(₹|\\brs\\.?|\\binr)\\s?\\d")
   private val PAYMENT_GENERIC = listOf("\\bpay\\b", "\\bpayments?\\b", "\\bbuy\\b", "\\bpurchase\\b", "\\bupi\\b").map(::js)
   private val PAYMENT_GENERIC_HI = listOf("खरीद", "भुगतान", "पेमेंट").map(::fold)
   private val NOT_PAYMENT = listOf(
@@ -81,6 +85,7 @@ object TapClassifier {
     Category.SENSITIVE to listOf(
       "\\bforward\\b", "\\bbroadcast\\b", "\\bblock\\b", "\\bunblock\\b", "\\breport\\b", "\\bsubmit\\b",
       "\\bsign ?out\\b", "\\blog ?out\\b", "\\bleave\\b", "\\bexit group\\b", "\\bunfriend\\b", "\\bunfollow\\b",
+      "\\buninstall\\b", "\\bresend\\b", "\\bwipe\\b", "\\bfactory reset\\b", "\\bdelete (my |your |this )?account\\b", "\\berase (all|everything)\\b",
     ).map(::js),
     Category.DELETE to listOf(
       "\\bdelete\\b", "\\bremove\\b", "\\bunsend\\b", "\\bclear\\b", "\\bbin\\b", "\\btrash\\b", "\\berase\\b", "\\bempty\\b", "\\bdiscard\\b", "\\barchive\\b",
@@ -89,13 +94,15 @@ object TapClassifier {
     Category.MESSAGE to listOf("\\bsend\\b", "\\bpost\\b", "\\bshare\\b", "\\bpublish\\b", "\\breply all\\b").map(::js),
   )
   private val VERBS_HI: Map<Category, List<String>> = mapOf(
-    Category.SENSITIVE to listOf("फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़").map(::fold),
+    Category.SENSITIVE to listOf("फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल").map(::fold),
     Category.DELETE to listOf("हटा", "मिटा", "डिलीट").map(::fold),
     Category.CALL to listOf("कॉल").map(::fold),
     Category.MESSAGE to listOf("भेज", "पोस्ट", "शेयर").map(::fold),
   )
   private val PHRASES: Map<Category, List<Regex>> = mapOf(
-    Category.SENSITIVE to listOf("\\b(leave|exit) (the )?group\\b", "\\bsend to (all|everyone|many)\\b").map(::js),
+    Category.SENSITIVE to listOf(
+      "\\b(leave|exit) (the )?group\\b", "\\bsend to (all|everyone|many)\\b", "\\bdelete (my |your |this )?account\\b", "\\berase all( data)?\\b",
+    ).map(::js),
     Category.DELETE to listOf("\\bclear (chat|all|history|conversation)\\b", "\\bmove to (bin|trash)\\b", "\\bdelete for everyone\\b").map(::js),
     Category.CALL to listOf("\\bvideo call\\b", "\\bvoice call\\b").map(::js),
     Category.MESSAGE to listOf("\\bsend to\\b").map(::js),
@@ -128,6 +135,7 @@ object TapClassifier {
 
   private fun paymentLabel(label: String): Boolean {
     if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true
+    if (MONEY.containsMatchIn(label) && tokens(label).size <= 4) return true
     val cleaned = NOT_PAYMENT.fold(label) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
     val w = tokens(cleaned)
     if (w.isEmpty()) return false

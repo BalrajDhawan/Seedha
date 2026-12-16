@@ -1,8 +1,11 @@
 package dev.balraj.phoneagent.core
 
 import dev.balraj.phoneagent.core.guard.RecipientGuard
+import dev.balraj.phoneagent.core.guard.SafetyPolicy
 import dev.balraj.phoneagent.core.guard.SecretGuard
 import dev.balraj.phoneagent.core.guard.TapClassifier
+import dev.balraj.phoneagent.core.guard.TapPolicy
+import dev.balraj.phoneagent.core.screen.CompactNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,5 +54,70 @@ class GuardCorpusTest {
     assertEquals(TapClassifier.fold("हटाएं"), TapClassifier.fold("हटाएँ"))
     assertEquals("send now", TapClassifier.fold("  Send ​NOW "))
     assertEquals("btn pay now", TapClassifier.idWords("btnPayNow"))
+  }
+
+  /** Minimal JSON reader for the harness fixtures (org.json is a stub in plain JVM tests). */
+  private class MiniJson(private val s: String) {
+    private var i = 0
+    private fun ws() { while (i < s.length && s[i].isWhitespace()) i++ }
+    fun value(): Any? {
+      ws()
+      return when (s[i]) {
+        '{' -> { i++; val m = LinkedHashMap<String, Any?>(); ws(); if (s[i] == '}') { i++; return m }
+          while (true) { ws(); val k = str(); ws(); i++; m[k] = value(); ws(); if (s[i++] == '}') return m } }
+        '[' -> { i++; val l = ArrayList<Any?>(); ws(); if (s[i] == ']') { i++; return l }
+          while (true) { l += value(); ws(); if (s[i++] == ']') return l } }
+        '"' -> str()
+        't' -> { i += 4; true }
+        'f' -> { i += 5; false }
+        'n' -> { i += 4; null }
+        else -> { val st = i; while (i < s.length && (s[i].isDigit() || s[i] in "-+.eE")) i++; s.substring(st, i).toDouble() }
+      }
+    }
+    private fun str(): String {
+      i++
+      val sb = StringBuilder()
+      while (s[i] != '"') {
+        if (s[i] == '\\') { i++; when (s[i]) { 'n' -> sb.append('\n'); 't' -> sb.append('\t'); 'u' -> { sb.append(s.substring(i + 1, i + 5).toInt(16).toChar()); i += 4 }; else -> sb.append(s[i]) } } else sb.append(s[i])
+        i++
+      }
+      i++
+      return sb.toString()
+    }
+  }
+
+  @Suppress("UNCHECKED_CAST")
+  private fun fixture(name: String): Triple<String, Int, List<CompactNode>> {
+    val m = MiniJson(javaClass.classLoader!!.getResource("$name.json")!!.readText(Charsets.UTF_8)).value() as Map<String, Any?>
+    val nodes = (m["nodes"] as List<Map<String, Any?>>).map { n ->
+      CompactNode(
+        (n["i"] as Double).toInt(), n["id"] as String?, n["text"] as String?, n["desc"] as String?, n["cls"] as String?,
+        (n["b"] as List<Double>).map { it.toInt() }.toIntArray(), (n["f"] as String?) ?: "",
+      )
+    }
+    return Triple(m["pkg"] as String, (m["h"] as Double).toInt(), nodes)
+  }
+
+  @Test fun screenDecisionsMatchTheSharedTable() {
+    val rows = table("tap-decisions.tsv")
+    assertTrue(rows.size >= 25)
+    checkAll("tap-decisions.tsv", rows, { r ->
+      val (pkg, h, nodes) = fixture(r[0])
+      val n = nodes[r[3].toInt()]
+      val level = if (r[2] == "auto") "auto" else "ask"
+      val policy = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to level, "call" to level, "delete" to level)))
+      val d = TapPolicy.decide(
+        TapPolicy.Input(pkg, listOf(TapClassifier.classify(n.text, n.desc, n.id, pkg)), nodes, h, RecipientGuard.isNavigationControl(n.text, n.desc, n.id), r[1], policy, grantMatches = false),
+      )
+      when (d) {
+        is TapPolicy.Decision.Block -> when {
+          d.message == TapPolicy.PAYMENT_MESSAGE -> "payment"
+          d.message.startsWith(TapPolicy.CONFIRM_MARKER) -> "ask"
+          else -> "block"
+        }
+        is TapPolicy.Decision.Automatic -> "auto"
+        else -> "allow"
+      }
+    }, { it[4] })
   }
 }

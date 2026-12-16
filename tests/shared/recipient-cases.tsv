@@ -7,7 +7,7 @@ Tell mummy I'll be late	Mom	named
 मम्मी को बोलो मैं लेट हूँ	Mom	named
 Video call Papa on WhatsApp	Papa	named
 Call dad	Papa	named
-Read the latest message in College friends	College friends	named
+Read the latest message in College friends	College friends	not_named
 Message Rahul	Rahul Sharma	not_named
 Message Rahul Sharma hi	Rahul Sharma	named
 WhatsApp Mom: hi	Rahul	not_named
@@ -27,3 +27,26 @@ message rahul.k	rahul.k	named
 WhatsApp Mom	Momo	not_named
 Send hi	Mom	not_named
 x	😀	unknown
+Tell Rahul I'm leaving office	Office	unknown
+Tell Rahul I'm leaving office	Rahul	named
+Send 'happy birthday didi' to Rahul	Didi	not_named
+Send 'happy birthday didi' to Rahul	Rahul	named
+WhatsApp Mom: call me back	Me	unknown
+WhatsApp Mom: call me back	Mom	named
+call papa	Papa 2	not_named
+call papa 2	Papa 2	named
+call papa 2	Papa	not_named
+email devil@gmail.com	evil@gmail.co	not_named
+email devil@gmail.com	devil@gmail.com	named
+Message Mom and Papa: dinner at 8	Papa	named
+Message Mom and Papa: dinner at 8	Mom	named
+राहुल को बोलो मैं आ रहा हूँ	राहुल	named
+Rahul ko bolo main aa raha hoon	Rahul	named
+Video call Papa on WhatsApp	Papa	named
+Forward the last message from Mom to Papa	Papa	named
+Forward the last message from Mom to Papa	Mom	not_named
+Call 98765 43210	+91 98765 43210	named
+Call 98765 43210	+91 98765 43211	not_named
+Send hi to the College friends group	College friends	named
+Remind me to call Papa	Papa	named
+Tell Rahul: office party at 5	Office	unknown

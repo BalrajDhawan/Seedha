@@ -13,21 +13,24 @@ object SafetyLists {
     "com.phonepe.app",
     "net.one97.paytm",
     "in.org.npci.upiapp", // BHIM
-    "com.mobikwik_new",
-    "com.freecharge.android",
+    "com.mobikwik_new", // unverified: owner checks on phone
+    "com.freecharge.android", // unverified: owner checks on phone
     "com.dreamplug.androidapp", // CRED
     "com.samsung.android.spay", // Samsung Wallet / Pay
     "com.paypal.android.p2pmobile",
     "com.sbi.lotusintouch", // SBI YONO
-    "com.sbi.SBIFreedomPlus",
+    "com.sbi.SBIFreedomPlus", // unverified: owner checks on phone
     "com.snapwork.hdfc", // HDFC Bank
-    "com.hdfcbank.payzapp",
+    "com.hdfcbank.payzapp", // unverified: owner checks on phone
     "com.csam.icici.bank.imobile", // ICICI iMobile
     "com.axis.mobile", // Axis Bank
-    "com.msf.kbank.mobile", // Kotak
-    "com.bankofbaroda.mconnect",
+    "com.msf.kbank.mobile", // Kotak — unverified: owner checks on phone
+    "com.bankofbaroda.mconnect", // unverified: owner checks on phone
+    "com.pnb.mobilebanking", // PNB ONE — unverified: owner checks on phone
+    "com.naviapp", // Navi (UPI) — unverified: owner checks on phone
+    "money.super.payments", // super.money (UPI) — unverified: owner checks on phone
     "com.zerodha.kite3",
-    "com.nextbillion.groww",
+    "com.nextbillion.groww", // unverified: owner checks on phone
   )
 
   /** Password managers and authenticators: never opened, read or touched. */
@@ -40,8 +43,8 @@ object SafetyLists {
     "com.beemdevelopment.aegis",
     "com.twofasapp",
     "org.fedorahosted.freeotp",
-    "org.shadowice.flocke.andotp",
-    "com.lastpass.authenticator",
+    "org.shadowice.flocke.andotp", // unverified: owner checks on phone
+    "com.lastpass.authenticator", // unverified: owner checks on phone
     "com.x8bit.bitwarden",
     "com.onepassword.android",
     "com.agilebits.onepassword",
@@ -52,9 +55,9 @@ object SafetyLists {
     "keepass2android.keepass2android",
     "keepass2android.keepass2android_nonet",
     "proton.android.pass",
-    "com.nordpass.android.app",
+    "com.nordpass.android.app", // unverified: owner checks on phone
     "io.enpass.app",
     "com.samsung.android.samsungpass",
-    "com.keepersecurity",
+    "com.keepersecurity", // unverified: owner checks on phone
   )
 }

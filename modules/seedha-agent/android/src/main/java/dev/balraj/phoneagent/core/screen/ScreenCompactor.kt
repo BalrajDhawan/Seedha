@@ -88,8 +88,13 @@ class ScreenCompactor(
     }
 
     root?.let { visit(it) }
+    // SAFE-4 (M5 round 2): on a screen that talks about codes, a bare "4829" element is a code too.
+    val codeContext = SecretGuard.hasCodeContext(nodes.flatMap { listOfNotNull(it.text, it.desc, it.id) })
+    val safeNodes = if (!codeContext) nodes else nodes.map { n ->
+      n.copy(text = n.text?.let { SecretGuard.redactBareCode(it, true) }, desc = n.desc?.let { SecretGuard.redactBareCode(it, true) })
+    }
     return Result(
-      CompactScreen(sid = sid, pkg = pkg, ts = ts, w = screenWidth, h = screenHeight, nodes = nodes, truncated = truncated),
+      CompactScreen(sid = sid, pkg = pkg, ts = ts, w = screenWidth, h = screenHeight, nodes = safeNodes, truncated = truncated),
       refs,
     )
   }

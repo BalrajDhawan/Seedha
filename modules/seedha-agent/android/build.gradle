@@ -19,7 +19,7 @@ android {
   // so the JS and Kotlin guards are checked against the same file.
   sourceSets {
     test {
-      resources.srcDirs += ["${projectDir}/../../../tests/shared"]
+      resources.srcDirs += ["${projectDir}/../../../tests/shared", "${projectDir}/../../../tests/harness/fixtures"]
     }
   }
 }

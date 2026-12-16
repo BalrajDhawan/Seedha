@@ -61,7 +61,9 @@ object TapPolicy {
     }
     if (category == null) return Decision.Allow
     val personal = category == TapClassifier.Category.MESSAGE || category == TapClassifier.Category.CALL
-    if (personal && RecipientGuard.isMultiTargetScreen(i.screen)) category = TapClassifier.Category.SENSITIVE
+    if (personal && (RecipientGuard.isMultiTargetScreen(i.screen) || RecipientGuard.isGroupChat(i.screen, i.screenHeight))) {
+      category = TapClassifier.Category.SENSITIVE
+    }
     val named = if (category == TapClassifier.Category.MESSAGE || category == TapClassifier.Category.CALL) {
       RecipientGuard.status(i.command ?: "", RecipientGuard.findRecipient(i.screen, i.screenHeight)) == RecipientGuard.Status.NAMED
     } else {
@@ -74,6 +76,13 @@ object TapPolicy {
       else -> Decision.Automatic(category, p.undo)
     }
   }
+
+  /**
+   * Fail closed (review M5-round1 MUST-2): decide only when the active window was read, the tapped
+   * element belongs to it, and the clickable parent Android will click was found in that fresh tree.
+   */
+  fun preflight(rootPresent: Boolean, nodeInActiveWindow: Boolean, targetFound: Boolean): Boolean =
+    rootPresent && nodeInActiveWindow && targetFound
 
   /** A window drawn over the app (keyboard, system UI, an overlay) — for the gesture fallback. */
   data class Window(val type: Int, val layer: Int, val left: Int, val top: Int, val right: Int, val bottom: Int) {

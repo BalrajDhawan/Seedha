@@ -39,28 +39,103 @@ object RecipientGuard {
     listOf("didi", "sister", "sis", "दीदी", "बहन"),
   ).map { g -> g.map(TapClassifier::fold) }
 
-  private val NAME_SPLIT = Regex("[^\\p{L}\\p{M}\\p{N}@.+_-]+")
-  private val EMAIL = Regex("[^\\s,;<>]+@[^\\s,;<>]+")
-  private val ALL_DIGITS = Regex("^[0-9]+$")
+  private val ALIAS_INDEX: Map<String, Int> = ALIASES.withIndex().flatMap { (i, g) -> g.map { it to i } }.toMap()
+  private fun sameName(a: String, b: String) = a == b || (ALIAS_INDEX[a] != null && ALIAS_INDEX[a] == ALIAS_INDEX[b])
 
-  private fun nameWords(s: String) = TapClassifier.fold(s).split(NAME_SPLIT).filter { it.length >= 2 }
-  private fun aliasesOf(w: String) = ALIASES.firstOrNull { w in it } ?: listOf(w)
+  private val TRIGGERS = setOf("to", "tell", "message", "msg", "text", "whatsapp", "call", "ring", "dial", "email", "mail", "ping", "sms", "phone", "remind", "inform", "ask", "contact", "wa")
+  /** Same list as STOP_WORDS in src/agent/safety/recipient.ts. */
+  private val STOP_WORDS: Set<String> = listOf(
+    "i", "i'm", "im", "i'll", "ill", "i've", "me", "my", "we", "us", "our", "you", "u", "your", "he", "she", "it", "they", "them",
+    "that", "this", "saying", "say", "says", "said", "to", "on", "at", "in", "about", "and", "or", "with", "from", "for", "of", "the",
+    "a", "an", "is", "am", "are", "was", "be", "will", "please", "pls", "plz", "now", "today", "tonight", "tomorrow", "hi", "hello",
+    "hey", "ok", "okay", "yes", "no", "running", "late", "coming", "reached", "back", "home", "office", "work", "soon", "here",
+    "there", "chat", "group", "contact", "number", "whatsapp", "sms", "email", "mail", "call", "message", "text", "video", "voice",
+    "also", "just", "quickly", "again", "ki", "ke", "ka", "se", "hai", "hoon", "hun", "main", "mai", "mein", "bolo", "bata", "batao",
+    "कि", "के", "का", "से", "है", "हूं", "मैं", "में", "बोलो", "बताओ", "और",
+  ).map(TapClassifier::fold).toSet()
+  private val KO = setOf("ko", "को")
+  private val SKIP_AT_START = listOf("the", "my", "a", "chat", "group", "contact", "video", "voice").map(TapClassifier::fold).toSet()
+  private val AND = setOf("and", "aur", "और")
+  private val LEAD = Regex("^[^\\p{L}\\p{M}\\p{N}+]+")
+  private val TRAIL = Regex("[^\\p{L}\\p{M}\\p{N}]+$")
+  private val SINGLE_QUOTED = Regex("(^|\\s)[\"“'‘][^\"”'’]*[\"”'’](?=\\s|$|[,.!?:])")
+  private val DOUBLE_QUOTED = Regex("[\"“”][^\"“”]*[\"“”]")
+  private val EMAIL_TOKEN = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+  private val PHONE = Regex("\\+?[0-9][0-9 -]{5,}[0-9]")
+  private val LONG_NUMBER = Regex("^\\+?[0-9]{7,}$")
+  private val EMAIL = Regex("[^\\s,;<>]+@[^\\s,;<>]+")
+  private val PHONE_ONLY = Regex("^[+0-9 ()-]+$")
+  private val ONE_DIGIT = Regex("^[0-9]$")
+
+  private fun tokenize(s: String) = s.split(Regex("\\s+")).map { TRAIL.replace(LEAD.replace(it, ""), "") }.filter { it.isNotEmpty() }
   private fun digitsOf(s: String) = s.filter { it in '0'..'9' }
 
-  /** SAFE-2a: is [recipient] (read from the screen) someone the user named in [command]? */
+  data class Wanted(val names: List<List<String>>, val emails: List<String>, val phones: List<String>)
+
+  /** SAFE-2a: the people the command names AS RECIPIENTS (same rules as commandRecipients in JS). */
+  fun commandRecipients(command: String): Wanted {
+    var c = DOUBLE_QUOTED.replace(SINGLE_QUOTED.replace(TapClassifier.fold(command), " "), " ")
+    val colon = c.indexOf(':')
+    if (colon >= 0) c = c.substring(0, colon)
+    val tokens = tokenize(c)
+    val emails = tokens.filter { EMAIL_TOKEN.matches(it) }
+    val phones = PHONE.findAll(c).map { digitsOf(it.value) }.filter { it.length >= 7 }.toList()
+    val names = ArrayList<List<String>>()
+    fun take(from: Int) {
+      var cur = ArrayList<String>()
+      var i = from
+      while (i < tokens.size && tokens[i] in SKIP_AT_START && cur.isEmpty()) i += 1
+      while (i < tokens.size && cur.size < 4) {
+        val t = tokens[i]
+        if (t in AND) {
+          if (cur.isNotEmpty()) names += cur
+          cur = ArrayList()
+          i += 1
+          continue
+        }
+        if (t in STOP_WORDS || t in TRIGGERS || t in KO || t.contains('@') || LONG_NUMBER.matches(t)) break
+        cur += t
+        i += 1
+      }
+      if (cur.isNotEmpty()) names += cur
+    }
+    tokens.forEachIndexed { i, t ->
+      if (t in TRIGGERS) take(i + 1)
+      if (t in KO) {
+        val before = ArrayList<String>()
+        var j = i - 1
+        while (j >= 0 && before.size < 3 && tokens[j] !in STOP_WORDS && tokens[j] !in TRIGGERS) {
+          before.add(0, tokens[j])
+          j -= 1
+        }
+        if (before.isNotEmpty()) names += before
+      }
+    }
+    return Wanted(names, emails, phones)
+  }
+
+  /** SAFE-2a: is [recipient] (read from the screen) EXACTLY a person the command names as a recipient? */
   fun status(command: String, recipient: String?): Status {
     if (recipient.isNullOrBlank()) return Status.UNKNOWN
-    val c = TapClassifier.fold(command)
     val r = TapClassifier.fold(recipient)
+    val want = commandRecipients(command)
     val rDigits = digitsOf(r)
-    if (rDigits.length >= 7) return if (digitsOf(c).contains(rDigits.takeLast(10))) Status.NAMED else Status.NOT_NAMED
+    if (rDigits.length >= 7 && PHONE_ONLY.matches(r)) {
+      return if (want.phones.any { it.takeLast(10) == rDigits.takeLast(10) }) Status.NAMED else Status.NOT_NAMED
+    }
     val emails = EMAIL.findAll(r).map { it.value }.toList()
-    if (emails.isNotEmpty()) return if (emails.all { c.contains(it) }) Status.NAMED else Status.NOT_NAMED
-    val cWords = nameWords(c).toSet()
-    val rWords = nameWords(r).filterNot { ALL_DIGITS.matches(it) }
-    if (rWords.isEmpty()) return Status.UNKNOWN
-    return if (rWords.all { w -> aliasesOf(w).any { it in cWords } }) Status.NAMED else Status.NOT_NAMED
+    if (emails.isNotEmpty()) return if (emails.all { it in want.emails }) Status.NAMED else Status.NOT_NAMED
+    val rw = tokenize(r).filter { it !in STOP_WORDS && (it.length >= 2 || ONE_DIGIT.matches(it)) }
+    if (rw.isEmpty()) return Status.UNKNOWN
+    val match = want.names.any { name -> name.size == rw.size && rw.indices.all { sameName(rw[it], name[it]) } }
+    return if (match) Status.NAMED else Status.NOT_NAMED
   }
+
+  private val GROUP_HINT = TapClassifier.js("\\b(members|participants|group info|tap here for group info)\\b|सदस्य|(^|, )you(,|$)")
+
+  /** SAFE-2b: a group chat (member list / count / "group info" in the header): sending into it always asks. */
+  fun isGroupChat(nodes: List<CompactNode>, screenHeight: Int): Boolean =
+    nodes.any { n -> n.b[1] < screenHeight * 0.12 && 'e' !in n.f && GROUP_HINT.containsMatchIn(TapClassifier.fold(n.text ?: n.desc ?: "")) }
 
   private val MULTI = TapClassifier.js(
     "^(forward to|send to|share (with|to))\\b|\\bbroadcast\\b|^([2-9]|[1-9][0-9]+) (selected|chats|contacts)\\b|फॉरवर्ड करें",

@@ -127,16 +127,52 @@ class SafetyGuardsTest {
   @Test fun aGrantIsOneTapOnOneElementAndExpires() {
     var now = 0L
     val g = GrantStore(clock = { now }, ttlMs = 1000)
-    g.give("node-7", "|send|send")
-    assertFalse(g.matches("node-8", "|send|send"))
-    assertFalse(g.matches("node-7", "|forward|menuitem forward"))
-    assertTrue(g.matches("node-7", "|send|send"))
+    g.give("node-7", "|send|send", sid = 4)
+    g.onRead(5) // the agent reads the screen before tapping: carried on once
+    assertFalse(g.matches("node-8", "|send|send", 5))
+    assertFalse(g.matches("node-7", "|forward|menuitem forward", 5))
+    assertFalse(g.matches("node-7", "|send|send", 4)) // not on the old snapshot
+    assertTrue(g.matches("node-7", "|send|send", 5))
     g.consume()
-    assertFalse(g.matches("node-7", "|send|send"))
-    g.give("node-7", "x")
+    assertFalse(g.matches("node-7", "|send|send", 5))
+    g.give("node-7", "x", 1)
     now = 1000
-    assertFalse(g.matches("node-7", "x"))
+    assertFalse(g.matches("node-7", "x", 1))
     assertTrue(g.isEmpty())
+  }
+
+  /** Review M5-round1 MUST-1: the grant belongs to its step only. */
+  @Test fun aGrantDoesNotOutliveItsStep() {
+    val g = GrantStore(clock = { 0 })
+    val sendClass = listOf(send)
+    fun tapAfter(setup: (GrantStore) -> Unit): TapPolicy.Decision {
+      g.give("send-node", "k", sid = 1)
+      g.onRead(2)
+      setup(g)
+      return decide(sendClass, grant = g.matches("send-node", "k", 2))
+    }
+    assertEquals(TapPolicy.Decision.AllowWithGrant, tapAfter { })
+    // grant, then typeText (or scroll, back, home, open app / link, another tap) -> the service clears it -> [confirm]
+    assertTrue(blocked(tapAfter { it.clear() }).startsWith(TapPolicy.CONFIRM_MARKER))
+    // grant, then a second screen read (a later step) -> gone
+    assertTrue(blocked(tapAfter { it.onRead(3) }).startsWith(TapPolicy.CONFIRM_MARKER))
+  }
+
+  /** Review M5-round1 MUST-2: nothing is decided on partial labels. */
+  @Test fun theTapGuardFailsClosedWhenTheWindowChanged() {
+    assertTrue(TapPolicy.preflight(rootPresent = true, nodeInActiveWindow = true, targetFound = true))
+    assertFalse(TapPolicy.preflight(rootPresent = false, nodeInActiveWindow = true, targetFound = true))
+    assertFalse(TapPolicy.preflight(rootPresent = true, nodeInActiveWindow = false, targetFound = true))
+    assertFalse(TapPolicy.preflight(rootPresent = true, nodeInActiveWindow = true, targetFound = false))
+  }
+
+  @Test fun moneyButtonsAndGroupChats() {
+    for (label in listOf("Send money", "Send ₹500", "Request ₹500", "Tip ₹20", "पैसे भेजें")) {
+      assertEquals(label, TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(TapClassifier.classify(label, null, null)), auto)))
+    }
+    val group = whatsappMom + node(9, text = "Rahul, Priya, You", f = "", top = 150)
+    assertTrue(decide(listOf(send), auto, screen = group, command = "WhatsApp Mom: hi") is TapPolicy.Decision.Block)
+    assertTrue(decide(listOf(TapClassifier.classify("Delete my account", null, null)), auto, screen = emptyList()) is TapPolicy.Decision.Block)
   }
 
   @Test fun theClickedParentCarriesItsChildrensLabels() {

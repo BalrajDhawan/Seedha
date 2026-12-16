@@ -23,6 +23,7 @@ class StopPill(private val service: AgentAccessibilityService) {
   private var label: TextView? = null
   private var confirmRow: LinearLayout? = null
   private var question: TextView? = null
+  private var cancelButton: Button? = null
   private var undoRow: LinearLayout? = null
   private var undoText: TextView? = null
   private var undoTick: Runnable? = null
@@ -42,6 +43,9 @@ class StopPill(private val service: AgentAccessibilityService) {
     if (root == null) attach()
     question?.text = text
     confirmRow?.visibility = View.VISIBLE
+    // Owner decision (QUESTIONS 11): the default answer is No. Cancel is the prominent button and gets
+    // the screen reader's focus; no answer in time also counts as Cancel.
+    cancelButton?.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
   }
 
   fun hideConfirmation() = main.post {
@@ -87,6 +91,7 @@ class StopPill(private val service: AgentAccessibilityService) {
     label = null
     confirmRow = null
     question = null
+    cancelButton = null
     undoRow = null
     undoText = null
     undoTick = null
@@ -154,9 +159,14 @@ class StopPill(private val service: AgentAccessibilityService) {
     val buttons = LinearLayout(ctx).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
-      addView(answerButton("Cancel", 0xFF5F6368.toInt(), "cancel"))
+      val cancel = answerButton("Cancel (No)", 0xFF1A73E8.toInt(), "cancel").also {
+        it.minWidth = dp(140)
+        it.minimumWidth = dp(140)
+        cancelButton = it
+      }
+      addView(cancel)
       addView(View(ctx), LinearLayout.LayoutParams(dp(12), 1))
-      addView(answerButton("Confirm", 0xFF188038.toInt(), "confirm"))
+      addView(answerButton("Confirm", 0xFF5F6368.toInt(), "confirm"))
     }
     val confirm = LinearLayout(ctx).apply {
       orientation = LinearLayout.VERTICAL

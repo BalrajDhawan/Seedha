@@ -101,6 +101,7 @@ class AgentAccessibilityService : AccessibilityService() {
     )
     lastSid = sid
     lastRefs = result.refs
+    AgentRuntime.grants.onRead(sid) // a confirmation survives one screen read only (MUST-1)
     return if (withheld == null) result.screen else result.screen.copy(blocked = withheld)
   }
 
@@ -138,58 +139,96 @@ class AgentAccessibilityService : AccessibilityService() {
     val target = nearestClickable(node) ?: node
     val w = currentWindow()
     val raw = TapInputs.find(w.raw, target) ?: return false
-    AgentRuntime.grants.give(target, TapInputs.key(raw))
+    // Bound to this snapshot: only the very next screen read may carry it on (see GrantStore).
+    AgentRuntime.grants.give(target, TapInputs.key(raw), sid)
     return true
   }
+
+  /** Everything the native decision for one tap needs, read fresh from the active window. */
+  private class TapContext(val decision: TapPolicy.Decision, val window: Window, val classes: List<TapClassifier.TapClass>)
+
+  /**
+   * Fail closed (review M5-round1 MUST-2): without the active window, with the tapped node in
+   * another window, or with the clickable parent missing from the fresh tree, nothing is decided
+   * on partial labels — the tap is refused ("screen changed, read again").
+   */
+  private fun evaluate(node: AccessibilityNodeInfo, tapSid: Long): TapContext? {
+    val root = rootInActiveWindow
+    val w = currentWindow()
+    val target = nearestClickable(node)
+    val rawTarget = target?.let { TapInputs.find(w.raw, it) }
+    val ok = TapPolicy.preflight(
+      rootPresent = root != null && w.raw != null,
+      nodeInActiveWindow = root != null && node.windowId == root.windowId,
+      targetFound = target == null || rawTarget != null,
+    )
+    if (!ok) return null
+    val classes = mutableListOf(TapClassifier.classify(ownLabels(node), w.pkg))
+    if (rawTarget != null) classes += TapClassifier.classify(TapInputs.merged(rawTarget), w.pkg)
+    val key = rawTarget?.let { TapInputs.key(it) } ?: ""
+    val nav = target ?: node
+    val decision = TapPolicy.decide(
+      TapPolicy.Input(
+        pkg = w.pkg,
+        classes = classes,
+        screen = w.compact.nodes,
+        screenHeight = w.compact.h,
+        // SHOULD-11: navigation is judged on what is really clicked.
+        isNavigation = RecipientGuard.isNavigationControl(nav.text?.toString(), nav.contentDescription?.toString(), ScreenCompactor.shortId(nav.viewIdResourceName)),
+        command = AgentRuntime.taskCommand,
+        policy = AgentRuntime.policy,
+        grantMatches = target != null && AgentRuntime.grants.matches(target, key, tapSid),
+      ),
+    )
+    return TapContext(decision, w, classes)
+  }
+
+  private val screenChanged = ActionResult(false, "ELEMENT_NOT_FOUND", "The screen changed since it was read. Read the screen again. Nothing was tapped.")
 
   /**
    * Taps element [index] of snapshot [sid] (AGT-1) after the native safety decision (M5,
    * [TapPolicy]). [note] describes a send/call/delete for the Undo countdown.
    */
   suspend fun tap(sid: Long, index: Int, note: String?): ActionResult {
-    val node = resolve(sid, index) ?: return staleOrMissing(sid)
-    val w = currentWindow()
-    val target = nearestClickable(node)
-    val rawTarget = target?.let { TapInputs.find(w.raw, it) }
-    val classes = mutableListOf(TapClassifier.classify(ownLabels(node), w.pkg))
-    if (rawTarget != null) classes += TapClassifier.classify(TapInputs.merged(rawTarget), w.pkg)
-    val key = rawTarget?.let { TapInputs.key(it) } ?: ""
-    fun decide(extra: List<TapClassifier.TapClass>) = TapPolicy.decide(
-      TapPolicy.Input(
-        pkg = w.pkg,
-        classes = classes + extra,
-        screen = w.compact.nodes,
-        screenHeight = w.compact.h,
-        isNavigation = RecipientGuard.isNavigationControl(node.text?.toString(), node.contentDescription?.toString(), ScreenCompactor.shortId(node.viewIdResourceName)),
-        command = AgentRuntime.taskCommand,
-        policy = AgentRuntime.policy,
-        grantMatches = target != null && AgentRuntime.grants.matches(target, key),
-      ),
-    )
-    val decision = decide(emptyList())
-    when (decision) {
-      is TapPolicy.Decision.Block -> return ActionResult(false, decision.error, decision.message)
-      TapPolicy.Decision.AllowWithGrant -> AgentRuntime.grants.consume() // one confirmed tap only
-      is TapPolicy.Decision.Automatic -> if (decision.undo) {
-        if (undoCountdown(note ?: "About to ${decision.category.key}")) return ActionResult(false, "USER_CANCELLED", "Undone")
-        if (!node.refresh()) return ActionResult(false, "ELEMENT_NOT_FOUND", "The screen changed during the countdown. Nothing was tapped.")
+    val node = resolve(sid, index) ?: return staleOrMissing(sid).also { AgentRuntime.grants.clear() }
+    val ctx = evaluate(node, sid) ?: return screenChanged.also { AgentRuntime.grants.clear() }
+    when (val d = ctx.decision) {
+      is TapPolicy.Decision.Block -> {
+        AgentRuntime.grants.clear() // a different tap ends any confirmation (MUST-1)
+        return ActionResult(false, d.error, d.message)
       }
-      TapPolicy.Decision.Allow -> Unit
+      TapPolicy.Decision.AllowWithGrant -> AgentRuntime.grants.consume() // one confirmed tap only
+      is TapPolicy.Decision.Automatic -> {
+        AgentRuntime.grants.clear()
+        if (d.undo) {
+          if (undoCountdown(note ?: "About to ${d.category.key}")) return ActionResult(false, "USER_CANCELLED", "Undone")
+          if (!node.refresh()) return ActionResult(false, "ELEMENT_NOT_FOUND", "The screen changed during the countdown. Nothing was tapped.")
+          // SHOULD-1: decide again on the screen as it is now (a header or recipient may have changed).
+          val again = evaluate(node, sid) ?: return screenChanged
+          if (again.decision !is TapPolicy.Decision.Automatic) {
+            return (again.decision as? TapPolicy.Decision.Block)?.let { ActionResult(false, it.error, it.message) }
+              ?: ActionResult(false, "BLOCKED_ACTION", "${TapPolicy.CONFIRM_MARKER} The screen changed during the countdown.")
+          }
+        }
+      }
+      TapPolicy.Decision.Allow -> AgentRuntime.grants.clear()
     }
     if (AgentRuntime.stop.isRequested) return ActionResult(false, "USER_CANCELLED", "Stopped")
+    val target = nearestClickable(node)
     if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return ActionResult(true)
     // Fallback: a real tap gesture at the centre (review M4-round1 SHOULD-3). It presses whatever is
-    // on top at that point, so: nothing more dangerous than what was decided may be under it, and no
-    // other window (keyboard, system bar, overlay) may cover it.
+    // on top at that point, so: nothing more dangerous than what was decided may be under it, no
+    // other window (keyboard, system bar, overlay) may cover it, and the app's window must be known.
     val r = Rect().also { (target ?: node).getBoundsInScreen(it) }
     val x = r.exactCenterX()
     val y = r.exactCenterY()
-    val decided = TapClassifier.worstOf(classes)
-    val underPoint = TapInputs.hitChain(w.raw, x, y).map { TapClassifier.classify(TapInputs.merged(it), w.pkg) }
+    val decided = TapClassifier.worstOf(ctx.classes)
+    val underPoint = TapInputs.hitChain(ctx.window.raw, x, y).map { TapClassifier.classify(TapInputs.merged(it), ctx.window.pkg) }
     if (TapClassifier.worstOf(underPoint).rank > decided.rank) {
       return ActionResult(false, "BLOCKED_ACTION", "Another button is under that point. Nothing was tapped.")
     }
-    if (!TapPolicy.gestureAllowed(x, y, appWindowLayer(), overlayWindows())) {
+    val layer = appWindowLayer()
+    if (layer == Int.MAX_VALUE || !TapPolicy.gestureAllowed(x, y, layer, overlayWindows())) {
       return ActionResult(false, "BLOCKED_ACTION", "Something covers that point (keyboard or another window). Nothing was tapped.")
     }
     return if (gestureTap(x, y)) ActionResult(true) else ActionResult(false, "UNKNOWN", "Tap was not delivered")
@@ -227,6 +266,7 @@ class AgentAccessibilityService : AccessibilityService() {
   }
 
   fun typeText(sid: Long, index: Int, text: String): ActionResult {
+    AgentRuntime.grants.clear() // any other action ends a confirmation (MUST-1)
     val node = resolve(sid, index) ?: return staleOrMissing(sid)
     val pkg = rootInActiveWindow?.packageName?.toString() ?: node.packageName?.toString() ?: ""
     when (val v = ActionGuard.checkTypeText(node.isPassword, fieldLabel(node), text, pkg, AgentRuntime.policy)) {
@@ -247,6 +287,7 @@ class AgentAccessibilityService : AccessibilityService() {
 
   /** index < 0 scrolls the first scrollable element on screen. */
   fun scroll(sid: Long, index: Int, forward: Boolean): ActionResult {
+    AgentRuntime.grants.clear()
     appRefusal(rootInActiveWindow?.packageName?.toString() ?: "")?.let { return it }
     val node: AccessibilityNodeInfo = if (index >= 0) {
       resolve(sid, index) ?: return staleOrMissing(sid)
@@ -263,9 +304,9 @@ class AgentAccessibilityService : AccessibilityService() {
     }
   }
 
-  fun back(): ActionResult = global(GLOBAL_ACTION_BACK)
+  fun back(): ActionResult = global(GLOBAL_ACTION_BACK).also { AgentRuntime.grants.clear() }
 
-  fun home(): ActionResult = global(GLOBAL_ACTION_HOME)
+  fun home(): ActionResult = global(GLOBAL_ACTION_HOME).also { AgentRuntime.grants.clear() }
 
   /** SAFE-3/4/5: nothing is touched in an off-limits app or while the agent is switched off. */
   private fun appRefusal(pkg: String): ActionResult? {
@@ -277,6 +318,7 @@ class AgentAccessibilityService : AccessibilityService() {
   }
 
   fun openApp(pkg: String): ActionResult {
+    AgentRuntime.grants.clear()
     val p = AgentRuntime.policy
     if (p.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
     // SAFE-4/5: never open a blocked or switched-off app. Payment apps may be opened (SAFE-3).
@@ -297,6 +339,7 @@ class AgentAccessibilityService : AccessibilityService() {
    * can open it, the fallback (e.g. the browser instead of the YouTube app) is tried.
    */
   fun openIntent(plan: IntentGuard.Plan): ActionResult {
+    AgentRuntime.grants.clear()
     val policy = AgentRuntime.policy
     if (policy.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
     if (IntentGuard.targetPackages(plan).any { policy.isBlockedApp(it) || policy.isDisabledApp(it) }) {
