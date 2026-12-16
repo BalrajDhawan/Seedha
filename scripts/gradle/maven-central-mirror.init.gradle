@@ -1,0 +1,24 @@
+// Cloud sessions only: Maven Central (repo.maven.apache.org) often answers
+// "429 Too Many Requests" to the shared cloud egress. This init script points every
+// Maven Central repository at Google's public mirror of Maven Central instead.
+// Installed into ~/.gradle/init.d by scripts/cloud-setup.sh; never needed on a laptop.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def centralHosts = ['repo.maven.apache.org', 'repo1.maven.org']
+
+def redirect = { RepositoryHandler repos ->
+  repos.configureEach { r ->
+    if (r instanceof MavenArtifactRepository && centralHosts.any { r.url.toString().contains(it) }) {
+      r.url = mirror
+    }
+  }
+}
+
+beforeSettings { settings ->
+  redirect(settings.pluginManagement.repositories)
+  redirect(settings.dependencyResolutionManagement.repositories)
+}
+
+allprojects {
+  redirect(buildscript.repositories)
+  redirect(repositories)
+}

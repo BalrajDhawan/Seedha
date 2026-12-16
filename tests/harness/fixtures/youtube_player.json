@@ -1,0 +1,49 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.youtube",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "watch_player",
+   "desc": "10-Minute Guided Meditation for Focus",
+   "cls": "FrameLayout",
+   "b": [
+    0,
+    0,
+    1080,
+    610
+   ],
+   "f": "c"
+  },
+  {
+   "i": 1,
+   "id": "title",
+   "text": "10-Minute Guided Meditation for Focus",
+   "cls": "TextView",
+   "b": [
+    0,
+    640,
+    1080,
+    780
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "desc": "Pause video",
+   "cls": "ImageView",
+   "b": [
+    480,
+    260,
+    600,
+    380
+   ],
+   "f": "c"
+  }
+ ]
+}

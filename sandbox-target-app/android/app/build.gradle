@@ -1,0 +1,24 @@
+// Practice target app for the phone agent: fake contacts, chat, videos, checkout and
+// login screens. No libraries at all, so it builds fast and its accessibility tree is
+// plain Android views. View ids match tests/harness/fixtures/sandbox_*.json.
+plugins {
+  id 'com.android.application'
+}
+
+android {
+  namespace 'dev.balraj.phoneagent.sandbox'
+  compileSdk 36
+
+  defaultConfig {
+    applicationId 'dev.balraj.phoneagent.sandbox'
+    minSdk 28
+    targetSdk 36
+    versionCode 1
+    versionName '0.1.0'
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}

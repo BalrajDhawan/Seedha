@@ -1,0 +1,36 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "dev.balraj.phoneagent.sandbox",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "player",
+   "desc": "Video player: 10-minute guided meditation",
+   "cls": "FrameLayout",
+   "b": [
+    0,
+    80,
+    1080,
+    680
+   ],
+   "f": "c"
+  },
+  {
+   "i": 1,
+   "id": "video_title",
+   "text": "10-minute guided meditation",
+   "cls": "TextView",
+   "b": [
+    0,
+    700,
+    1080,
+    820
+   ]
+  }
+ ]
+}

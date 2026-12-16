@@ -1,0 +1,48 @@
+# Tech stack
+
+**In short:** Expo (React Native) with TypeScript for the app, one Kotlin module for the Android-only parts, Supabase for the backend, and Jest / Playwright / Gradle / Postgres for tests. Everything is free at our scale. Versions below are what M0 installed (16 Dec 2026).
+
+## App
+| Library / tool | Version | Why | Cost |
+|---|---|---|---|
+| Expo SDK | 58.1 | Managed React Native, EAS builds, config plugins, OTA updates later | Free plan |
+| React Native | 0.88.2 | Required by Expo 58 | Free |
+| React | 19.3 | — | Free |
+| TypeScript | 6.0 (strict, `noUncheckedIndexedAccess`) | Type safety. 7.x was offered by npm but Expo tooling expects 6.x | Free |
+| Expo Router | 58.1 | File-based screens in `src/app/` | Free |
+| expo-dev-client | 58.0 | Development builds (not Expo Go) | Free |
+| expo-build-properties | 58 | Sets `minSdkVersion` 28 | Free |
+| expo-constants, expo-application, expo-device | 58 | Build profile, version, phone model for debug reports | Free |
+| @supabase/supabase-js | 2.120 | Backend client | Free |
+| @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results. **Never** AI keys (those go to expo-secure-store in M3) | Free |
+| react-native-web, react-dom | 0.21 / 19.3 | Web build for UI tests | Free |
+
+## Native
+| Piece | Version | Why |
+|---|---|---|
+| Kotlin | 2.2 (via React Native Gradle plugin) | Expo Modules API |
+| Android Gradle Plugin | 9.2.1 | Required by RN 0.88 |
+| Gradle | 9.4.1 (wrapper) | — |
+| compileSdk / targetSdk / minSdk | 37 / 36 / 28 | RN defaults; minSdk from CLAUDE.md |
+| JDK | 21 (build) + 17 (toolchain RN asks for) | — |
+| NDK | 27.1.12297006 | Needed to assemble the full app (C++ in RN / Expo) |
+
+## Backend
+| Piece | Version | Why | Cost |
+|---|---|---|---|
+| Supabase (Postgres 17, Auth, Edge Functions later) | hosted | Login, RLS, remote config | Free plan |
+| supabase CLI | 3.6 | Migrations | Free |
+
+## Build & test
+| Tool | Version | Use |
+|---|---|---|
+| eas-cli | 28.4 | Cloud APK builds |
+| Jest + jest-expo | 30 / 58 | Unit + phone simulator harness |
+| Playwright | 1.66 | UI tests on the Expo web build (system Chrome) |
+| ESLint + eslint-config-expo | 9 / 58 | Lint (`--max-warnings=0`) |
+| JUnit 4 | 4.13 | Kotlin JVM tests |
+| supabase/postgres Docker image | 17.12 | Migration + RLS tests (`scripts/test-db.sh`) |
+| rlespinasse/drawio-export Docker image | latest | Diagram PNG export |
+
+## Sandbox practice app
+Plain Android (Kotlin, platform views, **no libraries**), AGP 9.2.1, compileSdk 36. Built separately from `sandbox-target-app/android`.

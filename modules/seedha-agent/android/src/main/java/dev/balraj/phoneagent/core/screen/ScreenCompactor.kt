@@ -1,0 +1,124 @@
+package dev.balraj.phoneagent.core.screen
+
+/**
+ * Turns a full accessibility tree into the compact element list sent to the AI (AGT-5).
+ *
+ * Rules:
+ *  1. Drop invisible nodes, zero-size nodes and nodes fully outside the screen (with their subtree).
+ *  2. Keep a node only if it is actionable (clickable / editable / scrollable) or carries text/desc.
+ *     Plain layout containers disappear; their children are promoted.
+ *  3. Text-only children of a clickable node are merged into that node's text (a list row
+ *     "Mom / Hi there / 10:30" becomes one tappable element) and not emitted separately.
+ *  4. Password fields never expose their text (SAFE-4 groundwork).
+ *  5. Exact duplicates (same text, desc and bounds) are emitted once.
+ *  6. At most [maxNodes] elements; `truncated` tells the AI there was more.
+ */
+class ScreenCompactor(
+  private val maxNodes: Int = 300,
+  private val maxTextLength: Int = 200,
+) {
+  data class Result<T>(val screen: CompactScreen, val refs: List<T?>)
+
+  fun <T> compact(
+    root: RawNode<T>?,
+    pkg: String,
+    sid: Long,
+    ts: Long,
+    screenWidth: Int,
+    screenHeight: Int,
+  ): Result<T> {
+    val nodes = ArrayList<CompactNode>()
+    val refs = ArrayList<T?>()
+    val seen = HashSet<String>()
+    var truncated = false
+
+    fun visit(node: RawNode<T>) {
+      if (truncated) return
+      if (!node.visible || node.width <= 0 || node.height <= 0) return
+      if (node.right <= 0 || node.bottom <= 0 || node.left >= screenWidth || node.top >= screenHeight) return
+
+      val actionable = node.clickable || node.editable || node.scrollable
+      var text = clean(node.text)
+      val desc = clean(node.desc)
+      var mergedChildren = false
+
+      if (node.clickable && !node.editable && node.children.isNotEmpty() && node.children.all { isTextOnlySubtree(it) }) {
+        val childTexts = node.children.flatMap { collectTexts(it) }
+        if (childTexts.isNotEmpty()) {
+          text = clean(listOfNotNull(text).plus(childTexts).distinct().joinToString(" "))
+        }
+        mergedChildren = true
+      }
+      if (node.password) text = null
+
+      if (actionable || text != null || desc != null) {
+        val key = "${text}|${desc}|${node.left},${node.top},${node.right},${node.bottom}"
+        if (seen.add(key)) {
+          if (nodes.size >= maxNodes) {
+            truncated = true
+            return
+          }
+          val flags = buildString {
+            if (node.clickable) append('c')
+            if (node.editable) append('e')
+            if (node.scrollable) append('s')
+            if (node.password) append('p')
+          }
+          nodes.add(
+            CompactNode(
+              i = nodes.size,
+              id = shortId(node.viewId),
+              text = text,
+              desc = desc,
+              cls = shortClass(node.className),
+              b = intArrayOf(node.left, node.top, node.right, node.bottom),
+              f = flags,
+            ),
+          )
+          refs.add(node.ref)
+        }
+      }
+      if (!mergedChildren) node.children.forEach { visit(it) }
+    }
+
+    root?.let { visit(it) }
+    return Result(
+      CompactScreen(sid = sid, pkg = pkg, ts = ts, w = screenWidth, h = screenHeight, nodes = nodes, truncated = truncated),
+      refs,
+    )
+  }
+
+  private fun <T> isTextOnlySubtree(node: RawNode<T>): Boolean =
+    !node.clickable && !node.editable && !node.scrollable && !node.password &&
+      node.children.all { isTextOnlySubtree(it) }
+
+  private fun <T> collectTexts(node: RawNode<T>): List<String> {
+    if (!node.visible) return emptyList()
+    val own = listOfNotNull(clean(node.text) ?: clean(node.desc))
+    return own + node.children.flatMap { collectTexts(it) }
+  }
+
+  private fun clean(s: String?): String? {
+    if (s == null) return null
+    val t = s.replace(Regex("\\s+"), " ").trim()
+    if (t.isEmpty()) return null
+    return if (t.length > maxTextLength) t.substring(0, maxTextLength) + "…" else t
+  }
+
+  companion object {
+    fun shortId(viewId: String?): String? {
+      if (viewId.isNullOrBlank()) return null
+      val slash = viewId.lastIndexOf('/')
+      return if (slash >= 0) viewId.substring(slash + 1) else viewId
+    }
+
+    fun shortClass(className: String?): String? {
+      if (className.isNullOrBlank()) return null
+      val dot = className.lastIndexOf('.')
+      return if (dot >= 0) className.substring(dot + 1) else className
+    }
+
+    /** Rough token estimate (~4 characters per token), logged for cost tracking (AGT-5). */
+    fun estimateTokens(json: String): Int = (json.length + 3) / 4
+  }
+}

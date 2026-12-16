@@ -1,0 +1,100 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "dev.balraj.phoneagent.sandbox",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "title",
+   "text": "Contacts",
+   "cls": "TextView",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "contacts_list",
+   "cls": "ListView",
+   "b": [
+    0,
+    200,
+    1080,
+    2200
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "id": "contact_row",
+   "text": "Mom Last seen today",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    220,
+    1080,
+    360
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "id": "contact_row",
+   "text": "Papa Last seen yesterday",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    380,
+    1080,
+    520
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "contact_row",
+   "text": "Rahul Online",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    540,
+    1080,
+    680
+   ],
+   "f": "c"
+  },
+  {
+   "i": 5,
+   "id": "contact_row",
+   "text": "Rahul Sharma Last seen Monday",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    700,
+    1080,
+    840
+   ],
+   "f": "c"
+  },
+  {
+   "i": 6,
+   "id": "contact_row",
+   "text": "Family Group 5 members",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    860,
+    1080,
+    1000
+   ],
+   "f": "c"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Agent Sandbox",
+    "slug": "phone-agent-sandbox",
+    "version": "0.1.0",
+    "android": { "package": "dev.balraj.phoneagent.sandbox" },
+    "extra": { "eas": {} }
+  }
+}

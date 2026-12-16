@@ -1,0 +1,9 @@
+{
+  "name": "phone-agent-sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Practice target app for the phone agent (plain Android, no React Native). EAS builds it from android/.",
+  "scripts": {
+    "build:debug": "cd android && ./gradlew :app:assembleDebug"
+  }
+}

@@ -1,0 +1,74 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "dev.balraj.phoneagent.sandbox",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "title",
+   "text": "Videos",
+   "cls": "TextView",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "video_list",
+   "cls": "ListView",
+   "b": [
+    0,
+    200,
+    1080,
+    2200
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "id": "video_row",
+   "text": "10-minute guided meditation 10:02",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    220,
+    1080,
+    420
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "id": "video_row",
+   "text": "Neural networks explained 19:13",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    440,
+    1080,
+    640
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "video_row",
+   "text": "Morning yoga for beginners 22:40",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    660,
+    1080,
+    860
+   ],
+   "f": "c"
+  }
+ ]
+}

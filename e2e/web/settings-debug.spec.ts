@@ -1,0 +1,29 @@
+import { expect, test } from '@playwright/test';
+
+test('home shows the accessibility service as OFF on web (native module mocked)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('service-state')).toHaveText(/OFF/);
+  await expect(page.getByTestId('run-demo')).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('tapping the version 7 times opens the Debug screen (dev build)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('go-settings').click();
+  const version = page.getByTestId('version');
+  await expect(version).toContainText('Version 0.1.0 (development)');
+  for (let i = 0; i < 6; i += 1) await version.click();
+  await expect(page.getByTestId('debug-hint')).toHaveText('1 more taps for Debug');
+  await version.click();
+  await expect(page.getByTestId('debug-screen')).toBeVisible();
+  await expect(page.getByTestId('agt9-both')).toBeVisible();
+  // No Supabase env in this build: reporting is disabled, not crashing.
+  await expect(page.getByTestId('backend-missing')).toBeVisible();
+  await expect(page.getByTestId('send-report')).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('six taps are not enough', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('go-settings').click();
+  for (let i = 0; i < 6; i += 1) await page.getByTestId('version').click();
+  await expect(page.getByTestId('debug-screen')).toHaveCount(0);
+});

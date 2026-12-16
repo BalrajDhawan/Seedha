@@ -1,0 +1,47 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.youtube",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "search_edit_text",
+   "text": "Search YouTube",
+   "cls": "EditText",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ],
+   "f": "ce"
+  },
+  {
+   "i": 1,
+   "id": "results",
+   "cls": "RecyclerView",
+   "b": [
+    0,
+    220,
+    1080,
+    2020
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "text": "Search history",
+   "cls": "TextView",
+   "b": [
+    0,
+    240,
+    1080,
+    300
+   ]
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # Seedha — how the code works (living docs)
 
-This folder explains the codebase. Claude Code keeps it up to date at the end of every milestone, and the Reviewer checks that it matches the code. A readable copy is mirrored to Notion.
+This folder explains the codebase. Pages written so far (M0): overview, tech-stack, folder-map, native-module, agent, backend, testing. The others are added at their milestones. Claude Code keeps it up to date at the end of every milestone, and the Reviewer checks that it matches the code. A readable copy is mirrored to Notion.
 
 | Page | What it covers |
 |---|---|
