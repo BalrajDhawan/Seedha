@@ -4,15 +4,15 @@
   "main": "expo-router/entry",
   "private": true,
   "scripts": {
-    "start": "expo start --dev-client",
-    "android": "expo run:android",
-    "web": "expo start --web",
+    "start": "APP_VARIANT=development expo start --dev-client",
+    "android": "APP_VARIANT=development expo run:android",
+    "web": "APP_VARIANT=development expo start --web",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:harness": "jest tests/harness",
     "test:web": "playwright test",
-    "prebuild:android": "expo prebuild -p android --no-install"
+    "prebuild:android": "APP_VARIANT=development expo prebuild -p android --no-install"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

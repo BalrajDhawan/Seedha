@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * UI tests on the Expo web build (native module mocked by src/native/mock.ts).
- * `npm run test:web` exports the web build to dist/ and serves it on port 8089.
+ * `npm run test:web` exports a development web build (APP_VARIANT=development, so the
+ * Debug screen exists)  to dist/ and serves it on port 8089.
  */
 export default defineConfig({
   testDir: './e2e/web',
@@ -13,7 +14,7 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome',
   },
   webServer: {
-    command: 'npx expo export -p web --output-dir dist >/dev/null && node e2e/web/serve.js dist 8089',
+    command: 'APP_VARIANT=development npx expo export -p web --output-dir dist >/dev/null && node e2e/web/serve.js dist 8089',
     url: 'http://127.0.0.1:8089',
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,

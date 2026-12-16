@@ -1,8 +1,9 @@
 import type { ExpoConfig } from 'expo/config';
 
-function load(profile: string | undefined): ExpoConfig {
+function load(profile: string | undefined, variant?: string): ExpoConfig {
   const saved = { eas: process.env.EAS_BUILD_PROFILE, variant: process.env.APP_VARIANT };
   delete process.env.APP_VARIANT;
+  if (variant) process.env.APP_VARIANT = variant;
   if (profile) process.env.EAS_BUILD_PROFILE = profile;
   else delete process.env.EAS_BUILD_PROFILE;
   let cfg: ExpoConfig | undefined;
@@ -19,6 +20,19 @@ function load(profile: string | undefined): ExpoConfig {
 }
 
 describe('app.config.ts', () => {
+  it('fails closed: no profile and no APP_VARIANT means production, debug tools OFF', () => {
+    expect(load(undefined).extra).toMatchObject({ buildProfile: 'production', debugTools: false });
+  });
+
+  it('unknown profiles get debug tools OFF', () => {
+    expect(load('staging').extra).toMatchObject({ debugTools: false });
+    expect(load(undefined, 'whatever').extra).toMatchObject({ debugTools: false });
+  });
+
+  it('APP_VARIANT=development (npm scripts, Playwright) turns debug tools ON', () => {
+    expect(load(undefined, 'development').extra).toMatchObject({ buildProfile: 'development', debugTools: true });
+  });
+
   it('production builds have debug tools OFF', () => {
     expect(load('production').extra).toMatchObject({ buildProfile: 'production', debugTools: false });
   });

@@ -7,9 +7,14 @@ import { brand } from './src/brand.ts';
  *  - development: dev client, debug tools on
  *  - preview: installable APK for phone checkpoints, debug tools on
  *  - production: release, debug tools OFF (the Debug screen is unreachable)
+ *
+ * Fails closed: with no profile set (local release builds, `expo export`,
+ * `eas update`), or an unknown one, this is treated as production. Development
+ * commands set APP_VARIANT=development explicitly (see package.json scripts).
  */
-const profile = process.env.EAS_BUILD_PROFILE ?? process.env.APP_VARIANT ?? 'development';
-const debugTools = profile !== 'production';
+const DEBUG_PROFILES = ['development', 'preview'];
+const profile = process.env.EAS_BUILD_PROFILE || process.env.APP_VARIANT || 'production';
+const debugTools = DEBUG_PROFILES.includes(profile);
 
 /**
  * EAS project id (not a secret). Set once after `eas init` (see docs/HUMAN-TODO.md);
