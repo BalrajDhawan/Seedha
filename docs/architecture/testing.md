@@ -7,10 +7,10 @@
 |---|---|---|
 | Type-check | `npx tsc --noEmit` | — |
 | Lint | `npm run lint` (ESLint, 0 warnings allowed) | — |
-| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M5 round 3: 816 unit + 145 harness, incl. the shared tables) |
+| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M5 round 4: 908 unit + 145 harness, incl. the shared tables and the money sweep) |
 | Live AI (opt-in) | `npm run test:live` (needs `GEMINI_API_KEY`; see below) | 3 + 12 (11 stories + pass-rate check) |
 | Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 59 |
-| Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 75 (M5: `GuardCorpusTest` 6 over the shared tables incl. `tap-decisions.tsv`, `SafetyGuardsTest` 16) |
+| Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 76 (M5: `GuardCorpusTest` 7 incl. the money sweep over the shared tables incl. `tap-decisions.tsv`, `SafetyGuardsTest` 16) |
 | Native compile | `./gradlew :seedha-agent:compileDebugKotlin`; full app `:app:assembleDebug`; sandbox `cd sandbox-target-app/android && ./gradlew :app:assembleDebug` | — |
 | Database / RLS | `npm run test:db` (needs Docker) | 7 + 50 checks + M3 (AI_QUOTA accepted, unknown refused, one check constraint, AI config seeded) |
 | Edge Functions type-check | `npm run check:functions` (Deno) | — |
