@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { createHash } from 'crypto';
 
 /**
  * A pretend Supabase for UI tests. Intercepts every request the web build makes to
@@ -21,6 +22,8 @@ export type FakeState = {
   devices: unknown[];
   deleteCalls: unknown[];
   googleAuthorizeUrls: string[];
+  /** PKCE token exchanges: what the app sent and whether SHA-256(verifier) matched the challenge. */
+  pkceExchanges: { authCode: string; verifierMatched: boolean }[];
   failConsentInsert: boolean;
 };
 
@@ -38,9 +41,19 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
     devices: [],
     deleteCalls: [],
     googleAuthorizeUrls: [],
+    pkceExchanges: [],
     failConsentInsert: false,
     ...init,
   };
+  const challenges = new Map<string, string>(); // auth code -> code_challenge
+  const session = (email: string) => ({
+    access_token: fakeJwt(user.id, email),
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    refresh_token: 'refresh-1',
+    user: { ...user, email },
+  });
   const user = { id: '11111111-2222-3333-4444-555555555555', email: 'owner@example.com', aud: 'authenticated', role: 'authenticated' };
 
   await page.route(`${BACKEND}/**`, async (route: Route) => {
@@ -57,23 +70,37 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
         return json({});
       case 'POST /auth/v1/verify': {
         if (body.token !== GOOD_CODE) return json({ code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }, 403);
-        const access_token = fakeJwt(user.id, String(body.email));
-        return json({
-          access_token,
-          token_type: 'bearer',
-          expires_in: 3600,
-          expires_at: Math.floor(Date.now() / 1000) + 3600,
-          refresh_token: 'refresh-1',
-          user: { ...user, email: String(body.email) },
-        });
+        return json(session(String(body.email)));
+      }
+      case 'POST /auth/v1/token': {
+        if (url.searchParams.get('grant_type') !== 'pkce') return json({ msg: 'unsupported grant' }, 400);
+        const authCode = String(body.auth_code);
+        const verifier = String(body.code_verifier ?? '');
+        const expected = challenges.get(authCode);
+        const s256 = createHash('sha256').update(verifier).digest('base64url');
+        const verifierMatched = !!expected && verifier.length > 0 && s256 === expected;
+        state.pkceExchanges.push({ authCode, verifierMatched });
+        if (!verifierMatched) return json({ msg: 'invalid flow state' }, 400);
+        return json(session(user.email));
       }
       case 'GET /auth/v1/user':
         return json(user);
       case 'POST /auth/v1/logout':
         return route.fulfill({ status: 204, headers: cors });
-      case 'GET /auth/v1/authorize':
+      case 'GET /auth/v1/authorize': {
+        // Pretend Google + Supabase: remember the PKCE challenge, then send the browser back
+        // to the app with a one-time code (never tokens).
         state.googleAuthorizeUrls.push(req.url());
-        return route.fulfill({ status: 200, headers: { 'content-type': 'text/html' }, body: '<p>Pretend Google sign-in page</p>' });
+        const code = `pkce-code-${state.googleAuthorizeUrls.length}`;
+        challenges.set(code, url.searchParams.get('code_challenge') ?? '');
+        const back = url.searchParams.get('redirect_to') ?? '/';
+        const target = `${back}${back.includes('?') ? '&' : '?'}code=${code}`;
+        return route.fulfill({
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+          body: `<p>Pretend Google sign-in page</p><script>setTimeout(() => location.replace(${JSON.stringify(target)}), 300)</script>`,
+        });
+      }
       case 'GET /rest/v1/consents':
         return json(state.consents.slice(-1));
       case 'POST /rest/v1/consents':

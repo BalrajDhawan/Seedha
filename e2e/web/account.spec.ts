@@ -41,15 +41,26 @@ test.describe('ONB-1 sign in', () => {
     await expect(page.getByTestId('email-input')).toBeVisible();
   });
 
-  test('Continue with Google starts the Supabase Google flow', async ({ page }) => {
+  test('Continue with Google uses PKCE (S256) and exchanges a one-time code', async ({ page }) => {
     const state = await installFakeBackend(page);
     await page.goto('/');
     await page.getByTestId('google-sign-in').click();
-    await expect(page.getByText('Pretend Google sign-in page')).toBeVisible();
+    await expect(page.getByTestId('consent-screen')).toBeVisible();
     const url = new URL(state.googleAuthorizeUrls[0]!);
     expect(url.origin).toBe(BACKEND);
     expect(url.searchParams.get('provider')).toBe('google');
     expect(url.searchParams.get('redirect_to')).toMatch(/^http:\/\/127\.0\.0\.1:8089/);
+    expect(url.searchParams.get('code_challenge_method')).toBe('s256');
+    expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(state.pkceExchanges).toEqual([{ authCode: 'pkce-code-1', verifierMatched: true }]);
+  });
+
+  test('tokens placed in the URL (implicit flow) do not sign anyone in', async ({ page }) => {
+    await installFakeBackend(page);
+    await page.goto('/#access_token=stolen.token.value&refresh_token=stolen&token_type=bearer&expires_in=3600');
+    await expect(page.getByTestId('email-input')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('email-input')).toBeVisible();
   });
 });
 
