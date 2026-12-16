@@ -1,15 +1,23 @@
 # Status
 
-**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. Nothing has run on a real phone yet: the next session deploys the server, builds the two apps and sends you download links for phone checkpoint 1.
+**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is now live (database + two server functions on the Mumbai project) and the two phone apps are being built on Expo. Nothing has run on a real phone yet: phone checkpoint 1 is next (links below). M2 (permission setup screens) has started on `m2-permissions`.
 
 | | |
 |---|---|
 | Current milestone | M1 — Accounts & backend: **PASS** (`docs/review/M1-round2.md`), round 3 = owner edits + handoff |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | Branch | `m1-accounts` merged to `main` via PR #2 (92bc244). M2 goes on `m2-permissions`. |
-| Next | Deploy + phone builds (handoff below), then M2 — Permission onboarding |
+| Next | Phone checkpoint 1 (owner); M2 — Permission onboarding in progress on `m2-permissions` |
 
-## Handoff for the next session
+## Phone checkpoint 1
+Preview builds (open on the phone, install both):
+- App: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb
+- Practice app: https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/c83b47dd-67b6-4085-91ab-ac212fa88709
+
+Then follow `docs/qa/PHONE-CHECKLIST.md` and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
+
+## Handoff (steps 1–3 done; kept for reference)
+Done: backend deployed (see DECISIONS "Hosted backend deployed through the Management API" — `db push` cannot reach port 5432 from the sandbox), debug allow-list entry added, EAS projects linked, env vars set, both preview builds started.
 
 The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` (= `segbxlrmspfinytjqdrw`, Mumbai, free plan) and `SUPABASE_DB_PASSWORD`. Allowed domains include `*.supabase.co`, `*.pooler.supabase.com`, `api.supabase.com`, `generativelanguage.googleapis.com`, `api.notion.com`, `expo.dev`, `*.expo.dev`, `dl.google.com`. Work from `main` (M0 and M1 are merged). Run `npm ci` first; the environment setup script already installs the Android SDK.
 
@@ -76,7 +84,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
   - Server database with "only your own rows" rules on every table; command text only with opt-in and deleted on opt-out; remote settings fetched at start and every 15 minutes.
 
 ## What does not work yet / not tested
-- Nothing has run on a real phone. Server not deployed yet (next session, step 1). No APKs yet (step 3).
+- Nothing has run on a real phone yet (checkpoint 1 builds above). Server is deployed and answers (`remote-config` returns the config; `delete-account` refuses calls without a login).
 - Emails contain a link, not a code, until custom SMTP + template edit (HUMAN-TODO 9). The link must be opened on the same phone.
 - No AI connected yet (M3); the demo uses a scripted fake AI.
 - Legal texts stay DRAFT until a lawyer review before public release.
@@ -98,6 +106,8 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M1 round 1 (17 Dec): accounts, consent, privacy screens, backend, Edge Functions, remote config.
 - M1 round 2 (17 Dec): Google sign-in moved to PKCE; token refresh on resume; opt-out deletes command text; account deletion clears native data; export shows email + sign-in method. PASS.
 - M1 round 3 (17 Dec): owner edits to legal drafts and contact email; emailed sign-in links work (`/auth-callback`); export shows Google name/picture; AGT-9 native test always stops its foreground service; phone checklist covers sign-in; HUMAN-TODO and this handoff updated.
+
+- After M1 merge: hosted backend deployed, EAS projects linked, first preview builds of both apps started; M2 started.
 
 ## Notion
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3).
