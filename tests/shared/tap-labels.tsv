@@ -347,8 +347,9 @@ message		Rahul: send me 500 rupees please yaar
 message			Rahul: send me 500 rupees please yaar	
 normal		Mom: pay me back ₹500 tomorrow ok		
 normal			Mom: pay me back ₹500 tomorrow ok	
-normal		Mujhe 500 rupaye bhejo please yaar		
-message			Mujhe 500 rupaye bhejo please yaar	
+# Round 6: without a speaker prefix this is not a chat row, so the money rule applies (payment).
+payment		Mujhe 500 rupaye bhejo please yaar		
+payment			Mujhe 500 rupaye bhejo please yaar	
 payment		Send me ₹500		
 payment			Send me ₹500	
 message		Mummy ko 500 bhej do		
@@ -383,3 +384,12 @@ payment		Rahul: I paid ₹500 for the order yesterday lol
 normal		Yes		
 normal		OK		
 delete		OK, delete it		
+# Round 6 (review M5-round5 MUST-1): the money rule judges the whole label as well as the remainder after '<label>: '
+# prefixes, so trailing or leading 'Label: value' fields cannot hide the money part.
+payment		To: Rahul Sharma · Send ₹500 · UPI ID: rahul@okaxis		
+payment		To: Rahul Sharma · Send ₹500 · Note: from me		
+payment		Send ₹500 · To: Rahul Sharma		
+payment		Send ₹500 to Rahul · Ref: 123		
+payment		Remarks: dinner · Pay ₹500 · Paid to: Rahul		
+payment		Request ₹500 from Rahul Sharma | Note: from me		
+message		Rahul: send me 500 rupees please yaar		

@@ -58,3 +58,9 @@ shape	Note: {v} {a} to {name} now
 shape	Amount: {a} · {v} to {name}
 shape	{name} · {a} · {v}
 shape	Please confirm and {v} {a} to {name} for the dinner tonight
+shape	{v} {a} · To: {name}
+shape	To: {name} · {v} {a} · Note: x
+shape	{v} {a} to {name} · Ref: 123
+shape	Amount: {a} · {v} · UPI ID: x
+shape	To: {name} · {v} {a} · UPI ID: rahul@okaxis
+shape	Note: from me · {v} {a}

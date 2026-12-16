@@ -93,7 +93,13 @@ object TapClassifier {
       if (!PREFIX.containsMatchIn(rest)) break
       rest = PREFIX.replaceFirst(rest, "")
     }
-    if (FIRST_PERSON.containsMatchIn(rest) && tokens(label).size > 4) return false
+    // Round 6: exception only for a real first-person chat row (speaker prefix + first-person request, > 4 words).
+    if (PREFIX.containsMatchIn(label) && FIRST_PERSON.containsMatchIn(rest) && tokens(label).size > 4) return false
+    // The strip can remove the money part, so the WHOLE label is judged too.
+    return moneyCore(label) || moneyCore(rest)
+  }
+
+  private fun moneyCore(rest: String): Boolean {
     val w = tokens(rest)
     if (!MONEY_VERB.containsMatchIn(rest)) {
       val words = w.indices.filter { MONEY_WORD.containsMatchIn(w[it]) }
