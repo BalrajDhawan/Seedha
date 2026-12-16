@@ -12,6 +12,8 @@
 | `/tutorial` | Three safe sample commands (U1, U6, U4); "Try this" finishes setup and fills the home command box | ONB-4 |
 | `/` | Home: setup banner while Accessibility is off, command box + mic button (text-first or voice-first layout); **Start runs the task with the connected AI (M4)** and shows "Step 4/25 · …" while it works; **Recent tasks** (command, ✓/✗/■/?, summary; on the phone only); sample commands link, accessibility status, practice demo (M0). Voice and the full chat come in M6 | ONB-2, PRIV-4, AGT-2/7 |
 | `/display` | Text and display: large text, high contrast, voice-first home (saved on the phone) | PRIV-4 |
+| `/safety` | Safety (M5): Ask first / Fully automatic for messages, calls, deleting; Undo countdown on/off; the always-on limits; your own payment / blocked apps (Play Store link or package name). Saved on the phone (`safety.settings.v1`) | SAFE-1, SAFE-3 |
+| `/activity` | Activity log (M5): every action of the last 50 tasks, on the phone only; clear button | SAFE-6 |
 | `/settings` | Account (email, sign out), Phone and display (phone setup, sample commands, text and display), Privacy (export, delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4 |
 | `/delete-account` | Explains what is deleted, type DELETE, deletes server + phone data | PRIV-1 |
 | `/legal/privacy`, `/legal/terms` | Policy and terms from `docs/legal/*.md` | PRIV-3 |
