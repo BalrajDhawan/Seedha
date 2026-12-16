@@ -33,6 +33,23 @@ describe('sandbox demo (mirrors the on-phone checkpoint 1 demo)', () => {
 const phoneRef: { current: SimulatedPhone | null } = { current: null };
 
 describe('loop behaviour on the pretend phone', () => {
+  it('ONB-2: no task starts while Accessibility is off (PERMISSION_MISSING, nothing touched, no AI call)', async () => {
+    const { result, phone, provider } = await runScenario({
+      name: 'accessibility-off',
+      covers: ['ONB-2'],
+      command: 'Play a guided meditation video on YouTube',
+      script: [{ name: 'open_app', args: { package: SANDBOX } }],
+      setup: (p) => {
+        p.accessibilityOn = false;
+      },
+    });
+    expect(result.status).toBe('failed');
+    expect(result.error).toBe('PERMISSION_MISSING');
+    expect(result.steps).toHaveLength(0);
+    expect(phone.history).toHaveLength(0);
+    expect(provider.calls).toHaveLength(0);
+  });
+
   it('stops when STOP is pressed mid-task (USER_CANCELLED)', async () => {
     let reads = 0;
     const { result, phone } = await runScenario({

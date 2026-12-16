@@ -43,6 +43,7 @@ export function createNativeDevice(mod: PhoneAgentCoreNative = nativeAgent): Age
       await mod.sleep(ms);
     },
     isStopRequested: () => mod.isStopRequested(),
+    isReady: () => mod.isServiceEnabled(),
     onStopRequested: (listener) => {
       const sub = mod.addListener('onStop', () => listener());
       return () => sub.remove();

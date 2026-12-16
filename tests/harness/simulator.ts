@@ -52,6 +52,8 @@ export class SimulatedPhone implements AgentDevice {
   private sid = 0;
   private lastSid = -1;
   private stop = false;
+  /** Pretend Accessibility switch (ONB-2). Tests turn it off to check that no task can start. */
+  accessibilityOn = true;
   /** Called before each readScreen; tests use it to press STOP mid-task. */
   onRead?: (phone: SimulatedPhone) => void;
 
@@ -76,6 +78,10 @@ export class SimulatedPhone implements AgentDevice {
 
   isStopRequested(): boolean {
     return this.stop;
+  }
+
+  isReady(): boolean {
+    return this.accessibilityOn;
   }
 
   typedText(screen: string, nodeIndex: number): string | undefined {

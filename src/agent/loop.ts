@@ -94,6 +94,12 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       durationMs: now() - started,
     });
 
+    // ONB-2: no task may start until Accessibility is on. Enforced here, in the loop itself,
+    // so every way of starting a task (home screen, demo, later chat/voice) is covered.
+    if (device.isReady && !(await device.isReady())) {
+      return finish('failed', 'Turn on screen access (Accessibility) first.', 'PERMISSION_MISSING');
+    }
+
     for (let step = 1; ; step += 1) {
       // Checked before every step: STOP pill, notification Stop, (M5) kill switch.
       if (isStopped()) return finish('cancelled', 'Stopped by you.', 'USER_CANCELLED');
