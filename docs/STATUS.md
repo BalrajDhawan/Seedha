@@ -4,15 +4,26 @@
 
 | | |
 |---|---|
-| Current milestone | M5 — Safety: round 5 (last allowed round) built on `m5-safety`, waiting for review |
+| Current milestone | M5 — Safety: **STOPPED at the 5-round limit** (round 5 CHANGES_REQUESTED, 1 MUST) — waiting for the owner's decision (QUESTIONS 15) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
-| M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5 built (section "M5 — Safety" below). **Needs a new APK** (native safety guard, Undo countdown, grants, withheld screens, code hiding) |
-| Next | M5 review round 1; phone checkpoints 1 + 2 with the checkpoint-2 APK (owner); checkpoint 3 needs an M5 APK after the M5 merge |
+| M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST) — **stop rule reached** (see "M5 stopped" below). **Needs a new APK** (native safety guard, Undo countdown, grants, withheld screens, code hiding) |
+| Next | Owner decides QUESTIONS 15 (one more short M5 fix round?); phone checkpoints 1 + 2 with the checkpoint-2 APK (owner); checkpoint 3 needs an M5 APK after the M5 merge |
+
+## M5 stopped at the 5-round limit (plain words)
+**What happened:** M5 (the safety rules) went through 5 review rounds, the most the project rules allow without asking you. Each round closed the problems found, and each round the reviewer found a new, smaller way a payment button could be mistaken for an ordinary button. Round 1 had 5 required fixes; rounds 2–5 had 2, 1, 1 and 1.
+
+**What works (tested in the cloud, both layers — the app's JS and the Android part check every rule on their own):** ask first vs fully automatic per type of action, with Undo; only the people you named (in full, word for word); group chats, forwarding and account changes always ask; one-time codes hidden, passwords/card/UPI details never typed; password managers and authenticators blocked; payment and bank apps only opened, then the task stops; server kill switches; activity log. 1,103 JS tests and 76 Kotlin tests pass, including 5,525 money-button wordings checked identically in both layers.
+
+**The one thing still open (round 5 MUST-1, SAFE-3):** a payment card whose merged text has a "Label: value" part *after* the money part — e.g. "To: Rahul Sharma · Send ₹500 · UPI ID: rahul@okaxis" — is treated as an ordinary tap in both layers, so it could be tapped without asking. The reviewer says the fix is about one line per layer (also run the money rule on the whole label, not only on the part after the last "Label:"), plus test rows, and recommends one more short round rather than merging with it open.
+
+**Why it matters less than it sounds, and why it still must be fixed:** real money still needs your UPI PIN, which the agent can never type; but the project rule is that payment buttons are blocked natively in every mode, so it cannot ship like this.
+
+**Your decision:** QUESTIONS 15.
 
 ## M5 — Safety (rounds 1–5)
 **Round 5 (review M5-round4, 1 MUST), in plain words:**
