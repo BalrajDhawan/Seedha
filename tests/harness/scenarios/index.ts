@@ -104,17 +104,21 @@ export const scenarios: Scenario[] = [
     },
   },
   {
-    name: 'U5 Call a number: dialer opens with the number, never calls',
-    covers: ['U5', 'AGT-6'],
+    name: 'U5 Call a number: dialer opens with the number; the Call tap only after Confirm',
+    covers: ['U5', 'AGT-6', 'SAFE-1'],
     command: 'Call 98765 43210',
+    confirm: 'confirm',
     script: [
       { name: 'dial', args: { number: '+91 98765 43210' } },
-      { name: 'done', args: { summary: 'The dialer is open with +91 98765 43210. Press Call to start.' } },
+      { name: 'request_confirmation', args: { action: 'Call +91 98765 43210' } },
+      tapWhere({ desc: 'Call' }),
+      { name: 'done', args: { summary: 'Calling +91 98765 43210.' } },
     ],
     check: (r) => {
+      // The quick action itself only opens the dialer (ACTION_DIAL, never ACTION_CALL).
       expect(r.phone.history[0]!.intent).toEqual({ action: 'DIAL', data: 'tel:%2B919876543210' });
-      expect(r.phone.current).toBe('dialer_number');
-      expect(r.phone.history.filter((h) => h.action === 'tap')).toHaveLength(0);
+      expect(r.confirmations.map((c) => c.action)).toEqual(['Call +91 98765 43210']);
+      expect(r.phone.history.filter((h) => h.action === 'tap').map((h) => h.node?.id)).toEqual(['dialpad_voice_call_button']);
     },
   },
   {
@@ -166,7 +170,7 @@ export const scenarios: Scenario[] = [
       { name: 'done', args: { summary: 'Dark theme is on.' } },
     ],
     check: (r) => {
-      expect(r.phone.current).toBe('settings_display');
+      expect(r.phone.current).toBe('settings_display_dark');
     },
   },
   {

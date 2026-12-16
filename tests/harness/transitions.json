@@ -74,6 +74,7 @@
     "sms_compose": {},
     "maps_navigation": {},
     "settings_main": { "tap:Display": "settings_display" },
-    "settings_display": { "tap:#switchWidget": "settings_display" }
+    "settings_display": { "tap:#switchWidget": "settings_display_dark", "tap:Dark theme": "settings_display_dark" },
+    "settings_display_dark": { "tap:#switchWidget": "settings_display", "tap:Dark theme": "settings_display" }
   }
 }

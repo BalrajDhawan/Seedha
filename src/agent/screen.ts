@@ -3,7 +3,7 @@
  * (modules/seedha-agent/.../screen/CompactScreen.kt) and what harness fixtures use.
  * Short keys on purpose: every character is a token sent to the AI.
  */
-export type Flags = string; // subset of "cesp": clickable, editable, scrollable, password
+export type Flags = string; // subset of "cespk": clickable, editable, scrollable, password, checked (switch/checkbox on)
 
 export type ScreenNode = {
   /** Index for tap/type/scroll on THIS snapshot. */
@@ -29,14 +29,14 @@ export type ScreenSnapshot = {
   nodes: ScreenNode[];
 };
 
-export const hasFlag = (n: ScreenNode, flag: 'c' | 'e' | 's' | 'p'): boolean =>
+export const hasFlag = (n: ScreenNode, flag: 'c' | 'e' | 's' | 'p' | 'k'): boolean =>
   (n.f ?? '').includes(flag);
 
 export type NodeMatch = {
   text?: string | RegExp;
   desc?: string | RegExp;
   id?: string;
-  flag?: 'c' | 'e' | 's' | 'p';
+  flag?: 'c' | 'e' | 's' | 'p' | 'k';
 };
 
 const matches = (value: string | undefined, m: string | RegExp | undefined): boolean => {
@@ -91,7 +91,7 @@ export function formatNode(n: ScreenNode): string {
   if (n.text) parts.push(JSON.stringify(escapeUntrusted(n.text)));
   if (n.desc) parts.push(`desc=${JSON.stringify(escapeUntrusted(n.desc))}`);
   if (n.id) parts.push(`id=${bare(n.id)}`);
-  if (n.f) parts.push(`{${bare(n.f).replace(/[^cesp]/g, '')}}`);
+  if (n.f) parts.push(`{${bare(n.f).replace(/[^cespk]/g, '')}}`);
   return parts.join(' ');
 }
 

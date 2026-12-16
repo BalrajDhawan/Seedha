@@ -30,7 +30,7 @@ export const QUICK_ACTION_TOOLS: ToolSpec[] = [
   },
   {
     name: 'dial',
-    description: 'Open the phone dialer with a number filled in (does NOT call).',
+    description: 'Open the phone dialer with a number filled in (does not call by itself). To place the call, request_confirmation, then tap the Call button.',
     parameters: obj({ number: S('Phone number') }, ['number']),
   },
   {
@@ -45,7 +45,7 @@ export const QUICK_ACTION_TOOLS: ToolSpec[] = [
   },
   {
     name: 'maps_navigate',
-    description: 'Start Google Maps directions to a place.',
+    description: 'Open Google Maps directions to a place. That is the result: then call done.',
     parameters: obj(
       { destination: S('Place name or address'), mode: { type: 'string', enum: ['driving', 'walking', 'bicycling', 'transit'] } },
       ['destination'],
@@ -53,12 +53,12 @@ export const QUICK_ACTION_TOOLS: ToolSpec[] = [
   },
   {
     name: 'set_alarm',
-    description: 'Set an alarm in the clock app (24-hour time).',
+    description: 'Set an alarm in the clock app (24-hour time). Then call done.',
     parameters: obj({ hour: I('0-23'), minute: I('0-59'), label: S('Optional label') }, ['hour', 'minute']),
   },
   {
     name: 'set_timer',
-    description: 'Start a countdown timer.',
+    description: 'Start a countdown timer. Then call done.',
     parameters: obj({ seconds: I('Length in seconds'), label: S('Optional label') }, ['seconds']),
   },
   {

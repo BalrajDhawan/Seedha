@@ -554,7 +554,7 @@ describe('fixtures follow compact screen format v1 (same as the native module)',
     expect(s.nodes.length).toBeLessThanOrEqual(300);
     s.nodes.forEach((n, idx) => {
       expect(n.i).toBe(idx);
-      expect(n.f ?? '').toMatch(/^c?e?s?p?$/);
+      expect(n.f ?? '').toMatch(/^c?e?s?p?k?$/);
       expect(n.b).toHaveLength(4);
       expect(n.b[2]).toBeGreaterThan(n.b[0]);
       expect(n.b[3]).toBeGreaterThan(n.b[1]);

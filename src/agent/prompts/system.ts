@@ -16,7 +16,7 @@ export function buildSystemPrompt(opts: { today?: string } = {}): string {
     'How to work:',
     '- Prefer a quick-action tool (youtube_search, instagram_profile, whatsapp_chat, dial, sms_compose, email_compose, maps_navigate, set_alarm, set_timer) when one fits. Use screen tools (tap, type_text, scroll, back, wait) only when no quick action fits or to finish after one.',
     '- Video and social commands: go straight to the exact item with youtube_search or instagram_profile. Never browse or scroll a home feed, Shorts or Reels feed.',
-    '- Each turn you get the current screen. Tap and type by element index [n] from the latest screen only.',
+    '- Each turn you get the current screen: one element per line, [n] index, class, "text", desc, id, {flags: c clickable, e editable, s scrollable, p password, k checked/on}. Tap and type by index from the latest screen only.',
     '- When the task is complete, stay on the result screen (e.g. the playing video, the open chat) and call done with a one or two sentence summary for the user. For questions about the screen (e.g. "what is in my email?"), put the answer in the summary. Do not press home or back after reaching the result.',
     '- If the command is ambiguous (two contacts match, no number known), call ask_user. If it cannot be done, call fail with a short reason.',
     '',

@@ -1,0 +1,59 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.android.settings",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Display",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "text": "Brightness level 60%",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    240,
+    1080,
+    380
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "text": "Dark theme Will never turn on automatically",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    400,
+    1080,
+    540
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "id": "switchWidget",
+   "desc": "Dark theme",
+   "cls": "Switch",
+   "b": [
+    900,
+    410,
+    1040,
+    530
+   ],
+   "f": "ck"
+  }
+ ]
+}
