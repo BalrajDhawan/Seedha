@@ -1,15 +1,15 @@
 # Status
 
-**In plain words:** Milestones 0, 1 and 2 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is ready for you to merge from `m2-permissions`.
+**In plain words:** Milestones 0, 1 and 2 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) is in progress on `m3-ai`.
 
 | | |
 |---|---|
-| Current milestone | M2 — Permission setup: **PASS** (`docs/review/M2-round2.md`), ready to merge |
+| Current milestone | M3 — AI connection: round 1 in progress on `m3-ai` |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
-| Branch | `m2-permissions` — ready for the owner to merge. M3 (AI connection) goes on `m3-ai` after that. |
+| Branch | `m2-permissions` merged via PR #4 (1111f4d). M3 on `m3-ai`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
-| Next | Phone checkpoint 1 (owner); owner merges M2; then M3 — AI connection |
+| Next | Phone checkpoint 1 (owner); M3 — AI connection |
 
 ## Phone checkpoint 1
 Preview builds (open on the phone, install both):
@@ -107,7 +107,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - Nothing of M2 has run on a real phone. It needs a **new APK** (new native code: permission checks, two new Android permissions). The M2 phone steps are in `docs/qa/PHONE-CHECKLIST.md` (section "M2 screens"), for the next build.
 - Restricted-settings detection on Android 15 and the phone-maker screens are best-effort until tested on real phones.
 - The command box and mic don't run tasks yet: the AI is connected in M3/M4, voice in M6.
-- Notion sync pending for M2 (done after the M2 review passes).
+- Notion synced for M2 (architecture pages, diagrams incl. onboarding-flow, Milestones and Decisions databases).
 
 **Test results (M2 round 2):**
 | Check | Result |
@@ -156,4 +156,4 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M2 round 2: review fixes (no false ✓ for restricted settings on Android 15+, required readiness check, AA contrast, wording, battery note); voice-first offered during setup, off by default (QUESTIONS 5). **PASS.**
 
 ## Notion
-M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3).
+M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).
