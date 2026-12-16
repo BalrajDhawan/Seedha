@@ -42,14 +42,17 @@ export function foldLabel(s: string): string {
  * or last word of a label of at most 8 words — so a chat row "Rahul: please pay me back
  * tomorrow" or a video title "How to pay electricity bill online…" is not a Pay button
  * (M4 round 3, review M4-round2 SHOULD-1/2). Payment-app names ("Google Pay") and settings
- * rows ("Payment methods") are not buttons that pay.
+ * phrases ("Payment methods") are stripped before the generic check, so a bare "Payment methods"
+ * row is normal but "Payment methods · Pay" is still a Pay button (round 4).
  */
 const PAYMENT_STRONG = [
   /\bproceed to (pay|buy|checkout|payment)\b/, /\bplace (your )?order\b/, /\bconfirm (your )?order\b/, /\bpay now\b/,
   /\bbuy now\b/, /\border now\b/, /\bbook now\b/, /\bmake (a )?payment\b/, /\bcontinue to (payment|pay|checkout)\b/,
   /\bcheck ?out\b/, /\bpay (₹|rs\.?|inr)\s?\d/,
+  // A price after transfer / subscribe is a payment ("Transfer ₹500", "Subscribe for ₹129/month").
+  /\b(transfer|subscribe)\b.*(₹\s?\d|\brs\.?\s?\d|\binr\s?\d)/,
 ];
-const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'पे करें'].map(foldLabel);
+const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'ऑर्डर दें', 'पे करें'].map(foldLabel);
 const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
 const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
 /** Removed before the generic check: app names and settings entries, not pay buttons. */
@@ -57,8 +60,6 @@ const NOT_PAYMENT = [
   /\b(google|amazon|samsung|apple) pay\b/g, /\b(phonepe|paytm|bhim)\b/g,
   /\bpayments? (methods?|settings|history|options|info|details|activity)\b/g, /\bupi (id|settings|lite)\b/g,
 ];
-
-const SETTINGS_ROW = /^(payments?|upi) (methods?|settings|history|options|info|details|activity)\b/;
 
 /** Words of a folded label, ignoring punctuation-only tokens ("|", "·", "-", "•"). */
 const tokens = (s: string) => s.split(' ').filter((t) => !/^[\p{P}\p{S}]+$/u.test(t));
@@ -98,8 +99,6 @@ export function isPaymentLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boo
   return [l.desc, l.id, l.text].some((label) => {
     if (!label) return false;
     if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
-    // A settings row ("Payment methods · Cards, UPI, wallets") opens settings, it does not pay.
-    if (SETTINGS_ROW.test(label)) return false;
     const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
     const w = tokens(cleaned);
     if (w.length === 0) return false;

@@ -355,6 +355,15 @@ describe('M4 round 3 (review M4-round2 SHOULD-1/2): payment phrases vs. ordinary
     'Proceed to pay ₹499', 'Proceed to Buy (1 item)', 'Make payment', 'Continue to payment', 'Payment', 'Pay ₹350 using UPI',
     'Place order · ₹499', 'Subtotal (1 item): ₹499 Proceed to Buy (1 item)', 'Confirm order', 'Book now', 'ख़रीदें', 'अभी खरीदें',
     'भुगतान करें ₹499', 'Pay now', 'Pay ₹500 using UPI', 'Checkout', 'Pay and send',
+    // round 4 (review M4-round3 MUST-1 and extras)
+    'Payment method: UPI · Change · ₹499 · PAY',
+    'Payment methods Pay',
+    'Payment method Google Pay PAY',
+    'UPI settings · Pay',
+    'Payment methods Cards, UPI, wallets',
+    'Transfer ₹500',
+    'Subscribe for ₹129/month',
+    'ऑर्डर दें',
   ])('payment: %s', (text) => {
     expect(classifyTap({ text })).toBe('payment');
   });
@@ -366,7 +375,8 @@ describe('M4 round 3 (review M4-round2 SHOULD-1/2): payment phrases vs. ordinary
     [{ desc: 'Buy me a coffee: how to start a blog - 12 minutes - Go to channel - Creator - 200K views - play video' }],
     [{ text: 'Buy me a coffee: how to start a blog' }],
     [{ text: 'Payment methods' }],
-    [{ text: 'Payment methods Cards, UPI, wallets' }],
+    [{ text: 'Subscribe' }],
+    [{ text: 'Transfer files' }],
     [{ text: 'Google Pay' }],
     [{ desc: 'Google Pay' }],
     [{ text: 'PhonePe' }],

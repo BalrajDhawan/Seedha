@@ -14,6 +14,8 @@
 | Next | M4 review; phone checkpoint 1 (owner); phone checkpoint 2 at the end of M4 (new APK with M2 + M3 + M4) |
 
 ## M4 — Agent core (rounds 1–3)
+**Round 4 (review M4-round3 MUST-1), in plain words:** a checkout bar that starts with "Payment method…" (e.g. "Payment method: UPI · Change · ₹499 · PAY") is a Pay button again — the round-3 shortcut that skipped such rows was removed; a bare "Payment methods" row is still an ordinary tap. Also caught now: "Transfer ₹500", "Subscribe for ₹129/month", "ऑर्डर दें". Tests: `npm test` exit 0 — 477 pass; `npm run test:web` 54/54. No native change.
+
 **Round 3 (pre-checkpoint polish, review M4-round2 SHOULD-1/2/3/6/7), in plain words:**
 - **Long checkout bars are caught:** strong phrases ("Proceed to Pay", "Pay now", "Place order", "Make payment", "Order now", "Buy now", "पेमेंट करें", "भुगतान करें", …) count at any length, and separators like `|` or `·` no longer count as words. "1 item | ₹249 Extra charges may apply Proceed to Pay" now stops the task.
 - **Fewer false "payment" stops:** ordinary words (pay, buy, payment, UPI, खरीद) only count in short labels (up to 4 words) or as the first/last word of a label of up to 8 words. "Rahul: please pay me back tomorrow", video titles like "How to pay electricity bill…" or "Buy me a coffee: how to start a blog", "Payment methods" and the app name "Google Pay" are no longer treated as Pay buttons. Every earlier payment case is still blocked (tested), and "Pay" inside Google Pay is still blocked.
@@ -240,6 +242,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 25. M5 (SHOULD-5): IntentGuard (JS + Kotlin) — `www.google.com` only for `/maps` or `/maps/…` (not `/mapsevil`), refuse `..` segments; consider refusing `youtube.com/redirect`.
 26. M5 (SHOULD-8): "Leave group", "Exit group", "Block", "Report", "Archive", "Discard", "Submit" still `normal` — cover under SAFE-2c (account/privacy changes always ask) and the delete group ("Discard").
 27. QUESTIONS 9 and 10 were answered by the session watcher on the owner's behalf — owner to confirm personally.
+28. M5 (review M4-round3): payment-app hand-off buttons ("Paytm", "Continue with PhonePe", "Proceed with Paytm") are not caught by the payment words — cover them with M5's "open the payment app, then stop" rule (SAFE-3).
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
