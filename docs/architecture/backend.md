@@ -12,7 +12,7 @@ Diagram: [`../diagrams/data-model.drawio`](../diagrams/data-model.drawio) ([png]
 | `consents` | ONB-3 decisions | Own rows: read, insert. **No update/delete** (append-only log) | `kind`, `version`, `accepted`, `created_at` |
 | `tasks` | One row per command (filled from M4/M7) | Own rows: read, insert, update | `command_text` is set to NULL by a trigger unless the user opted in |
 | `ai_calls` | Per AI call tokens/latency (USE-1, M7) | Own rows: read; insert only for own tasks | |
-| `remote_config` | Key/value settings | Everyone (also signed out): read. Nobody via API: write | Seeded with limits, kill switches, feature flags, version gates, … |
+| `remote_config` | Key/value settings | Everyone (also signed out): read. Nobody via API: write | Seeded with limits, kill switches, feature flags, version gates, … M3: `default_models` filled, `model_options` and `siwc` added (`20261218000000_m3_ai_defaults.sql`, also adds `AI_QUOTA` to `tasks.failure_category`). |
 | `app_versions` | Released builds (UPD-2, OSS-4) | Everyone: read. Nobody via API: write | download URL, SHA-256 |
 | `debug_reports` | M0 debug uploads | Insert only for allow-listed emails; no reads | Dev/preview builds only |
 | `private.debug_reporters` | Debug allow-list | Not reachable via API | Owner fills by hand |

@@ -27,6 +27,10 @@ export type FakeState = {
   /** PKCE token exchanges: what the app sent and whether SHA-256(verifier) matched the challenge. */
   pkceExchanges: { authCode: string; verifierMatched: boolean }[];
   failConsentInsert: boolean;
+  /** AI-5 feature flag served by the fake remote-config function. */
+  siwcEnabled: boolean;
+  /** Every request the app made to the backend (url + headers + body), for "no key leaks" checks (AI-2). */
+  allRequests: string[];
 };
 
 const cors = {
@@ -46,6 +50,8 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
     googleAuthorizeUrls: [],
     pkceExchanges: [],
     failConsentInsert: false,
+    siwcEnabled: false,
+    allRequests: [],
     ...init,
   };
   const challenges = new Map<string, string>(); // auth code -> code_challenge
@@ -64,6 +70,7 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
     const url = new URL(req.url());
     const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
       route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    state.allRequests.push(`${req.method()} ${req.url()} ${JSON.stringify(req.headers())} ${req.postData() ?? ''}`);
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const body = req.postData() ? (JSON.parse(req.postData()!) as Record<string, unknown>) : {};
 
@@ -135,9 +142,13 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
         return json({ deleted: true });
       case 'GET /functions/v1/remote-config':
         return json(
-          { version: 11, etag: 'e11', config: { limits: { max_steps: 25, max_duration_ms: 180000 }, feature_flags: { siwc_enabled: false } } },
+          {
+            version: state.siwcEnabled ? 12 : 11,
+            etag: state.siwcEnabled ? 'e12' : 'e11',
+            config: { limits: { max_steps: 25, max_duration_ms: 180000 }, feature_flags: { siwc_enabled: state.siwcEnabled } },
+          },
           200,
-          { etag: '"e11"' },
+          { etag: state.siwcEnabled ? '"e12"' : '"e11"' },
         );
       default:
         return json({ message: `fake backend: no handler for ${req.method()} ${url.pathname}` }, 404);

@@ -13,7 +13,7 @@ import { useTheme } from '../ui/AppearanceProvider';
 
 export const DEBUG_UNLOCK_TAPS = 7;
 
-/** Settings: account, phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
+/** Settings: account, AI connection (AI-1…5), phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
 export default function Settings() {
   const { colors, ui } = useTheme();
   const router = useRouter();
@@ -64,6 +64,13 @@ export default function Settings() {
           <Button title="Sign out" secondary onPress={() => void signOut()} testID="sign-out" />
         </View>
       )}
+
+      <View style={ui.card}>
+        <Text style={ui.h2}>AI</Text>
+        <Link href="/ai" style={ui.link} testID="go-ai">
+          AI connection (choose AI, key, model)
+        </Link>
+      </View>
 
       <View style={ui.card}>
         <Text style={ui.h2}>Phone and display</Text>

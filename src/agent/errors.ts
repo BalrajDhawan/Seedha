@@ -2,6 +2,8 @@
 export const ERROR_CATEGORIES = [
   'PERMISSION_MISSING',
   'AI_AUTH',
+  /** No credit / billing not set up / quota used up on the user's AI account (AI-3). */
+  'AI_QUOTA',
   'AI_RATE_LIMIT',
   'AI_NETWORK',
   'STEP_LIMIT',

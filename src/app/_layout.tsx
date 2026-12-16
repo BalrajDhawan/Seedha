@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { AiConnectionProvider } from '../ai/AiConnectionProvider';
 import { brand } from '../brand';
 import { AuthProvider, useAuth } from '../backend/AuthProvider';
 import { decideRoute } from '../backend/gate';
@@ -16,8 +17,10 @@ export default function RootLayout() {
       <AppearanceProvider>
         <AuthProvider>
           <SetupProvider>
-            <StatusBar style="dark" />
-            <Gate />
+            <AiConnectionProvider>
+              <StatusBar style="dark" />
+              <Gate />
+            </AiConnectionProvider>
           </SetupProvider>
         </AuthProvider>
       </AppearanceProvider>
@@ -59,6 +62,8 @@ function Gate() {
         <Stack.Screen name="permissions" options={{ title: 'Phone setup' }} />
         <Stack.Screen name="tutorial" options={{ title: 'Try these first' }} />
         <Stack.Screen name="display" options={{ title: 'Text and display' }} />
+        <Stack.Screen name="ai" options={{ title: 'AI connection' }} />
+        <Stack.Screen name="ai-help/[provider]" options={{ title: 'Get a key' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete my account' }} />
         <Stack.Screen name="legal/[doc]" options={{ title: '' }} />
         <Stack.Screen name="debug" options={{ title: 'Debug' }} />

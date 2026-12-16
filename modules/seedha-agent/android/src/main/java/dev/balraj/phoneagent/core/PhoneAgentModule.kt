@@ -3,12 +3,15 @@ package dev.balraj.phoneagent.core
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import dev.balraj.phoneagent.core.loopback.LoopbackServer
 import dev.balraj.phoneagent.core.permissions.PermissionProbe
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * JS bridge. Exposes primitives only; every decision lives in TypeScript (src/agent).
@@ -185,6 +188,28 @@ class PhoneAgentModule : Module() {
 
     Function("getNativeLoopResult") {
       NativeLoopTest.lastResult(context)
+    }
+
+    /**
+     * AI-5 browser sign-in: listens once on 127.0.0.1:[port] for the redirect and returns
+     * its query parameters ({ok:true, query}) or {ok:false, error: TIMEOUT|CANCELLED|PORT_BUSY|IO}.
+     * Generic primitive; the OAuth logic is in src/ai/siwc/.
+     */
+    AsyncFunction("awaitLoopbackCallback") Coroutine { port: Int, path: String, state: String, timeoutMs: Double, returnUrl: String ->
+      LoopbackServer.current?.cancel()
+      val server = LoopbackServer(port, path, state, timeoutMs.toLong().coerceIn(1_000L, 15 * 60_000L), returnUrl)
+      LoopbackServer.current = server
+      val result = withContext(Dispatchers.IO) { server.await() }
+      if (LoopbackServer.current === server) LoopbackServer.current = null
+      when (result) {
+        is LoopbackServer.Result.Ok -> mapOf("ok" to true, "query" to result.query)
+        is LoopbackServer.Result.Failed -> mapOf("ok" to false, "error" to result.error)
+      }
+    }
+
+    Function("cancelLoopbackCallback") {
+      LoopbackServer.current?.cancel()
+      LoopbackServer.current = null
     }
   }
 }

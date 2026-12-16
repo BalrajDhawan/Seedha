@@ -127,3 +127,43 @@ Short steps to follow on your own Android phone. Each checkpoint ends with "send
 | 28–29 | Large text, high contrast, voice-first home | PRIV-4 |
 
 **Pass rule (P1):** 17 (including the "never ✓ on a fresh install" check), 19, 23, 24, 26, 28 as expected. 18 and 22 (phone-specific) are P2 — report what happened.
+
+## M3 — AI connection (run with the first build made after M3 is merged; needs a new APK)
+You need: a Gemini key (free, see the app's "How to get a key"), optionally an OpenAI or Claude key with a little credit, and for the last part a ChatGPT Plus account. Never paste a key anywhere except the app's key box.
+
+### K. Choose an AI and save a key (AI-1, AI-2, AI-4)
+31. Settings → **AI connection**. Expected: cards for Google Gemini, OpenAI (API key) and Anthropic Claude (API key). **Continue with ChatGPT is not shown yet** (it is switched off on the server).
+32. Open Gemini → **How to get a key**: numbered steps and buttons that open Google AI Studio. Follow them, copy the key, come back.
+33. Paste the key → the box shows dots, not the key. Tap **Save key**. Expected: "Saved key: ••••••••" plus the last 4 characters; Gemini shows **✓ In use**; the model list has **gemini-3.5-flash-lite (recommended)** selected.
+34. Close the app fully and reopen → Settings → AI connection: the key is still saved (masked).
+
+### L. Test connection (AI-3)
+35. Tap **Test connection**. Expected: "✓ Connected. Google Gemini answered in … s using gemini-3.5-flash-lite."
+36. Wrong key: **Remove key**, paste the key with the last character changed, save, test. Expected: "✗ The key was not accepted…". Put the right key back.
+37. No internet: turn on airplane mode, test. Expected: "✗ Could not reach the AI. Check your internet connection…". Turn airplane mode off.
+38. (Optional, if you have one) OpenAI key with **no** credit → "no credit left, or billing is not set up". Claude key → test works.
+
+### M. Practice with your AI (AI-6, end to end)
+39. Home → **Practice with your AI** (shown in test/preview builds only). Expected: the practice app opens, your AI goes to Contacts → Mom, types "I'll be late", and stops **without** pressing Send. The pill shows the steps; STOP works at any time.
+40. Debug screen → **Send debug report** (the log shows the AI calls but never the key).
+
+### N. Continue with ChatGPT (AI-5) — only after the owner turns it on for testing
+The developer will tell you when `siwc_enabled` is on for your account/build (it is a server switch).
+41. Settings → AI connection → **Continue with ChatGPT** → a browser page from OpenAI opens. Sign in with the ChatGPT Plus account and approve the app.
+42. Expected: the page says "You're signed in"; tap **Return to the app** (or switch back yourself). The app shows "Signed in to ChatGPT as …" and ChatGPT **✓ In use**. A notification "Waiting for you to finish signing in…" was shown while you were in the browser and is gone now.
+43. **Test connection** → ✓ Connected. Then **Practice with your AI** → same result as step 39, with no API key saved.
+44. Token refresh: leave the phone for **more than 1 hour**, then run **Test connection** again → still ✓ (the app refreshed the sign-in by itself).
+45. **Sign out of ChatGPT** → the button "Continue with ChatGPT" is back; **Test connection** is greyed out. Sign in again: it should not ask you to register the app again.
+46. Cancel: start Continue with ChatGPT, then press **Cancel/Deny** on OpenAI's page (or close it and wait 10 minutes) → the app says "Sign-in was cancelled" (or "took too long").
+47. Send a debug report and write down anything OpenAI's page said (error text, the name it showed for the app).
+
+| Step | Proves | Requirement |
+|---|---|---|
+| 31–32 | Provider choice + how-to walkthrough with official links | AI-1 |
+| 33–34, 40 | Key stored on the phone only, masked, survives restart, never in logs | AI-2 |
+| 35–38 | Clear test-connection messages | AI-3 |
+| 33 | Default model comes from remote config | AI-4 |
+| 39, 43 | One interface works with a real AI on the real phone | AI-6 |
+| 41–46 | ChatGPT plan with no key; token refresh; sign-out removes tokens | AI-5 AC |
+
+**Pass rule (P1):** 33, 35, 36, 37, 39. AI-5 (41–46) decides whether `siwc_enabled` can be turned on; failures there are expected to need fixes (the endpoints are assumptions until tested).

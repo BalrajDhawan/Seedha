@@ -1,3 +1,4 @@
+import { isNetworkFailure } from '../ai/errors';
 import type { AIProvider, ChatMessage, ProviderResponse, ToolCall, Usage } from '../ai/types';
 import type { ActionResult, AgentDevice } from './device';
 import { abortError, AgentError, type ErrorCategory } from './errors';
@@ -142,7 +143,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
 
       const call: ToolCall | undefined = response.toolCall;
       if (!call) return finish('failed', 'The AI did not choose an action.', 'UNKNOWN');
-      messages.push({ role: 'assistant', content: '', toolCall: call });
+      // Keep the provider's own turn data (thought signatures, reasoning) for the next request.
+      messages.push({ role: 'assistant', content: response.text ?? '', toolCall: call, raw: response.raw });
 
       if (isStopped()) return finish('cancelled', 'Stopped by you.', 'USER_CANCELLED');
 
@@ -207,10 +209,11 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
   }
 }
 
-/** Maps a provider failure to a typed category (AI_AUTH / AI_RATE_LIMIT / AI_NETWORK / UNKNOWN). */
+/** Maps a provider failure to a typed category (AI_AUTH / AI_QUOTA / AI_RATE_LIMIT / AI_NETWORK / UNKNOWN). */
 export function providerErrorCategory(e: unknown): ErrorCategory {
   if (e instanceof AgentError) return e.category;
-  // fetch() failures (offline, DNS, TLS) surface as TypeError in React Native and browsers.
-  if (e instanceof TypeError) return 'AI_NETWORK';
+  // Only real "could not reach the server" failures count as network errors; other
+  // TypeErrors are bugs and must not be reported as the user's internet (STATUS item 3).
+  if (isNetworkFailure(e)) return 'AI_NETWORK';
   return 'UNKNOWN';
 }

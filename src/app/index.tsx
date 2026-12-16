@@ -2,9 +2,12 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { useAiConnection } from '../ai/AiConnectionProvider';
+import { PROVIDERS } from '../ai/catalog';
+import { isAiPracticeVisible, runPractice } from '../ai/practice';
 import { brand } from '../brand';
 import { runSandboxDemo } from '../agent/demo';
-import type { TaskResult } from '../agent/loop';
+import type { RunOptions, TaskResult } from '../agent/loop';
 import { buildInfo } from '../config/build';
 import { log } from '../debug/log';
 import { createNativeDevice, nativeAgent } from '../native/agent';
@@ -30,6 +33,8 @@ export default function Home() {
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<string>('');
   const [result, setResult] = useState<TaskResult | null>(null);
+  const ai = useAiConnection();
+  const aiLabel = ai.settings.provider ? PROVIDERS[ai.settings.provider].label : null;
 
   // A sample command picked on the tutorial screen arrives as a route param: put it in the box.
   const [seenParam, setSeenParam] = useState(params.command);
@@ -42,20 +47,32 @@ export default function Home() {
     // ONB-2: no task without Accessibility. The agent loop checks this again itself.
     if (!start.ok) return setNotice(start.message);
     if (!command.trim()) return setNotice('Type what you want first.');
-    setNotice('Connecting an AI comes in the next update. For now, try the practice demo below.');
+    void (async () => {
+      const active = await ai.active();
+      setNotice(
+        active
+          ? 'Your AI is connected. Doing tasks in any app comes in the next update; for now, try "Practice with your AI" below.'
+          : 'Connect an AI first: Settings → AI connection.',
+      );
+    })();
   };
 
   const onMic = () => setNotice('Voice commands come in a later update. Please type your command for now.');
 
-  const runDemo = async () => {
+  const runDemo = async (withAi: boolean) => {
     setRunning(true);
     setResult(null);
+    const active = withAi ? await ai.active() : null;
+    if (withAi && !active) {
+      setRunning(false);
+      return setStatus('Connect an AI first: Settings → AI connection.');
+    }
     await ensureNotificationPermission();
     nativeAgent.clearStop();
-    nativeAgent.startForeground('Running the sandbox demo…');
-    nativeAgent.showPill('Step 0/6 · starting');
+    nativeAgent.startForeground(withAi ? 'Practising with your AI…' : 'Running the sandbox demo…');
+    nativeAgent.showPill('Step 0 · starting');
     try {
-      const r = await runSandboxDemo(createNativeDevice(), buildInfo.sandboxPackage, {
+      const opts: Partial<RunOptions> = {
         log,
         onStep: (rec, total) => {
           const text = `Step ${rec.step}/${total} · ${rec.tool}`;
@@ -63,7 +80,11 @@ export default function Home() {
           nativeAgent.updatePill(text);
           nativeAgent.updateForeground(text);
         },
-      });
+      };
+      const device = createNativeDevice();
+      const r = active
+        ? await runPractice(device, buildInfo.sandboxPackage, active, opts)
+        : await runSandboxDemo(device, buildInfo.sandboxPackage, opts);
       setResult(r);
       log(`demo finished: ${r.status} ${r.error ?? ''} ${r.summary}`);
     } catch (e) {
@@ -144,6 +165,9 @@ export default function Home() {
         <Link href="/tutorial" style={ui.link} testID="go-samples">
           Sample commands
         </Link>
+        <Link href="/ai" style={ui.link} testID="go-ai-home">
+          {aiLabel ? `AI: ${aiLabel}` : 'Connect an AI'}
+        </Link>
       </View>
 
       <View style={ui.card} testID="service-card">
@@ -161,7 +185,24 @@ export default function Home() {
           Opens the Sandbox practice app, opens the chat with Mom, types a message and stops before Send. No AI is
           used. Press STOP on the floating pill at any time.
         </Text>
-        <Button title={running ? 'Running…' : 'Run practice demo'} onPress={runDemo} disabled={!enabled || running} testID="run-demo" />
+        <Button title={running ? 'Running…' : 'Run practice demo'} onPress={() => void runDemo(false)} disabled={!enabled || running} testID="run-demo" />
+        {/* Test tool for phone checkpoints: dev/preview builds only (QUESTIONS 8). */}
+        {isAiPracticeVisible(buildInfo) && (
+          <>
+            <Text style={ui.muted} testID="ai-practice-info">
+              {aiLabel
+                ? `Practice with your AI (${aiLabel}): the same task, but your AI decides each step. It can only use the practice app and never presses Send or Pay.`
+                : 'Connect an AI (Settings → AI connection) to practise with it here.'}
+            </Text>
+            <Button
+              title="Practice with your AI"
+              secondary
+              onPress={() => void runDemo(true)}
+              disabled={!enabled || running || !aiLabel}
+              testID="run-ai-practice"
+            />
+          </>
+        )}
         {!!status && <Text style={ui.body}>{status}</Text>}
         {result && (
           <Text style={ui.body} testID="demo-result">
