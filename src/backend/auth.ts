@@ -36,23 +36,44 @@ export function friendlyAuthError(message: string): string {
   return 'Sign-in did not work. Please try again.';
 }
 
+export type CallbackResult =
+  | { code: string; flowId: string | null }
+  | { error: string }
+  | { rejected: 'tokens_in_url' | 'no_code' };
+
 /**
- * Reads the tokens Supabase puts in the redirect URL after Google sign-in
- * (implicit flow: `#access_token=…&refresh_token=…`, or `?error=…`).
+ * Reads the Google sign-in redirect (`<scheme>://auth-callback?code=…`). PKCE only:
+ * a one-time `code` (exchanged together with the verifier that never left the app)
+ * or an `error`. A redirect that carries tokens (implicit flow) is refused, because
+ * on Android another app could register the same scheme and receive them.
  */
-export function parseAuthRedirect(
-  url: string,
-): { accessToken: string; refreshToken: string } | { error: string } | null {
+export function parseAuthCallback(url: string): CallbackResult {
   const hashIndex = url.indexOf('#');
   const queryIndex = url.indexOf('?');
-  const parts: string[] = [];
-  if (queryIndex >= 0) parts.push(url.slice(queryIndex + 1, hashIndex > queryIndex ? hashIndex : undefined));
-  if (hashIndex >= 0) parts.push(url.slice(hashIndex + 1));
-  const params = new URLSearchParams(parts.join('&'));
-  const error = params.get('error_description') ?? params.get('error');
+  const query = queryIndex >= 0 ? url.slice(queryIndex + 1, hashIndex > queryIndex ? hashIndex : undefined) : '';
+  const fragment = hashIndex >= 0 ? url.slice(hashIndex + 1) : '';
+  const q = new URLSearchParams(query);
+  const f = new URLSearchParams(fragment);
+  const tokenKeys = ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token'];
+  if (tokenKeys.some((k) => q.has(k) || f.has(k))) return { rejected: 'tokens_in_url' };
+  const error = q.get('error_description') ?? q.get('error') ?? f.get('error_description') ?? f.get('error');
   if (error) return { error };
-  const accessToken = params.get('access_token');
-  const refreshToken = params.get('refresh_token');
-  if (accessToken && refreshToken) return { accessToken, refreshToken };
-  return null;
+  const code = q.get('code');
+  if (!code) return { rejected: 'no_code' };
+  return { code, flowId: q.get('sb_flow_id') };
+}
+
+type CodeExchanger = {
+  auth: {
+    exchangeCodeForSession(code: string, options?: { flowId?: string }): Promise<{ error: unknown }>;
+  };
+};
+
+/** Finishes Google sign-in from the redirect URL. Throws a plain-language error on any problem. */
+export async function completeOAuthRedirect(sb: CodeExchanger, url: string): Promise<void> {
+  const r = parseAuthCallback(url);
+  if ('rejected' in r) throw new Error('Google sign-in did not finish. Please try again.');
+  if ('error' in r) throw new Error('Google sign-in was refused. Please try again.');
+  const { error } = await sb.auth.exchangeCodeForSession(r.code, r.flowId ? { flowId: r.flowId } : undefined);
+  if (error) throw new Error('Google sign-in did not finish. Please try again.');
 }

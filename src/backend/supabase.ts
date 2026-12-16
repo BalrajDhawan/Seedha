@@ -1,3 +1,6 @@
+// Must come first: supabase-js PKCE needs crypto.getRandomValues / subtle.digest.
+import './cryptoPolyfill';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
@@ -25,6 +28,8 @@ export function getSupabase(): SupabaseClient | null {
             autoRefreshToken: true,
             // Web: the Google sign-in redirect lands back on the page with tokens in the URL.
             detectSessionInUrl: Platform.OS === 'web',
+            // PKCE: the redirect carries only a one-time code, never tokens (RFC 8252). See DECISIONS.md.
+            flowType: 'pkce',
           },
         })
       : null;

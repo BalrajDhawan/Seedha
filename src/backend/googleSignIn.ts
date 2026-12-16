@@ -3,13 +3,14 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
-import { parseAuthRedirect } from './auth';
+import { completeOAuthRedirect } from './auth';
 
 /**
- * "Continue with Google" through the browser (Supabase OAuth). On Android this opens
- * a Custom Tab and comes back to `<scheme>://auth-callback`; on web the page itself
- * redirects. No Google SDK or SHA-1 registration is needed for this flow (see
- * DECISIONS.md). Returns false if the user closed the browser.
+ * "Continue with Google" through the browser (Supabase OAuth, PKCE flow). On Android
+ * this opens a Custom Tab and comes back to `<scheme>://auth-callback?code=…`, which
+ * is exchanged for a session together with the code verifier kept in the app; on web
+ * the page redirects and supabase-js exchanges the code itself. No Google SDK or
+ * SHA-1 registration is needed for this flow (see DECISIONS.md). Returns false if the user closed the browser.
  */
 export async function signInWithGoogle(sb: SupabaseClient): Promise<boolean> {
   if (Platform.OS === 'web') {
@@ -28,13 +29,7 @@ export async function signInWithGoogle(sb: SupabaseClient): Promise<boolean> {
   if (error || !data.url) throw new Error('Google sign-in did not start. Please try again.');
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== 'success') return false;
-  const parsed = parseAuthRedirect(result.url);
-  if (!parsed) throw new Error('Google sign-in did not finish. Please try again.');
-  if ('error' in parsed) throw new Error('Google sign-in was refused. Please try again.');
-  const { error: setError } = await sb.auth.setSession({
-    access_token: parsed.accessToken,
-    refresh_token: parsed.refreshToken,
-  });
-  if (setError) throw new Error('Google sign-in did not finish. Please try again.');
+  // PKCE: the redirect has only a one-time code; auth-js holds the verifier.
+  await completeOAuthRedirect(sb, result.url);
   return true;
 }
