@@ -68,12 +68,40 @@ const MONEY = /(₹|\brs\.?|\binr|[$€£])\s?\d|\d\s?(rupees?|rupaye|rupaiye|ru
 /**
  * M5 round 4 (review M5-round3 MUST-1 + SHOULD-1): a money verb and an amount anywhere in a label of
  * ≤ 8 words is a money button ("Send ₹500 to Rahul Sharma", "Request ₹500 from Rahul Sharma",
- * "Transfer 2,000", "Send 5 lakh", "Send USD 20", "राहुल को ₹500 भेजें") — unless the label is a chat
- * row with a speaker prefix ("Rahul: send me 500 rupees please yaar").
+ * "Transfer 2,000", "Send 5 lakh", "Send USD 20", "राहुल को ₹500 भेजें"); see moneyRule.
  */
 const MONEY_VERB = /\b(send|sent|pay|request|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejiye|bhejdo|de ?do|dedo)\b|भेज|पैसे|दें|दो|दीजिए/;
 const AMOUNT = /\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|\b(usd|eur|gbp|aed|sgd)\s?\d|\d\s?(usd|eur|gbp|aed|sgd)\b|\d{1,3}(,\d{2,3})+\b|\d\s?(लाख|करोड|हजार)/;
-const SPEAKER = /^[^:]{1,40}:\s/;
+/** A "<label>: " prefix ("To: ", "Note: ", "Rahul: "). Stripped, then the money rule runs on the rest (round 5). */
+const PREFIX = /^[^:]{1,40}:\s/;
+/** Payment words that, next to an amount, make a long label a money button (round 5). */
+const MONEY_WORD = /\b(pay|payment|buy|upi|order|checkout|purchase)\b|भुगतान|खरीद|पेमेंट/;
+/** The one exception (round 5): a first-person request ("send me 500 rupees", "mujhe … bhejo", "मुझे … भेजो"). */
+const FIRST_PERSON = /\b(send|pay|transfer|give|return|bhejo|bhej|dedo|do)( it)? (me|mujhe|muje)\b|\b(mujhe|muje|mujhko)\b|मुझे|मुझको/;
+/**
+ * The money rule (M5 rounds 4–5, reviews M5-round3/4): a label with an amount (MONEY or AMOUNT) and a
+ * money verb is a money button when, after stripping "<label>: " prefixes, it has ≤ 8 words, starts or
+ * ends with the verb, or has the verb within 3 words of a number (any length). The ONLY exception is a
+ * first-person request in a label longer than a button (> 4 words): "Rahul: send me 500 rupees please
+ * yaar" is a chat message. When in doubt: payment.
+ */
+function moneyRule(label: string): boolean {
+  if (!(MONEY.test(label) || AMOUNT.test(label))) return false;
+  let rest = label;
+  for (let i = 0; i < 3 && PREFIX.test(rest); i += 1) rest = rest.replace(PREFIX, '');
+  if (FIRST_PERSON.test(rest) && tokens(label).length > 4) return false;
+  const w = tokens(rest);
+  if (!MONEY_VERB.test(rest)) {
+    // Round 5: a long bar with a price next to a payment word ("Complete your ₹499 order with UPI …").
+    const words_ = w.flatMap((t, i) => (MONEY_WORD.test(t) ? [i] : []));
+    const nums = w.flatMap((t, i) => (/[0-9]/.test(t) ? [i] : []));
+    return words_.some((v) => nums.some((a) => Math.abs(v - a) <= 3));
+  }
+  if (w.length <= 8 || MONEY_VERB.test(w[0]!) || MONEY_VERB.test(w[w.length - 1]!)) return true;
+  const verbs = w.flatMap((t, i) => (MONEY_VERB.test(t) || MONEY_WORD.test(t) ? [i] : []));
+  const numbers = w.flatMap((t, i) => (/[0-9]/.test(t) ? [i] : []));
+  return verbs.some((v) => numbers.some((a) => Math.abs(v - a) <= 3));
+}
 const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
 const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
 /** Removed before the generic check: app names and settings entries, not pay buttons. */
@@ -117,12 +145,7 @@ function paymentLabel(label: string): boolean {
   if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
   // A short label (≤ 4 words) holding a currency amount is a money button in every app.
   if (MONEY.test(label) && tokens(label).length <= 4) return true;
-  if ((MONEY.test(label) || AMOUNT.test(label)) && !SPEAKER.test(label)) {
-    const w = tokens(label);
-    // ≤ 8 words with a money verb anywhere; at any length when the label starts or ends with one
-    // ("Send 500 rupees to Rahul Kumar Sharma right now", "… को 500 रुपये भेजें").
-    if (MONEY_VERB.test(label) && (w.length <= 8 || MONEY_VERB.test(w[0]!) || MONEY_VERB.test(w[w.length - 1]!))) return true;
-  }
+  if (moneyRule(label)) return true;
   const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
   const w = tokens(cleaned);
   if (w.length === 0) return false;
@@ -159,7 +182,7 @@ const VERBS: Record<GuardCategory, RegExp[]> = {
   ],
   delete: [/\bdelete\b/, /\bremove\b/, /\bunsend\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/, /\bdiscard\b/, /\barchive\b/],
   call: [/\bcall\b/, /\bdial\b/],
-  message: [/\bsend\b/, /\bpost\b/, /\bshare\b/, /\bpublish\b/, /\breply all\b/],
+  message: [/\bsend\b/, /\bpost\b/, /\bshare\b/, /\bpublish\b/, /\breply all\b/, /\bbhej(o|na|iye|do)?\b/],
 };
 const VERBS_HI: Record<GuardCategory, string[]> = {
   sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल'].map(foldLabel),
@@ -175,9 +198,12 @@ const PHRASES: Record<GuardCategory, RegExp[]> = {
   message: [/\bsend to\b/],
 };
 /** Removed before the confirm check: look-alikes that are not send/call/delete actions. */
-const NOT_CONFIRM = [/\bend (video |voice )?call\b/g, /\bcall (log|history)s?\b/g, /\bclear (search|query|text|input|filters?|selection)\b/g];
+const NOT_CONFIRM = [/\bend (video |voice )?call\b/g, /\bcall (log|history)s?\b/g, /\bclear (search|query|text|input|filters?|selection)\b(?! (history|data|cache))/g];
+const HINGLISH_SEND = /\bbhej(o|na|iye|do)?\b/;
 /** Accessibility hints in front of a description ("Double tap to send …"). */
-const HINT_PREFIX = /^(double[- ]tap|tap|click|press)( and hold)? to /;
+const HINT_PREFIX = /^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to /;
+/** A dialog answer that agrees ("Yes, I want to delete this chat"): any guarded verb in ≤ 8 words counts (round 5). */
+const YES_PREFIX = /^(yes|ok|okay|sure|confirm|haan|han|हां|जी हां)\b/;
 
 function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'): GuardCategory | null {
   if (!raw) return null;
@@ -188,8 +214,9 @@ function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'):
   let s = label;
   if (kind === 'desc') {
     if (words(s).length <= 8) return hit((c) => any(s, VERBS[c], VERBS_HI[c]) || PHRASES[c].some((r) => r.test(s)));
-    s = s.replace(HINT_PREFIX, '');
   }
+  // Round 5: accessibility / instruction hints in front of text too ("Click here to delete chat").
+  s = s.replace(HINT_PREFIX, '');
   const w = words(s);
   const firstTwo = w.slice(0, 2).join(' ').replace(/[,.:;!?]/g, '');
   const lastTwo = w.slice(-2).join(' ');
@@ -198,6 +225,9 @@ function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'):
       (w.length <= 3 && any(s, VERBS[c], VERBS_HI[c])) ||
       any(firstTwo, VERBS[c], VERBS_HI[c]) ||
       VERBS_HI[c].some((h) => lastTwo.includes(h)) ||
+      // Hinglish puts the verb last too: "Mummy ko 500 bhej do" (round 5).
+      (c === 'message' && HINGLISH_SEND.test(lastTwo)) ||
+      (YES_PREFIX.test(s) && w.length <= 8 && any(s, VERBS[c], VERBS_HI[c])) ||
       (w.length <= 8 && PHRASES[c].some((r) => r.test(s))),
   );
 }

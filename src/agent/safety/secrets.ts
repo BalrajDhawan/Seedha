@@ -49,6 +49,7 @@ export function redactBareCode(text: string, codeContext: boolean): string {
 
 const SECRET_FIELD =
   /\b(password|passcode|passwd|pin|mpin|upi pin|otp|one[- ]time|verification code|security code|cvv|cvc|card number|card no|debit card|credit card|expiry|expiration|valid thru|mm ?\/ ?yy|upi id|vpa|account number|account no|acc no|ifsc|routing number|iban|swift)\b|पासवर्ड|पिन|ओटीपी|कार्ड/;
+const STRICT_PIN = /\b(upi|atm|card|debit|credit|secret|security|login|app|transaction|txn) pin\b|\bm-?pin\b|\bt-?pin\b/;
 const POSTAL_PIN = /\bpin ?code\b|\bpincode\b/g;
 /**
  * Where a plain number is ordinary (M5 round 3, review M5-round2 SHOULD-1 — never a bare code into a
@@ -94,7 +95,8 @@ export function containsCardNumber(text: string): boolean {
  */
 export function typingRefusal(fieldLabel: string, text: string): string | null {
   const field = foldLabel(fieldLabel.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.:/-]+/g, ' '));
-  if (SECRET_FIELD.test(field.replace(POSTAL_PIN, ' '))) {
+  // Round 5: "UPI PIN code" / "ATM PIN" are secrets even though "pin code" alone is a postal code.
+  if (STRICT_PIN.test(field) || SECRET_FIELD.test(field.replace(POSTAL_PIN, ' '))) {
     return 'This field is for a password, code, card, UPI or bank detail. Those are never typed by the assistant.';
   }
   const t = foldDigits(text.trim());
