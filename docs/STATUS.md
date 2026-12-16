@@ -4,14 +4,14 @@
 
 | | |
 |---|---|
-| Current milestone | M4 — Agent core: **PASS** (round 2), rounds 3–4 pre-checkpoint polish also **PASS** (`docs/review/M4-round4.md`); ready to merge |
+| Current milestone | M5 — Safety: round 1 in progress on `m5-safety` |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
-| Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). M4 on `m4-agent-core`. |
+| Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
-| Next | Owner merges M4; rerun `npm run test:live` once the Gemini quota resets (agent-v2 has no live evidence yet); new preview APK (M2 + M3 + M4) → phone checkpoints 1 and 2; then M5 — Safety |
+| Next | Phone checkpoints 1 + 2 with the new APK (owner); rerun `npm run test:live` once the Gemini quota resets (agent-v2 has no live evidence yet); M5 — Safety |
 
 ## M4 — Agent core (rounds 1–3)
 **Round 4 (review M4-round3 MUST-1), in plain words:** a checkout bar that starts with "Payment method…" (e.g. "Payment method: UPI · Change · ₹499 · PAY") is a Pay button again — the round-3 shortcut that skipped such rows was removed; a bare "Payment methods" row is still an ordinary tap. Also caught now: "Transfer ₹500", "Subscribe for ₹129/month", "ऑर्डर दें". Tests: `npm test` exit 0 — 477 pass; `npm run test:web` 54/54. No native change.
@@ -157,14 +157,15 @@
 ## Next session
 - M4: rerun `npm run test:live` (LIVE_RUNS=2) once the Gemini free quota resets — round 2's prompt `agent-v2` has no live evidence yet.
 - Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
-- Apply the M3 migration (`20261218000000_m3_ai_defaults.sql`) to the hosted project at the next deploy.
+- ~~Apply the M3 migration to the hosted project~~ — done after the M4 merge (Management API SQL endpoint + history row, as in DECISIONS; remote-config now serves `gemini-3.5-flash-lite` and `model_options`, `siwc_enabled` false).
 
-## Phone checkpoint 1
+## Phone checkpoints 1 + 2
 Preview builds (open on the phone, install both):
-- App: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb
-- Practice app: https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
+- App (M0–M4, built from main 4d0e42c): https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/125be556-961b-41ab-9c85-d7545e03d2d1
+- Practice app (unchanged since its first build): https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
+- (Older M0–M1 app build, superseded: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb)
 
-Then follow `docs/qa/PHONE-CHECKLIST.md` and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
+Then follow `docs/qa/PHONE-CHECKLIST.md` (checkpoint 1 sections, then "Checkpoint 2") and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
 
 ## Handoff (steps 1–3 done; kept for reference)
 Done: backend deployed (see DECISIONS "Hosted backend deployed through the Management API" — `db push` cannot reach port 5432 from the sandbox), debug allow-list entry added, EAS projects linked, env vars set, both preview builds started.
@@ -324,5 +325,5 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M4 round 1 (19 Dec): agent core — quick actions, confirmation on the pill (always ask), payment/feed/password guards, versioned prompt, 4k screen cap, result screen + Recent tasks + notification, U1–U7 in the harness and live; phone checkpoint 2 checklist. Waiting for review.
 
 ## Notion
-M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). Notion sync pending for M4 (done after the M4 review PASS, as for earlier milestones).
+M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). Notion sync pending for M5 (after its review passes).
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).
