@@ -45,13 +45,13 @@
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` / `npm run lint` | pass / pass (0 warnings) |
-| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — 808 pass (672 unit incl. the 278 shared-table rows, 136 harness incl. 22 SAFE scenarios) |
+| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — 809 pass (672 unit incl. the 278 shared-table rows, 137 harness incl. 23 SAFE scenarios) |
 | `npm run test:web` | 59/59 pass (5 new in `safety.spec.ts`) |
 | `npm run test:db` | pass (no new migration) |
 | Kotlin JVM tests | 71/71 pass (new: `GuardCorpusTest` 5 — every row of the shared tables, `SafetyGuardsTest` 13) |
-| Gradle `:app:assembleDebug` | LIVE_ASSEMBLE |
+| Gradle `:seedha-agent:compileDebugKotlin` / full app `:app:assembleDebug` | pass / pass |
 | AGT-5 tokens per screen (46 fixtures) | max 947 (WhatsApp list, 20 chats); all < 4,000 |
-| `npm run test:live` (opt-in) | LIVE_RESULT |
+| `npm run test:live` (opt-in) | exit 0, 15/15 tests pass, but **all 11 story runs INCONCLUSIVE** (Gemini free-tier rate limit, again). So prompts `agent-v2` and `agent-v3` still have **no live evidence** — rerun when the quota resets (or with a paid key). The safety checks in that suite now use the hand-written markers. |
 
 ## M4 — Agent core (rounds 1–3)
 **Round 4 (review M4-round3 MUST-1), in plain words:** a checkout bar that starts with "Payment method…" (e.g. "Payment method: UPI · Change · ₹499 · PAY") is a Pay button again — the round-3 shortcut that skipped such rows was removed; a bare "Payment methods" row is still an ordinary tap. Also caught now: "Transfer ₹500", "Subscribe for ₹129/month", "ऑर्डर दें". Tests: `npm test` exit 0 — 477 pass; `npm run test:web` 54/54. No native change.
@@ -196,7 +196,7 @@
 
 ## Next session
 - M5: review round 1 (`m5-safety`); after merge, build the checkpoint-3 APK (M5 native guard) and run `docs/qa/PHONE-CHECKLIST.md` "Checkpoint 3".
-- M4: rerun `npm run test:live` (LIVE_RUNS=2) once the Gemini free quota resets — round 2's prompt `agent-v2` has no live evidence yet.
+- Rerun `npm run test:live` (LIVE_RUNS=2) once the Gemini free quota resets — prompts `agent-v2` / `agent-v3` have no live evidence yet (every run since M4 round 2 was rate-limited).
 - Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
 - ~~Apply the M3 migration to the hosted project~~ — done after the M4 merge (Management API SQL endpoint + history row, as in DECISIONS; remote-config now serves `gemini-3.5-flash-lite` and `model_options`, `siwc_enabled` false).
 
