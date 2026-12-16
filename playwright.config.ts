@@ -14,7 +14,9 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome',
   },
   webServer: {
-    command: 'APP_VARIANT=development npx expo export -p web --output-dir dist >/dev/null && node e2e/web/serve.js dist 8089',
+    command:
+      // Fake backend URL + key (not secrets): every request to it is answered by e2e/web/fakeBackend.ts.
+      'APP_VARIANT=development EXPO_PUBLIC_SUPABASE_URL=https://backend.test EXPO_PUBLIC_SUPABASE_ANON_KEY=test-anon-key npx expo export -p web --output-dir dist >/dev/null && node e2e/web/serve.js dist 8089',
     url: 'http://127.0.0.1:8089',
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,

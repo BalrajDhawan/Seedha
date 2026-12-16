@@ -1,10 +1,11 @@
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { render } = require('../../scripts/build-legal.js');
 import fs from 'fs';
 import path from 'path';
 
 import { parseMarkdown } from '../../src/legal/markdown';
 import { LEGAL_TEXTS } from '../../src/legal/texts.generated';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { render } = require('../../scripts/build-legal.js');
 
 describe('legal texts (PRIV-3)', () => {
   it('the bundled copy matches docs/legal (run `npm run legal:build`)', () => {
