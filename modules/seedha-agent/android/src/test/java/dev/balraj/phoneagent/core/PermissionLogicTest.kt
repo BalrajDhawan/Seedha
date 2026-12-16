@@ -22,7 +22,32 @@ class PermissionLogicTest {
     assertEquals("restricted", PermissionLogic.restrictedSettingsState(35, PermissionLogic.MODE_IGNORED, false))
     assertEquals("allowed", PermissionLogic.restrictedSettingsState(34, PermissionLogic.MODE_ALLOWED, false))
     assertEquals("allowed", PermissionLogic.restrictedSettingsState(34, PermissionLogic.MODE_DEFAULT, false))
+    assertEquals("allowed", PermissionLogic.restrictedSettingsState(33, PermissionLogic.MODE_DEFAULT, false))
     assertEquals("unknown", PermissionLogic.restrictedSettingsState(36, null, false))
+  }
+
+  @Test
+  fun modeDefaultOnAndroid15PlusIsNeverShownAsAllowed() {
+    for (sdk in listOf(35, 36)) {
+      // Sideloaded from a browser download (our only channel): still blocked.
+      assertEquals("restricted", PermissionLogic.restrictedSettingsState(sdk, PermissionLogic.MODE_DEFAULT, false, installedFromStore = false))
+      // Store install or installer unknown: we cannot tell, so "?" — never ✓.
+      assertEquals("unknown", PermissionLogic.restrictedSettingsState(sdk, PermissionLogic.MODE_DEFAULT, false, installedFromStore = true))
+      assertEquals("unknown", PermissionLogic.restrictedSettingsState(sdk, PermissionLogic.MODE_DEFAULT, false, installedFromStore = null))
+      // Only an explicit allow (or Accessibility already on) gives ✓.
+      assertEquals("allowed", PermissionLogic.restrictedSettingsState(sdk, PermissionLogic.MODE_ALLOWED, false, installedFromStore = false))
+      assertEquals("allowed", PermissionLogic.restrictedSettingsState(sdk, PermissionLogic.MODE_DEFAULT, true, installedFromStore = false))
+      assertEquals("restricted", PermissionLogic.restrictedSettingsState(sdk, PermissionLogic.MODE_ERRORED, false, installedFromStore = true))
+    }
+  }
+
+  @Test
+  fun installSourceClassification() {
+    assertEquals(false, PermissionLogic.installedFromStore(null, lookupFailed = false))
+    assertEquals(false, PermissionLogic.installedFromStore("com.google.android.packageinstaller", lookupFailed = false))
+    assertEquals(false, PermissionLogic.installedFromStore("com.android.chrome", lookupFailed = false))
+    assertEquals(true, PermissionLogic.installedFromStore("com.android.vending", lookupFailed = false))
+    assertEquals(null, PermissionLogic.installedFromStore("com.android.vending", lookupFailed = true))
   }
 
   @Test

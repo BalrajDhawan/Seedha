@@ -42,7 +42,12 @@ object PermissionProbe {
       "brand" to (Build.BRAND ?: ""),
       "accessibilityInSettings" to inSettings,
       "accessibilityConnected" to connected,
-      "restrictedSettings" to PermissionLogic.restrictedSettingsState(sdk, restrictedOpMode(ctx), inSettings),
+      "restrictedSettings" to PermissionLogic.restrictedSettingsState(
+        sdk,
+        restrictedOpMode(ctx),
+        inSettings,
+        installedFromStore(ctx),
+      ),
       "microphone" to granted(ctx, Manifest.permission.RECORD_AUDIO),
       "notifications" to notificationsOn(ctx, sdk),
       "batteryUnrestricted" to ignoringBatteryOptimizations(ctx),
@@ -74,6 +79,19 @@ object PermissionProbe {
       null
     } catch (_: SecurityException) {
       null
+    }
+  }
+
+  /** Who installed this app (API 30+). Used only to read MODE_DEFAULT on Android 15+. */
+  private fun installedFromStore(ctx: Context): Boolean? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+    return try {
+      val info = ctx.packageManager.getInstallSourceInfo(ctx.packageName)
+      PermissionLogic.installedFromStore(info.installingPackageName, lookupFailed = false)
+    } catch (_: PackageManager.NameNotFoundException) {
+      PermissionLogic.installedFromStore(null, lookupFailed = true)
+    } catch (_: SecurityException) {
+      PermissionLogic.installedFromStore(null, lookupFailed = true)
     }
   }
 

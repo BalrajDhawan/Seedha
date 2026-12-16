@@ -17,18 +17,52 @@ object PermissionLogic {
   const val MODE_ERRORED = 2
   const val MODE_DEFAULT = 3
 
+  /** Android 15 (API 35) moved restricted settings into "enhanced confirmation", where MODE_DEFAULT means "decide by install source". */
+  const val ENHANCED_CONFIRMATION_MIN_SDK = 35
+
+  /** App stores whose installs Android does not restrict. Anything else (browser download, file manager) counts as sideloaded. */
+  val STORE_INSTALLERS = setOf(
+    "com.android.vending", // Google Play
+    "com.sec.android.app.samsungapps", // Galaxy Store
+    "com.xiaomi.market", "com.xiaomi.mipicks", // Xiaomi GetApps
+    "com.heytap.market", "com.oppo.market", // Oppo / Realme
+    "com.bbk.appstore", // Vivo
+    "com.huawei.appmarket",
+    "com.amazon.venezia",
+  )
+
+  /** True = installed by a known store, false = sideloaded, null = Android did not say. */
+  fun installedFromStore(installerPackage: String?, lookupFailed: Boolean): Boolean? = when {
+    lookupFailed -> null
+    installerPackage.isNullOrBlank() -> false
+    else -> installerPackage in STORE_INSTALLERS
+  }
+
   /**
    * State of the "Allow restricted settings" step.
    *  - "not_needed": Android 12 or older, or nothing to do.
-   *  - "allowed": the user allowed it, or Accessibility is already on (so it no longer matters).
+   *  - "allowed": the user allowed it (MODE_ALLOWED), or Accessibility is already on (so it no longer matters).
    *  - "restricted": Android blocks turning on Accessibility until the user allows it in App info.
-   *  - "unknown": the phone did not tell us (op missing); the UI shows the instructions anyway.
+   *  - "unknown": the phone did not tell us; the UI shows "?" and the instructions anyway.
+   * A false "allowed" is the worst outcome (it sends the user to a switch Android refuses), so
+   * anything uncertain maps to "unknown" or "restricted", never "allowed".
+   *
+   * MODE_DEFAULT: on Android 13–14 the op is set explicitly at install, and DEFAULT behaves as
+   * allowed. On Android 15+ DEFAULT means "decide from the install source": sideloaded → restricted,
+   * store or unknown installer → unknown.
    */
-  fun restrictedSettingsState(sdkInt: Int, opMode: Int?, accessibilityEnabled: Boolean): String = when {
+  fun restrictedSettingsState(
+    sdkInt: Int,
+    opMode: Int?,
+    accessibilityEnabled: Boolean,
+    installedFromStore: Boolean? = null,
+  ): String = when {
     sdkInt < RESTRICTED_SETTINGS_MIN_SDK -> "not_needed"
     accessibilityEnabled -> "allowed"
     opMode == null -> "unknown"
-    opMode == MODE_ALLOWED || opMode == MODE_DEFAULT -> "allowed"
+    opMode == MODE_ALLOWED -> "allowed"
+    opMode == MODE_DEFAULT && sdkInt < ENHANCED_CONFIRMATION_MIN_SDK -> "allowed"
+    opMode == MODE_DEFAULT -> if (installedFromStore == false) "restricted" else "unknown"
     else -> "restricted"
   }
 
