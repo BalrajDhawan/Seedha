@@ -2,8 +2,10 @@
 # Installs the Android SDK pieces needed to compile the native module and the
 # sandbox practice app in a cloud session (no emulator, no system images).
 #
-# Paste this whole file into the cloud environment's "Setup script" box
-# (see docs/HUMAN-TODO.md). Safe to run more than once. Target: < 5 minutes.
+# Run it from the repo checkout (it needs scripts/gradle/ next to it). Do NOT
+# paste this file's contents into the environment's "Setup script" box; paste the
+# short snippet from docs/HUMAN-TODO.md item 4, which runs this file from the repo.
+# Safe to run more than once. Target: < 5 minutes.
 #
 # Versions match Expo SDK 58 / React Native 0.88
 # (node_modules/react-native/gradle/libs.versions.toml: compileSdk 37,
