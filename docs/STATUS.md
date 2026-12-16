@@ -1,19 +1,61 @@
 # Status
 
-**In plain words:** Setup is done. The team is now building Milestone 0 (the app skeleton and the "can it see and tap on a phone?" test).
+**In plain words:** Milestone 0 is built and waiting for review. The app, its Android "eyes and hands" part, and the practice app all compile here in the cloud, and all cloud tests pass. What we still don't know — and only your phone can tell us — is whether it really sees and taps on a real phone, and whether it keeps working when you leave the app (the AGT-9 test). For that we need an Expo account to build the phone app (HUMAN-TODO item 1).
 
 | | |
 |---|---|
 | Current milestone | M0 — Foundations + proof of the hard part |
-| Review round | 1 |
-| Working branch | `claude/compassionate-cori-r3wwlb` (see note below) |
-| Blocked on owner | Keys/accounts — see `docs/HUMAN-TODO.md` |
+| Review round | 1 (developer done, waiting for reviewer) |
+| Working branch | `claude/compassionate-cori-r3wwlb` |
+| Blocked on owner | Expo token (to build APKs), Supabase project (to receive debug reports) — see `docs/HUMAN-TODO.md` |
+
+## What works now (tested in the cloud)
+- The app skeleton (home, settings, hidden Debug screen) — also runs in a web browser for tests.
+- The Android part: reads another app's screen as a short list of elements, taps, types, scrolls, goes back/home, opens apps; shows a floating STOP pill and a "task running" notification; never types into password fields; keeps the last 20 screens for debug reports. It compiles, and the full app builds into an APK here.
+- The practice ("Sandbox") app with contacts, a chat with a Send button, videos, a fake "Pay now" checkout and a login screen. It builds into an APK here.
+- The "pretend phone": recorded screens of the practice app, YouTube, WhatsApp, Gmail and Settings. The real agent loop taps through them with a scripted fake AI — all scenarios pass.
+- The background test (AGT-9) in both versions (JavaScript loop and native loop), ready to run on your phone.
+- Debug reports: the database table and its security rules are written and tested (only your allow-listed email can send; nobody can read through the app).
+
+## What does not work yet / not tested
+- Nothing has run on a real phone yet.
+- Phone builds (EAS) not started: no `EXPO_TOKEN`. Command to run once it exists:
+  `npx eas-cli init` (app and `sandbox-target-app/`), then
+  `npx eas-cli build --platform android --profile preview --non-interactive` (in the repo root and in `sandbox-target-app/`).
+- Debug reports not tested end-to-end: no Supabase project yet.
+- The practice app's EAS build is untested (it's a plain Android project; EAS documents React Native projects — fallback in DECISIONS.md).
+- No AI is connected yet (that's M3); the demo uses a scripted fake AI.
+
+## What you need to do
+See `docs/HUMAN-TODO.md`: items 1 (Expo token), 3 (Supabase), 4 (paste the setup script — ready now), 5–6 (after Supabase). Then phone checkpoint 1: `docs/qa/PHONE-CHECKLIST.md`.
+
+## Test results (M0 round 1)
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` (Jest) | 67/67 pass (36 unit, 31 harness) |
+| `npm run test:web` (Playwright, web build) | 3/3 pass |
+| Kotlin JVM tests | 16/16 pass |
+| Gradle: native module compile, full app `assembleDebug`, sandbox `assembleDebug` | pass |
+| `scripts/test-db.sh` (migration + RLS) | 7/7 checks pass |
+
+## M0 plan (round 1, developer)
+Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-1, AGT-3, AGT-4, AGT-5 (native see/tap primitives, foreground service, STOP pill, compact screen JSON). Full AGT work is M4.
+1. `scripts/cloud-setup.sh` — Android SDK for Gradle compiles.
+2. Expo app (`app.config.ts`, `src/brand.ts`, `src/app/*`), local module `modules/seedha-agent` (Kotlin: accessibility service, foreground service, STOP pill, screen recorder, native dummy loop) + config plugin.
+3. `sandbox-target-app/` — plain Kotlin practice app (contacts, chat, videos, checkout, login).
+4. `tests/harness/` — screen fixtures, transitions, Node runner + minimal agent loop (`src/agent/`) with `ScriptedProvider` (`src/ai/`).
+5. Hidden Debug screen (`src/app/debug.tsx`), `supabase/migrations/*_debug_reports.sql` + RLS tests.
+6. `eas.json`, both app configs, `docs/qa/PHONE-CHECKLIST.md`.
 
 ## Done
 - Setup (16 Dec 2026): tools checked; `eas-cli` 28.4.1 and `supabase` CLI 3.6.0 installed; tracking docs, `.gitignore` and `.env.example` created.
 
+- M0 round 1 (16 Dec 2026): everything in the plan above, except the EAS builds and live debug-report upload (need owner accounts).
+
 ## In progress
-- M0 round 1 (developer).
+- M0 round 1 review.
 
 ## Blocked / waiting
 - No `EXPO_TOKEN` yet → can't build phone APKs (needed at end of M0).

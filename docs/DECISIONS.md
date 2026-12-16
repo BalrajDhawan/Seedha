@@ -10,3 +10,38 @@ Format: date · decision · why · alternatives considered. Never edit old entri
 ## 2026-12-16 · AGT-9 loop location
 - **Decision:** pending — decided by the M0 phone spike.
 - **Default preference (CLAUDE.md):** loop in JS kept alive by the native foreground service; fall back to native Kotlin if JS doesn't survive 3 minutes in background.
+
+## 2026-12-16 · AGT-9: both loop modes built, decision pending phone result
+- **Decision:** pending phone result (checkpoint 1). M0 ships both modes behind the Debug screen's "AGT-9 background test": option B = JS loop (`src/debug/agt9.ts`) kept alive by `AgentForegroundService`; option A = native Kotlin loop (`NativeLoopTest.kt`). Each ticks every 2 s for 3 min, reading the screen, and reports ticks, longest gap and whether it survived (full duration, no stall > 10 s).
+- **Why:** only a real phone can show whether Android pauses the JS thread in the background.
+- **Design detail:** the JS loop waits with a native-timed `sleep()` instead of `setTimeout`, because React Native stops its JS timers when the app's activity is paused unless a headless task is running. A `setTimeout` counter runs alongside so the report shows whether plain JS timers were throttled. If option B survives, the real agent loop (M4) must also use native waits.
+- **Alternatives:** Headless JS task service (more moving parts; keep as plan C if B fails but we still want JS).
+
+## 2026-12-16 · Expo SDK 58, TypeScript 6
+- **Decision:** Expo SDK 58.1 (latest stable on npm), React Native 0.88, TypeScript 6.0 (npm offered 7.x; Expo's template pins 6.x). TS 6 no longer auto-loads `@types/*`, so `tsconfig.json` lists `types: ["jest", "node"]`.
+- **Alternatives:** TS 7 (native compiler) — revisit when Expo supports it.
+
+## 2026-12-16 · Native module structure
+- **Decision:** classic Expo Modules `ModuleDefinition` DSL (SDK 58 also has a newer annotation API; the DSL is still what most Expo modules use). Kotlin package `dev.balraj.phoneagent.core`, JS module name `PhoneAgentCore` — neutral names, no product name in identifiers (only the folder `modules/seedha-agent` keeps the name CLAUDE.md gives it).
+- **Decision:** the config plugin (`modules/seedha-agent/plugin/withPhoneAgent.js`) writes all manifest entries, the accessibility XML and strings into the app at prebuild, as CLAUDE.md requires. The service label comes from `src/brand.ts`.
+- **Decision:** foreground service type `specialUse` with a subtype explanation. Partial wake lock capped at 10 minutes.
+- **Decision:** compaction rules live in pure Kotlin (`ScreenCompactor`) operating on `RawNode`, so they are unit-tested on the JVM; actions use a per-snapshot id (`sid`) so stale indexes are refused.
+- **Alternatives:** declaring services in the library manifest (simpler, but contradicts CLAUDE.md); `dataSync` FGS type (6-hour cap on Android 15, wrong semantics).
+
+## 2026-12-16 · New error category BLOCKED_ACTION
+- **Decision:** add `BLOCKED_ACTION` to the typed error categories for actions refused by a native guard (M0: typing into a password field; M5: payment/send guards). `BLOCKED_APP` stays for whole-app blocks.
+- **Why:** analytics (ANL-1) must tell "agent tried something forbidden" apart from "app is blocked".
+
+## 2026-12-16 · Debug reports: allow-listed email, insert-only
+- **Decision:** `public.debug_reports` accepts inserts only from signed-in users whose email is in `private.debug_reporters` (filled by the owner by hand), only for their own user id and only from development/preview builds. No select policy: reading happens in the Supabase dashboard. The Debug screen signs in with an email one-time code (supabase-js `signInWithOtp` / `verifyOtp`) and is unreachable in production builds (`extra.debugTools` false).
+- **Why:** the anon key is public (open-source repo), so "any signed-in user" or anonymous sign-in would let strangers write screen data into our database.
+- **Alternatives:** anonymous auth + rate limits (spam risk), service-role key in the app (never).
+
+## 2026-12-16 · Sandbox practice app is plain Android
+- **Decision:** `sandbox-target-app/` is a plain Kotlin Android app with no libraries (platform views only). EAS builds it as a debug-signed APK (`withoutCredentials`, `:app:assembleDebug`) from its own `eas.json`.
+- **Why:** fast to build, and its accessibility tree is plain Android views with stable ids that match the harness fixtures.
+- **Risk:** EAS Build documents React Native/Expo projects; a non-React-Native Gradle project is not explicitly documented. If EAS rejects it, fallback: build the APK in the cloud session with Gradle and attach it to a draft GitHub release the owner publishes (owner action).
+
+## 2026-12-16 · Cloud build environment workarounds
+- **Decision:** `scripts/cloud-setup.sh` also installs JDK 17 (React Native's Gradle plugin asks for a JDK 17 toolchain and Gradle cannot download one: `api.foojay.io` is blocked) and a Gradle init script that sends Maven Central requests to Google's Maven Central mirror (`maven-central.storage-download.googleapis.com`), because `repo.maven.apache.org` answered HTTP 429 to the shared cloud egress.
+- **Decision:** database tests run on the plain `supabase/postgres` image (`scripts/test-db.sh`) because `supabase start` could not pull its other images here (Kong image blob host blocked, Docker Hub 429).

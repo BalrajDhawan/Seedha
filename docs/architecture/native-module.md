@@ -1,0 +1,48 @@
+# Native module (`modules/seedha-agent`)
+
+**In short:** A small Kotlin module that lets the app see and act on other apps through Android's Accessibility service. It only offers generic primitives (read screen, tap, type, scroll, back, home, open app, wait); every decision is made in TypeScript so it can be updated over the air. It also runs the "task running" notification, the floating STOP pill, and keeps the last 20 screens for debug reports. Any change here needs a new APK.
+
+## Pieces (package `dev.balraj.phoneagent.core`)
+| Class | Job |
+|---|---|
+| `AgentAccessibilityService` | Reads the active window, converts it to `RawNode`s, compacts it, remembers which node each index points to (per snapshot id `sid`), performs actions. Tap = `ACTION_CLICK` on the node or nearest clickable parent, fallback to a gesture tap at its centre. Type = `ACTION_SET_TEXT` (refused on password fields by `ActionGuard`). |
+| `ScreenCompactor` (pure Kotlin) | Builds the compact screen JSON (below). Unit-tested on the JVM. |
+| `ActionGuard` (pure) | Native safety checks before actions. M0: never type into password fields (SAFE-4 groundwork). M5 adds send/call/delete, payment, recipient, blocked apps. |
+| `StopPill` | `TYPE_ACCESSIBILITY_OVERLAY` window (no "draw over other apps" permission) with status text + STOP. STOP sets `AgentRuntime.stopRequested` at once and emits `onStop`. |
+| `AgentForegroundService` | Foreground service, type `specialUse`, notification channel `agent_task`, "Stop" action (`StopReceiver`), partial wake lock capped at 10 min. Keeps the process alive while a task runs (AGT-3). |
+| `NativeLoopTest` + `LoopSurvivalTracker` | AGT-9 option A: a dummy loop in Kotlin that reads the screen every 2 s for 3 min and saves the result in SharedPreferences. |
+| `ScreenRecorder` | In-memory ring buffer of the last 20 screens read (for debug reports). Never written to disk. |
+| `PhoneAgentModule` | The Expo module (`PhoneAgentCore`) exposing all of the above to JS. |
+
+## Compact screen JSON (format v1)
+```json
+{"v":1,"sid":12,"pkg":"dev.balraj.phoneagent.sandbox","ts":1765870000000,"w":1080,"h":2400,"truncated":false,
+ "nodes":[{"i":0,"id":"message_input","desc":"Message","cls":"EditText","b":[20,2220,840,2360],"f":"ce"},
+          {"i":1,"id":"send_button","text":"Send","cls":"Button","b":[860,2220,1060,2360],"f":"c"}]}
+```
+- `i` index for actions on this snapshot; actions must pass the same `sid`, otherwise `ELEMENT_NOT_FOUND` ("screen changed, read again").
+- `id` view id without package; `cls` short class name; `b` bounds; `f` flags: **c**lickable, **e**ditable, **s**crollable, **p**assword.
+- Rules: drop invisible / zero-size / off-screen nodes; drop plain containers (keep children); merge text-only children into a clickable parent; never include password text; dedupe; cap 300 nodes (`truncated: true`).
+- JS logs a token estimate (~chars/4) for every read (AGT-5 cost tracking).
+- Harness fixtures in `tests/harness/fixtures/` use exactly this format; recorded screens from debug reports can be dropped in as new fixtures.
+
+## JS API (`src/native/agent.ts`, types in `modules/seedha-agent/src/PhoneAgentCore.types.ts`)
+`isServiceEnabled`, `openAccessibilitySettings`, `readScreen`, `tap(sid,i)`, `typeText(sid,i,text)`, `scroll(sid,i,forward)`, `back`, `home`, `openApp(pkg)`, `waitForChange(ms)`, `sleep(ms)` (native timer for background loops), `startForeground/updateForeground/stopForeground`, `showPill/updatePill/hidePill`, `isStopRequested/requestStop/clearStop`, `getRecordedScreens`, `startNativeLoopTest/getNativeLoopResult`. Events: `onStop`, `onNativeLoopFinished`, `onServiceStateChanged`. Action results: `{ok:true}` or `{ok:false,error:<category>,message}`.
+
+On web and in Jest the module is absent; `src/native/mock.ts` stands in (service OFF, actions return `PERMISSION_MISSING`).
+
+## Config plugin (`plugin/withPhoneAgent.js`)
+At `expo prebuild` it adds to the app: the accessibility service (`BIND_ACCESSIBILITY_SERVICE`, `res/xml/phone_agent_accessibility.xml` with `canRetrieveWindowContent`, `canPerformGestures`, `flagReportViewIds`, `flagRetrieveInteractiveWindows`, `flagIncludeNotImportantViews`), the foreground service (`specialUse` + subtype property), the Stop receiver, permissions `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS`, `WAKE_LOCK`, a `<queries>` entry for launcher apps (so `openApp` works on Android 11+), and string resources (service label = brand name from `src/brand.ts`). No `SYSTEM_ALERT_WINDOW`.
+
+## Android notes
+- Android 13+ sideloaded apps: the user must "Allow restricted settings" before enabling the service (checklist step B).
+- Android 13+: notification permission is requested at runtime before the first background task, otherwise the notification is hidden (the service still runs).
+- Android 14+: foreground services need a type; we use `specialUse` (fine outside Play; Play would require a justification — Play listing is a Phase 2 decision).
+- React Native debug builds add `SYSTEM_ALERT_WINDOW` for the dev menu; preview/production (release) builds do not.
+
+## Build & test
+```
+npx expo prebuild -p android --no-install
+cd android && ./gradlew :seedha-agent:compileDebugKotlin :seedha-agent:testDebugUnitTest
+./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a   # full app, ~6 min first time
+```
