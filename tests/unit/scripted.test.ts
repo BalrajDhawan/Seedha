@@ -44,6 +44,7 @@ describe('runAgent limits and failures', () => {
     waitForChange: async () => true,
     sleep: async () => {},
     isStopRequested: () => false,
+    isReady: () => true,
     ...over,
   });
 
@@ -113,6 +114,7 @@ describe('STOP cancels AI calls and waits; provider errors are typed', () => {
       waitForChange: () => new Promise<boolean>(() => {}),
       sleep: async () => {},
       isStopRequested: () => stopped,
+      isReady: () => true,
       onStopRequested: (l) => {
         listeners.add(l);
         return () => listeners.delete(l);

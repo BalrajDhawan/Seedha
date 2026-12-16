@@ -29,7 +29,7 @@ export interface AgentDevice {
   /**
    * ONB-2: can the agent act on this phone at all (Accessibility service on and running)?
    * Checked once before the first step; false ends the task with PERMISSION_MISSING.
-   * Devices without this method count as ready (the pretend phone in tests).
+   * Required, so a device wrapper cannot silently drop the check (fail closed).
    */
-  isReady?(): boolean | Promise<boolean>;
+  isReady(): boolean | Promise<boolean>;
 }
