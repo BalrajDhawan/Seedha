@@ -24,7 +24,7 @@ All user tables reference `auth.users(id) on delete cascade`.
 ## Functions
 | Name | Kind | What it does |
 |---|---|---|
-| `export_my_data()` | SQL (security invoker, so RLS applies) | Returns the caller's account (email, sign-in method(s) from their token), profile, devices, consents, tasks and AI calls as one JSON document (PRIV-2) |
+| `export_my_data()` | SQL (security invoker, so RLS applies) | Returns the caller's account (email, sign-in method(s), and the name/picture Google shared — all from their token), profile, devices, consents, tasks and AI calls as one JSON document (PRIV-2) |
 | `remote-config` | Edge Function, public (`verify_jwt: false`) | `GET` → `{version, etag, config}`; supports `If-None-Match` → 304; `Cache-Control: max-age=60` |
 | `delete-account` | Edge Function, needs sign-in | `POST {"confirm":"DELETE"}` → verifies the caller's token, deletes the auth user with the service role (cascade removes everything) |
 

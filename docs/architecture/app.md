@@ -6,6 +6,7 @@
 | Route | Screen | Requirement |
 |---|---|---|
 | `/sign-in` | Continue with Google, or email me a code → enter code | ONB-1 |
+| `/auth-callback` | Landing page for Google and emailed sign-in links (`phoneagent://auth-callback?code=…`): finishes the PKCE exchange, shows an error instead of spinning if the link is bad | ONB-1 |
 | `/consent` | What the agent sees, where it goes, what is stored; "I understand and agree" (cannot skip) | ONB-3 |
 | `/` | Home: accessibility status + practice demo (M0). The chat home comes in M6 | AGT groundwork |
 | `/settings` | Account (email, sign out), Privacy (export, delete, policy, terms), version line (7 taps → Debug in dev/preview) | PRIV-1..3 |
@@ -17,10 +18,10 @@
 | State | Allowed | Otherwise |
 |---|---|---|
 | Session still loading | — | loading cover |
-| Signed out | sign-in, settings, debug, legal | → `/sign-in` |
+| Signed out | sign-in, auth-callback, settings, debug, legal | → `/sign-in` |
 | Signed in, consent unknown (loading) | consent, legal, settings, debug, delete-account | loading cover |
 | Signed in, consent needed / check failed | same as above | → `/consent` |
-| Signed in + consent given | everything | sign-in / consent → `/` |
+| Signed in + consent given | everything | sign-in / consent / auth-callback → `/` |
 
 Settings stays reachable while signed out so the Debug screen (phone checkpoints) works before sign-in.
 
@@ -28,7 +29,8 @@ Settings stays reachable while signed out so the Debug screen (phone checkpoints
 - `supabase.ts` — one client from `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`, **PKCE flow** (`flowType: 'pkce'`). The session is stored in AsyncStorage, so it **survives app restarts**. Without these env vars the sign-in screen says the build has no account server.
 - `cryptoPolyfill.ts` — imported first by `supabase.ts`: gives Hermes `crypto.getRandomValues` and `crypto.subtle.digest('SHA-256')` from `expo-crypto`, so PKCE uses the S256 challenge. No-op in browsers.
 - `autoRefresh.ts` — token auto-refresh runs only while the app is in the foreground and restarts on resume (Android pauses JS timers in the background).
-- `auth.ts` — email one-time code (`signInWithOtp` / `verifyOtp`), validation, plain-language error messages. `parseAuthCallback` accepts only a PKCE `code` (+ `sb_flow_id`) or an `error` and **refuses redirects carrying tokens**; `completeOAuthRedirect` exchanges the code.
+- `auth.ts` — email one-time code or link (`signInWithOtp` with `emailRedirectTo`, `verifyOtp` for 6-digit codes; 6–10 digits accepted), validation, plain-language error messages. `parseAuthCallback` accepts only a PKCE `code` (+ `sb_flow_id`) or an `error` and **refuses redirects carrying tokens**; `completeOAuthRedirect` exchanges each code once.
+- `redirect.ts` — `authRedirectUrl()`: `phoneagent://auth-callback` on Android, `<origin>/auth-callback` on web. Used by Google sign-in and as `emailRedirectTo` for emailed links.
 - `googleSignIn.ts` — "Continue with Google": Supabase OAuth with PKCE in the browser. Android: Custom Tab via `expo-web-browser` → `phoneagent://auth-callback?code=…` → `exchangeCodeForSession` (the verifier never leaves the app, so an app that hijacks the scheme gets nothing usable). Web: the page redirects and supabase-js exchanges the code itself.
 - `AuthProvider.tsx` — session + consent state (per user id) + `acceptConsent`, `signOut`. Registers the device (`devices` upsert, random install id) after sign-in.
 - `consent.ts` — `CONSENT_VERSION` (bump to ask everyone again), `needsConsent`, append-only `recordConsent`.

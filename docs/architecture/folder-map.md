@@ -6,7 +6,7 @@
 |---|---|
 | `app.config.ts` | Expo app config: name (from `src/brand.ts`), package id, plugins, build profile → `extra.debugTools` (only `development`/`preview`; no profile = production) |
 | `src/brand.ts` | The ONE place for the display name, tagline, scheme, package ids |
-| `src/app/` | Screens (Expo Router): `index.tsx` home + practice demo, `sign-in.tsx`, `consent.tsx`, `settings.tsx` (account, privacy, version ×7 → Debug), `delete-account.tsx`, `legal/[doc].tsx`, `debug.tsx`; `_layout.tsx` applies the sign-in/consent gate |
+| `src/app/` | Screens (Expo Router): `index.tsx` home + practice demo, `sign-in.tsx`, `auth-callback.tsx`, `consent.tsx`, `settings.tsx` (account, privacy, version ×7 → Debug), `delete-account.tsx`, `legal/[doc].tsx`, `debug.tsx`; `_layout.tsx` applies the sign-in/consent gate |
 | `src/agent/` | Agent loop (`loop.ts`), screen format + helpers (`screen.ts`), device interface (`device.ts`), typed errors (`errors.ts`), tool list (`tools.ts`), sandbox demo script (`demo.ts`) |
 | `src/ai/` | AI provider interface (`types.ts`) and `ScriptedProvider` (`scripted.ts`) |
 | `src/native/` | Typed wrapper around the Kotlin module (`agent.ts`), web/test mock (`mock.ts`), notification permission (`permissions.ts`) |

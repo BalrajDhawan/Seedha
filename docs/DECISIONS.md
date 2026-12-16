@@ -77,3 +77,10 @@ Format: date · decision · why · alternatives considered. Never edit old entri
 - Switching "Help improve" off deletes command text already stored (trigger on `profiles`), matching the privacy policy.
 - `export_my_data()` now includes the account email and sign-in method(s), taken from the caller's own token.
 - Account deletion also wipes native data (`clearLocalData()`: screen buffer + AGT-9 results in SharedPreferences `agent_debug`).
+
+## 2026-12-17 · M1 closed (round 3); what changed after the PASS
+- The M1 decisions above stand; M1 passed review in round 2. Round 3 only applies owner input and two small fixes.
+- **Emailed sign-in links work (new):** the hosted project cannot edit email templates until custom SMTP is set up, so emails carry a link, not a code. The app now passes `emailRedirectTo` = `phoneagent://auth-callback` (web: `<origin>/auth-callback`), and a new `/auth-callback` screen finishes the PKCE code exchange. Each code is exchanged once (`completeOAuthRedirect` de-duplicates), because on Android the Google redirect can reach both the browser session and the route. The link only works on the phone that asked for it (the PKCE verifier lives there) — an accepted trade-off. `site_url` is not used by any normal flow; recommended value `phoneagent://auth-callback` (HUMAN-TODO 9).
+- **Export includes the name and picture Google shares** (`user_metadata`), so the updated privacy policy stays true (PRIV-2).
+- **Native AGT-9 test** stops its foreground service in a `finally`, guarded by a run counter so a cancelled older run cannot stop a newer one.
+- **Owner input recorded:** server in Mumbai (ap-south-1); governing law India, courts at Bengaluru (consumer-law carve-out kept); the public contact email lives only in `src/brand.ts`. Legal texts stay DRAFT until a lawyer review before public release.

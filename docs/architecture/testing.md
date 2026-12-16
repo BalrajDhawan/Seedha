@@ -7,11 +7,11 @@
 |---|---|---|
 | Type-check | `npx tsc --noEmit` | — |
 | Lint | `npm run lint` (ESLint, 0 warnings allowed) | — |
-| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | 90 unit + 32 harness |
-| Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 16 |
+| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | 92 unit + 32 harness |
+| Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 18 |
 | Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 19 |
 | Native compile | `./gradlew :seedha-agent:compileDebugKotlin`; full app `:app:assembleDebug`; sandbox `cd sandbox-target-app/android && ./gradlew :app:assembleDebug` | — |
-| Database / RLS | `npm run test:db` (needs Docker) | 7 + 48 checks |
+| Database / RLS | `npm run test:db` (needs Docker) | 7 + 50 checks |
 | Edge Functions type-check | `npm run check:functions` (Deno) | — |
 
 First run in a fresh VM: `scripts/cloud-setup.sh` (Android SDK, JDK 17, Maven mirror), then `npm ci`.
@@ -24,7 +24,7 @@ First run in a fresh VM: `scripts/cloud-setup.sh` (Android SDK, JDK 17, Maven mi
 - Gate: scripted scenarios must pass 100%.
 
 ## Web UI tests (`e2e/web/`)
-Playwright against `APP_VARIANT=development expo export -p web` (without `APP_VARIANT` the config fails closed to production and the Debug screen is unreachable); the native module is mocked. The web build points at a fake backend (`https://backend.test`); `e2e/web/fakeBackend.ts` answers Auth, PostgREST and Edge Function calls inside the browser and records what the app sent. Covers: sign-in (email code, wrong code, full Google PKCE round trip with S256 verifier check, tokens in the URL ignored), session surviving reload, sign out, consent (cannot skip, recorded with version, re-asked for a new version, save error), privacy policy/terms, export download, delete account (needs DELETE, wipes local storage), remote config version, service OFF on web, 7 taps → Debug.
+Playwright against `APP_VARIANT=development expo export -p web` (without `APP_VARIANT` the config fails closed to production and the Debug screen is unreachable); the native module is mocked. The web build points at a fake backend (`https://backend.test`); `e2e/web/fakeBackend.ts` answers Auth, PostgREST and Edge Function calls inside the browser and records what the app sent. Covers: sign-in (email code, wrong code, full Google PKCE round trip with S256 verifier check, tokens in the URL ignored, emailed sign-in link → `/auth-callback`, bad link shows an error), session surviving reload, sign out, consent (cannot skip, recorded with version, re-asked for a new version, save error), privacy policy/terms, export download, delete account (needs DELETE, wipes local storage), remote config version, service OFF on web, 7 taps → Debug.
 
 ## Phone (`../qa/PHONE-CHECKLIST.md`)
 Checkpoint 1: install both APKs, enable Accessibility, run the 6-step demo, STOP test, AGT-9 background test, send a debug report.
