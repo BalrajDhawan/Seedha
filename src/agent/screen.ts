@@ -60,21 +60,34 @@ export function findNode(screen: ScreenSnapshot, m: NodeMatch): ScreenNode | und
 export const estimateTokens = (json: string): number => Math.ceil(json.length / 4);
 
 /**
+ * Escapes text read from the screen so it can never forge or close the
+ * <untrusted_screen> wrapper (AGT-8): & < > become entities, and attribute
+ * values also escape double quotes.
+ */
+export function escapeUntrusted(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+const escapeAttr = (value: string): string => escapeUntrusted(value).replace(/"/g, '&quot;');
+
+/**
  * Formats a screen for the AI, wrapped as untrusted data (AGT-8 groundwork; M4 completes it).
- * One element per line keeps it compact and readable.
+ * One element per line keeps it compact and readable. Every screen-derived value is
+ * escaped, and JSON quoting keeps newlines inside a value on one line, so screen text
+ * cannot end the block early or start a line that looks like an instruction.
  */
 export function formatScreenForModel(screen: ScreenSnapshot): string {
   const lines = screen.nodes.map((n) => {
     const parts = [`[${n.i}]`];
-    if (n.cls) parts.push(n.cls);
-    if (n.text) parts.push(JSON.stringify(n.text));
-    if (n.desc) parts.push(`desc=${JSON.stringify(n.desc)}`);
-    if (n.id) parts.push(`id=${n.id}`);
-    if (n.f) parts.push(`{${n.f}}`);
+    if (n.cls) parts.push(escapeUntrusted(n.cls));
+    if (n.text) parts.push(JSON.stringify(escapeUntrusted(n.text)));
+    if (n.desc) parts.push(`desc=${JSON.stringify(escapeUntrusted(n.desc))}`);
+    if (n.id) parts.push(`id=${escapeUntrusted(n.id)}`);
+    if (n.f) parts.push(`{${escapeUntrusted(n.f)}}`);
     return parts.join(' ');
   });
   return [
-    `<untrusted_screen app="${screen.pkg}" sid="${screen.sid}"${screen.truncated ? ' truncated="true"' : ''}>`,
+    `<untrusted_screen app="${escapeAttr(screen.pkg)}" sid="${screen.sid}"${screen.truncated ? ' truncated="true"' : ''}>`,
     ...lines,
     '</untrusted_screen>',
   ].join('\n');
