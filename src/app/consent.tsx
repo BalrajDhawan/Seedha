@@ -6,13 +6,14 @@ import { brand } from '../brand';
 import { useAuth } from '../backend/AuthProvider';
 import { CONSENT_VERSION } from '../backend/consent';
 import { Button } from '../ui/Button';
-import { colors, ui } from '../ui/theme';
+import { useTheme } from '../ui/AppearanceProvider';
 
 /**
  * ONB-3: explains exactly what the agent sees, where it goes and what is stored.
  * Needs an explicit tap; the app cannot be used until it is accepted (see gate.ts).
  */
 export default function Consent() {
+  const { colors, ui } = useTheme();
   const { consent, acceptConsent, reloadConsent, signOut } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -92,6 +93,7 @@ export default function Consent() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const { ui } = useTheme();
   return (
     <View style={ui.card}>
       <Text style={ui.h2}>{title}</Text>
