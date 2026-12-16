@@ -84,3 +84,8 @@ Format: date · decision · why · alternatives considered. Never edit old entri
 - **Export includes the name and picture Google shares** (`user_metadata`), so the updated privacy policy stays true (PRIV-2).
 - **Native AGT-9 test** stops its foreground service in a `finally`, guarded by a run counter so a cancelled older run cannot stop a newer one.
 - **Owner input recorded:** server in Mumbai (ap-south-1); governing law India, courts at Bengaluru (consumer-law carve-out kept); the public contact email lives only in `src/brand.ts`. Legal texts stay DRAFT until a lawyer review before public release.
+
+## 2026-12-17 · Supabase Site URL stays on http until there is a landing page
+- **Decision:** Site URL stays `http://localhost:3000` (owner reverted a brief change to `phoneagent://auth-callback`). In M9, set it to the landing page's `https://` address. Never the app scheme.
+- **Why:** flows the app didn't start (dashboard magic links, invites, email-change) fall back to the Site URL with tokens in the link; any app can register the `phoneagent://` scheme and catch them. The app always sends an allow-listed `redirect_to`, so normal sign-in never uses the Site URL.
+- **Alternatives:** `phoneagent://auth-callback` (rejected, above); an Android App Link on a verified https domain (later, once a domain exists).
