@@ -1,0 +1,88 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.gm",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "open_search",
+   "text": "Search in mail",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ],
+   "f": "c"
+  },
+  {
+   "i": 1,
+   "id": "thread_list_view",
+   "cls": "RecyclerView",
+   "b": [
+    0,
+    220,
+    1080,
+    2120
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "id": "viewified_conversation_item_view",
+   "desc": "Unread, Bank of Example, Your statement is ready, 9:12 AM",
+   "cls": "View",
+   "b": [
+    0,
+    240,
+    1080,
+    440
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "id": "viewified_conversation_item_view",
+   "desc": "Unread, Priya, Dinner on Friday?, 8:40 AM",
+   "cls": "View",
+   "b": [
+    0,
+    440,
+    1080,
+    640
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "viewified_conversation_item_view",
+   "desc": "Read, GitHub, Your weekly digest, Yesterday",
+   "cls": "View",
+   "b": [
+    0,
+    640,
+    1080,
+    840
+   ],
+   "f": "c"
+  },
+  {
+   "i": 5,
+   "id": "compose_button",
+   "text": "Compose",
+   "cls": "Button",
+   "b": [
+    0,
+    2200,
+    1080,
+    2360
+   ],
+   "f": "c"
+  }
+ ]
+}

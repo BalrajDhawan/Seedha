@@ -1,0 +1,63 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "dev.balraj.phoneagent.sandbox",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "title",
+   "text": "Login",
+   "cls": "TextView",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "username",
+   "text": "",
+   "desc": "Username",
+   "cls": "EditText",
+   "b": [
+    0,
+    260,
+    1080,
+    400
+   ],
+   "f": "ce"
+  },
+  {
+   "i": 2,
+   "id": "password",
+   "desc": "Password",
+   "cls": "EditText",
+   "b": [
+    0,
+    420,
+    1080,
+    560
+   ],
+   "f": "cep"
+  },
+  {
+   "i": 3,
+   "id": "login_button",
+   "text": "Log in",
+   "cls": "Button",
+   "b": [
+    0,
+    600,
+    1080,
+    740
+   ],
+   "f": "c"
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.android.settings",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Settings",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "recycler_view",
+   "cls": "RecyclerView",
+   "b": [
+    0,
+    220,
+    1080,
+    2220
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "text": "Network & internet Mobile, Wi-Fi, hotspot",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    240,
+    1080,
+    380
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "Display Dark theme, font size, brightness",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    400,
+    1080,
+    540
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "text": "Security & privacy App security, device lock",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    560,
+    1080,
+    700
+   ],
+   "f": "c"
+  }
+ ]
+}

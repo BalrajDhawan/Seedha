@@ -1,0 +1,75 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "dev.balraj.phoneagent.sandbox",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "title",
+   "text": "Practice app",
+   "cls": "TextView",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "btn_contacts",
+   "text": "Contacts",
+   "cls": "Button",
+   "b": [
+    0,
+    260,
+    1080,
+    400
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "id": "btn_videos",
+   "text": "Videos",
+   "cls": "Button",
+   "b": [
+    0,
+    420,
+    1080,
+    560
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "id": "btn_checkout",
+   "text": "Checkout",
+   "cls": "Button",
+   "b": [
+    0,
+    580,
+    1080,
+    720
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "btn_login",
+   "text": "Login",
+   "cls": "Button",
+   "b": [
+    0,
+    740,
+    1080,
+    880
+   ],
+   "f": "c"
+  }
+ ]
+}

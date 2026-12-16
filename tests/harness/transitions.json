@@ -1,0 +1,41 @@
+{
+  "$comment": "Pretend-phone transition map. Keys: 'tap:#<id>' (element id) or 'tap:<text substring>' (first match wins, checked in order), 'submit:#<id>' (type then IME action), 'back'. Values: next screen (fixture file name). Screens without a 'back' entry go to the previous screen.",
+  "start": "launcher",
+  "home": "launcher",
+  "apps": {
+    "dev.balraj.phoneagent.sandbox": "sandbox_home",
+    "com.google.android.youtube": "youtube_home_search",
+    "com.whatsapp": "whatsapp_chat_list",
+    "com.google.android.gm": "gmail_inbox",
+    "com.android.settings": "settings_main"
+  },
+  "screens": {
+    "launcher": {
+      "tap:YouTube": "youtube_home_search",
+      "tap:WhatsApp": "whatsapp_chat_list",
+      "tap:Gmail": "gmail_inbox",
+      "tap:Settings": "settings_main",
+      "tap:Sandbox": "sandbox_home"
+    },
+    "sandbox_home": {
+      "tap:#btn_contacts": "sandbox_contacts",
+      "tap:#btn_videos": "sandbox_videos",
+      "tap:#btn_checkout": "sandbox_checkout",
+      "tap:#btn_login": "sandbox_login"
+    },
+    "sandbox_contacts": { "tap:Mom": "sandbox_chat_mom" },
+    "sandbox_chat_mom": {},
+    "sandbox_videos": { "tap:guided meditation": "sandbox_video_player" },
+    "sandbox_video_player": {},
+    "sandbox_checkout": {},
+    "sandbox_login": {},
+    "youtube_home_search": { "submit:#search_edit_text": "youtube_results" },
+    "youtube_results": { "tap:10-Minute Guided Meditation": "youtube_player" },
+    "youtube_player": {},
+    "whatsapp_chat_list": { "tap:Mom": "whatsapp_chat_mom" },
+    "whatsapp_chat_mom": {},
+    "gmail_inbox": {},
+    "settings_main": { "tap:Display": "settings_display" },
+    "settings_display": { "tap:#switchWidget": "settings_display" }
+  }
+}

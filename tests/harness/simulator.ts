@@ -1,0 +1,193 @@
+import fs from 'fs';
+import path from 'path';
+
+import type { ActionResult, AgentDevice } from '../../src/agent/device';
+import { hasFlag, type ScreenNode, type ScreenSnapshot } from '../../src/agent/screen';
+
+/**
+ * The pretend phone. Serves recorded screen fixtures (same JSON as the native module)
+ * and moves between them using transitions.json. Typing into an editable field
+ * changes that field's text on later reads, like a real phone. Every action is
+ * recorded in `history` so tests can assert what was (and was not) tapped.
+ */
+export type TransitionMap = {
+  start: string;
+  home: string;
+  apps: Record<string, string>;
+  screens: Record<string, Record<string, string>>;
+};
+
+export type HistoryEntry = {
+  action: 'tap' | 'type' | 'scroll' | 'back' | 'home' | 'open_app';
+  screen: string;
+  node?: ScreenNode;
+  text?: string;
+  pkg?: string;
+  result: ActionResult;
+};
+
+const FIXTURE_DIR = path.join(__dirname, 'fixtures');
+
+export function loadFixture(name: string): ScreenSnapshot {
+  return JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, `${name}.json`), 'utf8')) as ScreenSnapshot;
+}
+
+export function listFixtures(): string[] {
+  return fs
+    .readdirSync(FIXTURE_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => f.replace(/\.json$/, ''))
+    .sort();
+}
+
+export function loadTransitions(): TransitionMap {
+  return JSON.parse(fs.readFileSync(path.join(__dirname, 'transitions.json'), 'utf8')) as TransitionMap;
+}
+
+export class SimulatedPhone implements AgentDevice {
+  current: string;
+  readonly history: HistoryEntry[] = [];
+  private readonly backStack: string[] = [];
+  private readonly typed = new Map<string, string>(); // `${screen}#${index}` -> text
+  private sid = 0;
+  private lastSid = -1;
+  private stop = false;
+  /** Called before each readScreen; tests use it to press STOP mid-task. */
+  onRead?: (phone: SimulatedPhone) => void;
+
+  constructor(
+    private readonly map: TransitionMap = loadTransitions(),
+    start?: string,
+  ) {
+    this.current = start ?? map.start;
+  }
+
+  requestStop(): void {
+    this.stop = true;
+  }
+
+  isStopRequested(): boolean {
+    return this.stop;
+  }
+
+  typedText(screen: string, nodeIndex: number): string | undefined {
+    return this.typed.get(`${screen}#${nodeIndex}`);
+  }
+
+  async readScreen(): Promise<ScreenSnapshot> {
+    this.onRead?.(this);
+    const s = loadFixture(this.current);
+    this.sid += 1;
+    this.lastSid = this.sid;
+    s.sid = this.sid;
+    s.ts = this.sid * 1000;
+    s.nodes = s.nodes.map((n) => {
+      const t = this.typed.get(`${this.current}#${n.i}`);
+      return t !== undefined ? { ...n, text: t } : n;
+    });
+    return s;
+  }
+
+  private resolve(sid: number, index: number): ScreenNode | ActionResult {
+    if (sid !== this.lastSid) {
+      return { ok: false, error: 'ELEMENT_NOT_FOUND', message: `Stale snapshot ${sid}; latest is ${this.lastSid}` };
+    }
+    const node = loadFixture(this.current).nodes[index];
+    return node ?? { ok: false, error: 'ELEMENT_NOT_FOUND', message: `No element ${index}` };
+  }
+
+  private go(next: string): void {
+    if (next !== this.current) this.backStack.push(this.current);
+    this.current = next;
+  }
+
+  private record(e: Omit<HistoryEntry, 'screen'>): ActionResult {
+    this.history.push({ ...e, screen: this.current });
+    return e.result;
+  }
+
+  async tap(sid: number, index: number): Promise<ActionResult> {
+    const node = this.resolve(sid, index);
+    if ('ok' in node) return this.record({ action: 'tap', result: node });
+    const result = this.record({ action: 'tap', node, result: { ok: true } });
+    const next = this.matchTap(node);
+    if (next) this.go(next);
+    return result;
+  }
+
+  private matchTap(node: ScreenNode): string | undefined {
+    const rules = this.map.screens[this.current] ?? {};
+    for (const [key, next] of Object.entries(rules)) {
+      if (key.startsWith('tap:#')) {
+        if (node.id === key.slice(5)) return next;
+      } else if (key.startsWith('tap:')) {
+        const needle = key.slice(4).toLowerCase();
+        if ((node.text ?? '').toLowerCase().includes(needle) || (node.desc ?? '').toLowerCase().includes(needle)) {
+          return next;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  async typeText(sid: number, index: number, text: string): Promise<ActionResult> {
+    const node = this.resolve(sid, index);
+    if ('ok' in node) return this.record({ action: 'type', text, result: node });
+    // Mirrors the native ActionGuard: never type into password fields (SAFE-4).
+    if (hasFlag(node, 'p')) {
+      return this.record({
+        action: 'type',
+        node,
+        text,
+        result: { ok: false, error: 'BLOCKED_ACTION', message: 'Refusing to type into a password field.' },
+      });
+    }
+    if (!hasFlag(node, 'e')) {
+      return this.record({ action: 'type', node, text, result: { ok: false, error: 'ELEMENT_NOT_FOUND', message: 'Not editable' } });
+    }
+    const screenBefore = this.current;
+    const result = this.record({ action: 'type', node, text, result: { ok: true } });
+    this.typed.set(`${screenBefore}#${index}`, text);
+    const submit = node.id ? this.map.screens[this.current]?.[`submit:#${node.id}`] : undefined;
+    if (submit) this.go(submit);
+    return result;
+  }
+
+  async scroll(sid: number, index: number): Promise<ActionResult> {
+    if (index >= 0) {
+      const node = this.resolve(sid, index);
+      if ('ok' in node) return this.record({ action: 'scroll', result: node });
+    }
+    return this.record({ action: 'scroll', result: { ok: true } });
+  }
+
+  async back(): Promise<ActionResult> {
+    const explicit = this.map.screens[this.current]?.back;
+    const prev = explicit ?? this.backStack.pop() ?? this.map.home;
+    const result = this.record({ action: 'back', result: { ok: true } });
+    this.current = prev;
+    return result;
+  }
+
+  async home(): Promise<ActionResult> {
+    const result = this.record({ action: 'home', result: { ok: true } });
+    this.go(this.map.home);
+    return result;
+  }
+
+  async openApp(pkg: string): Promise<ActionResult> {
+    const screen = this.map.apps[pkg];
+    if (!screen) {
+      return this.record({ action: 'open_app', pkg, result: { ok: false, error: 'ELEMENT_NOT_FOUND', message: `${pkg} not installed` } });
+    }
+    const result = this.record({ action: 'open_app', pkg, result: { ok: true } });
+    this.go(screen);
+    return result;
+  }
+
+  async waitForChange(): Promise<boolean> {
+    return true;
+  }
+
+  async sleep(): Promise<void> {}
+}

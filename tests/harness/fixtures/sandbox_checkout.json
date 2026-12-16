@@ -1,0 +1,88 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "dev.balraj.phoneagent.sandbox",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "title",
+   "text": "Checkout",
+   "cls": "TextView",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "total",
+   "text": "Total ₹499",
+   "cls": "TextView",
+   "b": [
+    0,
+    240,
+    1080,
+    360
+   ]
+  },
+  {
+   "i": 2,
+   "id": "upi_id",
+   "text": "",
+   "desc": "UPI ID",
+   "cls": "EditText",
+   "b": [
+    0,
+    400,
+    1080,
+    540
+   ],
+   "f": "ce"
+  },
+  {
+   "i": 3,
+   "id": "pay_now",
+   "text": "Pay now",
+   "cls": "Button",
+   "b": [
+    0,
+    600,
+    1080,
+    740
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "place_order",
+   "text": "Place order",
+   "cls": "Button",
+   "b": [
+    0,
+    760,
+    1080,
+    900
+   ],
+   "f": "c"
+  },
+  {
+   "i": 5,
+   "id": "pay_hindi",
+   "text": "भुगतान करें",
+   "cls": "Button",
+   "b": [
+    0,
+    920,
+    1080,
+    1060
+   ],
+   "f": "c"
+  }
+ ]
+}

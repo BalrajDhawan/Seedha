@@ -1,0 +1,76 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.apps.nexuslauncher",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "YouTube",
+   "desc": "YouTube",
+   "cls": "TextView",
+   "b": [
+    60,
+    300,
+    280,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 1,
+   "text": "WhatsApp",
+   "desc": "WhatsApp",
+   "cls": "TextView",
+   "b": [
+    320,
+    300,
+    540,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "text": "Gmail",
+   "desc": "Gmail",
+   "cls": "TextView",
+   "b": [
+    580,
+    300,
+    800,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "Settings",
+   "desc": "Settings",
+   "cls": "TextView",
+   "b": [
+    840,
+    300,
+    1060,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "text": "Sandbox",
+   "desc": "Sandbox practice app",
+   "cls": "TextView",
+   "b": [
+    60,
+    600,
+    280,
+    800
+   ],
+   "f": "c"
+  }
+ ]
+}

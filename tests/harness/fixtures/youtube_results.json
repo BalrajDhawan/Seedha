@@ -1,0 +1,72 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.youtube",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "search_query",
+   "text": "guided meditation",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ],
+   "f": "c"
+  },
+  {
+   "i": 1,
+   "id": "results",
+   "cls": "RecyclerView",
+   "b": [
+    0,
+    220,
+    1080,
+    2120
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "desc": "10-Minute Guided Meditation for Focus - 10 minutes - Go to channel - Calm Mind - 2.1M views - 1 year ago - play video",
+   "cls": "ViewGroup",
+   "b": [
+    0,
+    240,
+    1080,
+    800
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "desc": "Guided Sleep Meditation - 1 hour - Go to channel - Deep Rest - 900K views - play video",
+   "cls": "ViewGroup",
+   "b": [
+    0,
+    820,
+    1080,
+    1380
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "desc": "Shorts",
+   "cls": "ViewGroup",
+   "b": [
+    0,
+    1400,
+    1080,
+    1700
+   ],
+   "f": "c"
+  }
+ ]
+}

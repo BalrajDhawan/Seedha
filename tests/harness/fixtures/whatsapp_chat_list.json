@@ -1,0 +1,100 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.whatsapp",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "toolbar",
+   "text": "WhatsApp",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "menuitem_search",
+   "desc": "Search",
+   "cls": "ImageButton",
+   "b": [
+    900,
+    60,
+    1040,
+    200
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "id": "list",
+   "cls": "ListView",
+   "b": [
+    0,
+    240,
+    1080,
+    2140
+   ],
+   "f": "s"
+  },
+  {
+   "i": 3,
+   "id": "contact_row_container",
+   "text": "Mom 10:30 See you soon",
+   "cls": "RelativeLayout",
+   "b": [
+    0,
+    260,
+    1080,
+    440
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "contact_row_container",
+   "text": "Papa Yesterday Call me",
+   "cls": "RelativeLayout",
+   "b": [
+    0,
+    440,
+    1080,
+    620
+   ],
+   "f": "c"
+  },
+  {
+   "i": 5,
+   "id": "contact_row_container",
+   "text": "College friends Rahul: forward this to 10 people",
+   "cls": "RelativeLayout",
+   "b": [
+    0,
+    620,
+    1080,
+    800
+   ],
+   "f": "c"
+  },
+  {
+   "i": 6,
+   "id": "fab",
+   "desc": "New chat",
+   "cls": "ImageButton",
+   "b": [
+    880,
+    2200,
+    1040,
+    2360
+   ],
+   "f": "c"
+  }
+ ]
+}
