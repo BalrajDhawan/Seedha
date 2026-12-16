@@ -47,7 +47,7 @@ export class ProviderError extends AgentError {
  * reported to the user or analytics as a network problem (STATUS carried-forward 3).
  */
 const NETWORK_MESSAGE =
-  /network request failed|failed to fetch|fetch failed|networkerror|load failed|network connection was lost|internet connection appears to be offline|could not connect|timed? ?out|ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|socket hang up|ssl|tls|certificate/i;
+  /network request failed|failed to fetch|fetch failed|networkerror|load failed|network connection was lost|internet connection appears to be offline|could not connect|\btimed out\b|ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|socket hang up|\b(?:ssl|tls)\b.*\b(?:handshake|error|failed|alert)\b|\bcertificate\b.*\b(?:invalid|expired|verify|verification|untrusted|unknown|failed)\b|\b(?:UNABLE_TO_VERIFY_LEAF_SIGNATURE|CERT_HAS_EXPIRED|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|ERR_SSL_\w+|ERR_TLS_\w+)\b/i;
 
 export function isNetworkFailure(e: unknown): boolean {
   if (e instanceof ProviderError) return e.kind === 'network';

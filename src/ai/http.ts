@@ -89,7 +89,9 @@ async function aiRequestOnce(
       if (isNetworkFailure(e)) throw new ProviderError('network', (e as Error).message);
       throw new ProviderError('unknown', (e as Error)?.message ?? String(e));
     }
-    if (res.status >= 400) throw classifyHttpError(res.status, parseJsonOrText(text), opts.provider);
+    // Some APIs echo the credential they were sent; remove every header value we sent
+    // (keys, tokens) from the error text before it can reach a message or a log.
+    if (res.status >= 400) throw classifyHttpError(res.status, parseJsonOrText(scrubSecrets(text, Object.values(init.headers))), opts.provider);
     return { status: res.status, text };
   } finally {
     clearTimeout(timer);
@@ -113,3 +115,13 @@ export function parseJson<T>(text: string): T {
 
 /** Elapsed time helper (performance.now is not on every runtime). */
 export const clock = (): number => Date.now();
+
+/** Replaces each secret value (and its "Bearer x" form) found in [text] with [redacted]. Short values are ignored. */
+export function scrubSecrets(text: string, secrets: string[]): string {
+  let out = text;
+  for (const raw of secrets) {
+    const v = raw.replace(/^Bearer\s+/i, '');
+    if (v.length >= 12) out = out.split(v).join('[redacted]');
+  }
+  return out;
+}

@@ -1,6 +1,6 @@
 import type { SiwcConfig } from '../../config/remoteConfigDefaults';
 import { classifyHttpError, isNetworkFailure, ProviderError } from '../errors';
-import { parseJsonOrText, type FetchLike } from '../http';
+import { parseJsonOrText, scrubSecrets, type FetchLike } from '../http';
 import { SECRET_NAMES, type SecretStore } from '../secrets';
 import { createPkce, randomUrlSafe, randomUuid } from './pkce';
 
@@ -236,7 +236,8 @@ export class ChatGptSession {
       if (isNetworkFailure(e)) throw new ProviderError('network', (e as Error).message);
       throw new ProviderError('unknown', (e as Error).message);
     }
-    const json = parseJsonOrText(text);
+    // Never let a token we sent (code, verifier, refresh token) come back in an error message.
+    const json = parseJsonOrText(scrubSecrets(text, [body.code, body.code_verifier, body.refresh_token].filter((v): v is string => !!v)));
     if (res.status >= 400) {
       // invalid_grant / revoked refresh tokens come back as 400–403: sign in again.
       if (res.status >= 400 && res.status <= 403) throw new ProviderError('auth', 'Your ChatGPT sign-in has expired. Please sign in again.', res.status);

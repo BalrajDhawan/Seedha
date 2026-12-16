@@ -162,3 +162,80 @@ describe('AI-2: keys never reach logs, debug reports, our backend or plain stora
     setSecretStoreForTests(null);
   });
 });
+
+describe('AI-2: ChatGPT access and refresh tokens never reach logs or debug reports', () => {
+  // JWT-shaped fake tokens, split so secret scanners do not flag the file.
+  const ACCESS_1 = 'eyJ' + 'hbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJleHAiOjF9.c2lnbmF0dXJlLW9uZS1hYmNkZWY';
+  const ACCESS_2 = 'eyJ' + 'hbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyLTIiLCJleHAiOjJ9.c2lnbmF0dXJlLXR3by1hYmNkZWY';
+  const REFRESH_1 = 'rt_' + 'EXAMPLErefreshTokenOne0123456789abcdef';
+  const REFRESH_2 = 'rt_' + 'EXAMPLErefreshTokenTwo0123456789abcdef';
+  const TOKENS = [ACCESS_1, ACCESS_2, REFRESH_1, REFRESH_2];
+
+  it('a 401 → refresh → 401 path whose errors echo the tokens leaves no token in logs or reports', async () => {
+    const kv = createMemoryKv();
+    const secrets = createChunkedStore(kv);
+    await secrets.set(SECRET_NAMES.chatgptClientId, 'app_issued_1');
+    await secrets.set(SECRET_NAMES.chatgptTokens, JSON.stringify({ accessToken: ACCESS_1, refreshToken: REFRESH_1, expiresAt: Date.now() + 3600_000 }));
+    const requests: Req[] = [];
+    const fetchImpl = async (url: string, init: RequestInit): Promise<Response> => {
+      const headers = (init.headers ?? {}) as Record<string, string>;
+      requests.push({ url, headers, body: String(init.body ?? '') });
+      if (url.startsWith('https://auth.openai.com')) {
+        if (requests.filter((q) => q.url.startsWith('https://auth.openai.com')).length > 1) {
+          // Second refresh: refused, echoing the refresh token it got (worst case).
+          return new Response(JSON.stringify({ error: `invalid_grant for ${new URLSearchParams(String(init.body)).get('refresh_token')}` }), { status: 500 });
+        }
+        return new Response(JSON.stringify({ access_token: ACCESS_2, refresh_token: REFRESH_2, expires_in: 3600, scope: 'chatgpt.tokens.use.direct' }), { status: 200 });
+      }
+      // The API echoes whatever token it got (worst case) and refuses it.
+      return new Response(JSON.stringify({ error: { message: `Invalid token ${headers.authorization}` } }), { status: 401 });
+    };
+    const chatgpt = new ChatGptSession({
+      config: REMOTE_CONFIG_DEFAULTS.siwc,
+      secrets,
+      agentName: 'x',
+      returnUrl: 'x://y',
+      openBrowser: async () => {},
+      awaitCallback: async () => ({ ok: false, error: 'TIMEOUT' }),
+      cancelCallback: () => {},
+      fetchImpl,
+    });
+    const provider = createProvider('chatgpt', { config: REMOTE_CONFIG_DEFAULTS, secrets, chatgpt, fetchImpl });
+    const device: AgentDevice = {
+      readScreen: async () => ({ v: 1, sid: 1, pkg: 'p', ts: 0, w: 1, h: 1, truncated: false, nodes: [] }),
+      tap: async () => ({ ok: true }),
+      typeText: async () => ({ ok: true }),
+      scroll: async () => ({ ok: true }),
+      back: async () => ({ ok: true }),
+      home: async () => ({ ok: true }),
+      openApp: async () => ({ ok: true }),
+      waitForChange: async () => true,
+      sleep: async () => {},
+      isStopRequested: () => false,
+      isReady: () => true,
+    };
+    const r = await testConnection(provider, 'chatgpt', 'gpt-6.1-sol');
+    log(`test chatgpt: ${JSON.stringify(r)}`);
+    const t = await runAgent({ command: 'x', device, provider, model: 'gpt-6.1-sol', log });
+    log(`task chatgpt: ${JSON.stringify(t)}`);
+    log(`oops Bearer ${ACCESS_1} ${ACCESS_2}`);
+
+    // The refresh really happened (the second token was used).
+    expect(requests.some((q) => q.headers.authorization === `Bearer ${ACCESS_2}`)).toBe(true);
+    const logs = getLogLines().join('\n');
+    expect(logs).toContain('test chatgpt');
+    const report = JSON.stringify(buildDebugReport({ appVersion: '1', buildProfile: 'preview', device: {}, logs: getLogLines(), screens: [] }));
+    for (const tok of TOKENS) {
+      expect(logs).not.toContain(tok);
+      expect(report).not.toContain(tok);
+    }
+    // Tokens go only to OpenAI hosts, never in a URL.
+    for (const q of requests) {
+      for (const tok of TOKENS) expect(q.url).not.toContain(tok);
+      if (TOKENS.some((tok) => JSON.stringify(q).includes(tok))) expect(['auth.openai.com', 'api.openai.com']).toContain(new URL(q.url).host);
+    }
+    // Nothing in AsyncStorage either.
+    const dump = JSON.stringify((AsyncStorage as unknown as { __dump(): unknown }).__dump());
+    for (const tok of TOKENS) expect(dump).not.toContain(tok);
+  });
+});
