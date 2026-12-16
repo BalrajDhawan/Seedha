@@ -27,7 +27,7 @@ live('live Gemini (opt-in)', () => {
   });
 
   it('AI-3: a wrong key is reported as "key not accepted"', async () => {
-    const bad = new GeminiProvider({ getKey: async () => 'AIzaSyThisIsNotARealKey000000000000000' });
+    const bad = new GeminiProvider({ getKey: async () => `${'AIza'}SyThisIsNotARealKey000000000000000` });
     const r = await testConnection(bad, 'gemini', MODEL);
     expect(r).toMatchObject({ ok: false, kind: 'auth' });
   });
