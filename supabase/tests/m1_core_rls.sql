@@ -4,7 +4,11 @@ begin;
 
 create or replace function pg_temp.as_user(uid uuid) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', uid, 'role', 'authenticated',
+    'email', case when uid::text like 'aaaa%' then 'a@example.com' else 'b@example.com' end,
+    'app_metadata', json_build_object('provider', 'email', 'providers', json_build_array('email', 'google'))
+  )::text, true);
   perform set_config('request.jwt.claim.sub', uid::text, true);
   execute 'set local role authenticated';
 end $$;
@@ -52,7 +56,17 @@ select pg_temp.check((select (value->>'max_steps')::int from public.remote_confi
 select pg_temp.check((select jsonb_array_length(public.export_my_data()->'tasks')) = 2, 'export has A tasks');
 select pg_temp.check((select jsonb_array_length(public.export_my_data()->'ai_calls')) = 1, 'export has A ai_calls');
 select pg_temp.check((select public.export_my_data()->'profile'->>'id') = 'aaaaaaaa-0000-0000-0000-000000000001', 'export profile is A');
+select pg_temp.check((select public.export_my_data()->'account'->>'email') = 'a@example.com', 'export includes email');
+select pg_temp.check((select public.export_my_data()->'account'->>'sign_in_method') = 'email', 'export includes sign-in method');
+select pg_temp.check((select public.export_my_data()->'account'->'sign_in_methods') = '["email", "google"]'::jsonb, 'export includes all sign-in methods');
+-- extra cross-user attempts
+select pg_temp.expect_denied($$insert into public.consents (user_id, kind, version, accepted) values ('bbbbbbbb-0000-0000-0000-000000000002', 'agent_data', 'x', true)$$, 'A inserting a consent for B');
+update public.profiles set display_name = 'hacked by A' where id = 'bbbbbbbb-0000-0000-0000-000000000002';
+-- opting out deletes stored command text (privacy policy: "until you switch it off")
+update public.profiles set share_command_text = false where id = 'aaaaaaaa-0000-0000-0000-000000000001';
+select pg_temp.check((select count(*) from public.tasks where command_text is not null) = 0, 'opt-out deleted stored command text');
 reset role;
+select pg_temp.check((select display_name from public.profiles where id = 'bbbbbbbb-0000-0000-0000-000000000002') is null, 'A could not update B profile');
 
 -- ---- B cannot see or touch A's rows
 select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
