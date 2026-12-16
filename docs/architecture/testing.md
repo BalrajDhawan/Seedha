@@ -7,7 +7,7 @@
 |---|---|---|
 | Type-check | `npx tsc --noEmit` | — |
 | Lint | `npm run lint` (ESLint, 0 warnings allowed) | — |
-| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M5 round 4: 908 unit + 145 harness, incl. the shared tables and the money sweep) |
+| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M5 round 5: 958 unit + 145 harness, incl. the shared tables and the money sweep) |
 | Live AI (opt-in) | `npm run test:live` (needs `GEMINI_API_KEY`; see below) | 3 + 12 (11 stories + pass-rate check) |
 | Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 59 |
 | Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 76 (M5: `GuardCorpusTest` 7 incl. the money sweep over the shared tables incl. `tap-decisions.tsv`, `SafetyGuardsTest` 16) |
