@@ -4,7 +4,7 @@
 -- The app ships the same values in src/config/remoteConfigDefaults.ts for offline use.
 
 update public.remote_config
-set value = '{"gemini": "gemini-3.5-flash", "openai": "gpt-5.6-luna", "anthropic": "claude-haiku-5-5", "chatgpt": "gpt-6.1-sol"}',
+set value = '{"gemini": "gemini-3.5-flash-lite", "openai": "gpt-5.6-luna", "anthropic": "claude-haiku-5-5", "chatgpt": "gpt-6.1-sol"}',
     version = version + 1,
     updated_at = now(),
     description = 'Default model per provider (AI-4): fast, cheap, good at tool use'
@@ -12,7 +12,7 @@ where key = 'default_models';
 
 insert into public.remote_config (key, value, description) values
   ('model_options',
-   '{"gemini": ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"],
+   '{"gemini": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash"],
      "openai": ["gpt-5.6-luna", "gpt-5.6-terra", "gpt-5-mini"],
      "anthropic": ["claude-haiku-5-5", "claude-sonnet-5-5"],
      "chatgpt": ["gpt-6.1-sol", "gpt-6-luna"]}',

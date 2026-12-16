@@ -52,6 +52,13 @@ test.describe('AI-1 / AI-2 / AI-3 / AI-4 AI connection', () => {
     await expect(page.getByTestId('provider-chatgpt')).toHaveCount(0);
   });
 
+  test('"Practice with your AI" is shown in this development (test) build (hidden in release builds, QUESTIONS 8)', async ({ page }) => {
+    await installFakeBackend(page);
+    await signIn(page);
+    await expect(page.getByTestId('run-ai-practice')).toBeVisible();
+    await expect(page.getByTestId('ai-practice-info')).toContainText('Connect an AI');
+  });
+
   test('how to get a key: steps and official links for each key provider', async ({ page }) => {
     await installFakeBackend(page);
     await signIn(page);
@@ -78,12 +85,13 @@ test.describe('AI-1 / AI-2 / AI-3 / AI-4 AI connection', () => {
     await expect(page.getByTestId('key-saved-gemini')).toHaveText(`Saved key: ••••••••${GEMINI_KEY.slice(-4)}`);
     await expect(page.getByTestId('provider-gemini')).toContainText('✓ In use');
     // Default model from remote config is pre-selected and marked recommended.
-    await expect(page.getByTestId('model-gemini-gemini-3.5-flash')).toContainText('(recommended)');
-    await expect(page.getByTestId('model-gemini-gemini-3.5-flash')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('model-gemini-gemini-3.5-flash-lite')).toContainText('(recommended)');
+    await expect(page.getByTestId('model-gemini-gemini-3.5-flash-lite')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('model-gemini-gemini-3.5-flash')).toHaveAttribute('aria-checked', 'false');
     await page.getByTestId('test-gemini').click();
     await expect(page.getByTestId('test-result-gemini')).toContainText('✓ Connected. Google Gemini answered');
     expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toContain('/models/gemini-3.5-flash:generateContent');
+    expect(calls[0]!.url).toContain('/models/gemini-3.5-flash-lite:generateContent');
     expect(calls[0]!.url).not.toContain(GEMINI_KEY);
     expect(calls[0]!.headers['x-goog-api-key']).toBe(GEMINI_KEY);
     // AI-2: the key is nowhere on the page, in browser storage, or in any request to our backend.
@@ -104,15 +112,15 @@ test.describe('AI-1 / AI-2 / AI-3 / AI-4 AI connection', () => {
     await openAi(page);
     await page.getByTestId('key-input-gemini').fill(GEMINI_KEY);
     await page.getByTestId('save-key-gemini').click();
-    await page.getByTestId('model-gemini-gemini-3.5-flash-lite').click();
+    await page.getByTestId('model-gemini-gemini-3.5-flash').click();
     await page.getByTestId('test-gemini').click();
-    await expect(page.getByTestId('test-result-gemini')).toContainText('gemini-3.5-flash-lite');
+    await expect(page.getByTestId('test-result-gemini')).toContainText('using gemini-3.5-flash.');
     await page.getByTestId('custom-model-gemini').fill('gemini-custom-1');
     await page.getByTestId('custom-model-use-gemini').click();
     await expect(page.getByTestId('model-gemini-gemini-custom-1')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('test-gemini').click();
     await expect(page.getByTestId('test-result-gemini')).toContainText('gemini-custom-1');
-    expect(calls.map((c) => c.url.split('/models/')[1])).toEqual(['gemini-3.5-flash-lite:generateContent', 'gemini-custom-1:generateContent']);
+    expect(calls.map((c) => c.url.split('/models/')[1])).toEqual(['gemini-3.5-flash:generateContent', 'gemini-custom-1:generateContent']);
   });
 
   const failures: [string, (url: string) => { status: number; body: unknown } | 'offline', RegExp][] = [

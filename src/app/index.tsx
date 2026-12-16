@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useAiConnection } from '../ai/AiConnectionProvider';
 import { PROVIDERS } from '../ai/catalog';
-import { runPractice } from '../ai/practice';
+import { isAiPracticeVisible, runPractice } from '../ai/practice';
 import { brand } from '../brand';
 import { runSandboxDemo } from '../agent/demo';
 import type { RunOptions, TaskResult } from '../agent/loop';
@@ -186,18 +186,23 @@ export default function Home() {
           used. Press STOP on the floating pill at any time.
         </Text>
         <Button title={running ? 'Running…' : 'Run practice demo'} onPress={() => void runDemo(false)} disabled={!enabled || running} testID="run-demo" />
-        <Text style={ui.muted} testID="ai-practice-info">
-          {aiLabel
-            ? `Practice with your AI (${aiLabel}): the same task, but your AI decides each step. It can only use the practice app and never presses Send or Pay.`
-            : 'Connect an AI (Settings → AI connection) to practise with it here.'}
-        </Text>
-        <Button
-          title="Practice with your AI"
-          secondary
-          onPress={() => void runDemo(true)}
-          disabled={!enabled || running || !aiLabel}
-          testID="run-ai-practice"
-        />
+        {/* Test tool for phone checkpoints: dev/preview builds only (QUESTIONS 8). */}
+        {isAiPracticeVisible(buildInfo) && (
+          <>
+            <Text style={ui.muted} testID="ai-practice-info">
+              {aiLabel
+                ? `Practice with your AI (${aiLabel}): the same task, but your AI decides each step. It can only use the practice app and never presses Send or Pay.`
+                : 'Connect an AI (Settings → AI connection) to practise with it here.'}
+            </Text>
+            <Button
+              title="Practice with your AI"
+              secondary
+              onPress={() => void runDemo(true)}
+              disabled={!enabled || running || !aiLabel}
+              testID="run-ai-practice"
+            />
+          </>
+        )}
         {!!status && <Text style={ui.body}>{status}</Text>}
         {result && (
           <Text style={ui.body} testID="demo-result">

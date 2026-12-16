@@ -5,7 +5,7 @@ import { keyFormatHint, PROVIDERS, PROVIDER_IDS } from '../../src/ai/catalog';
 import { failureMessage, testConnection } from '../../src/ai/connection';
 import { classifyHttpError, isNetworkFailure, ProviderError, type ProviderErrorKind } from '../../src/ai/errors';
 import { aiRequest } from '../../src/ai/http';
-import { fenceToApp, runPractice } from '../../src/ai/practice';
+import { fenceToApp, isAiPracticeVisible, runPractice } from '../../src/ai/practice';
 import { CHUNK_SIZE, createChunkedStore, createMemoryKv } from '../../src/ai/secrets';
 import { modelChoices, modelFor, parseAiSettings } from '../../src/ai/settings';
 import { ScriptedProvider, tapWhere, typeWhere } from '../../src/ai/scripted';
@@ -80,6 +80,14 @@ describe('error classification (carried-forward 3: not every TypeError is a netw
     [Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } }), true],
     [new TypeError("Cannot read properties of undefined (reading 'json')"), false],
     [new TypeError('x is not a function'), false],
+    [new TypeError("Cannot read properties of undefined (reading 'tls')"), false],
+    [new TypeError('this.sslOptions is not iterable'), false],
+    [new TypeError('config.timeout is not a function'), false],
+    [new TypeError("Cannot read properties of null (reading 'cert_path')"), false],
+    [new TypeError('SSL handshake failed'), true],
+    [new TypeError('The certificate for this server is invalid'), true],
+    [Object.assign(new TypeError('fetch failed'), { cause: { code: 'CERT_HAS_EXPIRED' } }), true],
+    [new TypeError('The request timed out.'), true],
     [new Error('Network request failed'), false],
     [Object.assign(new Error('t'), { name: 'TimeoutError' }), true],
     ['offline', false],
@@ -173,6 +181,21 @@ describe('AI-2 secure storage wrapper', () => {
   });
 });
 
+describe('practice with your AI is only in test builds (QUESTIONS 8)', () => {
+  it('visible with debug tools (development/preview), hidden otherwise', () => {
+    expect(isAiPracticeVisible({ debugTools: true })).toBe(true);
+    expect(isAiPracticeVisible({ debugTools: false })).toBe(false);
+  });
+
+  it('the home screen gates the button on that switch', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../src/app/index.tsx'), 'utf8');
+    const gate = src.indexOf('isAiPracticeVisible(buildInfo) && (');
+    expect(gate).toBeGreaterThan(0);
+    expect(src.indexOf('testID="run-ai-practice"')).toBeGreaterThan(gate);
+    expect(src.match(/run-ai-practice/g)).toHaveLength(1);
+  });
+});
+
 describe('practice with your AI is fenced to the practice app', () => {
   const SANDBOX = brand.sandboxAndroidPackage;
   it('never taps Send, and cannot open or touch other apps', async () => {
@@ -198,6 +221,16 @@ describe('practice with your AI is fenced to the practice app', () => {
     expect(results).toEqual(['BLOCKED_APP', 'ok', 'ok', 'ok', 'ok', 'BLOCKED_ACTION', 'ok']);
     expect(phone.history.some((h) => h.node?.id === 'send_button')).toBe(false);
     expect(phone.history.some((h) => h.pkg === 'com.whatsapp')).toBe(false);
+  });
+
+  it('refuses a tap on an index that is not in the latest screen (fail closed)', async () => {
+    const phone = new SimulatedPhone(undefined, 'sandbox_chat_mom');
+    const fenced = fenceToApp(phone, SANDBOX);
+    const s = await fenced.readScreen();
+    const before = phone.history.length;
+    expect(await fenced.tap(s.sid, 999)).toMatchObject({ ok: false, error: 'ELEMENT_NOT_FOUND' });
+    expect(await fenced.tap(s.sid, -1)).toMatchObject({ ok: false, error: 'ELEMENT_NOT_FOUND' });
+    expect(phone.history.length).toBe(before);
   });
 
   it('blocks typing on screens outside the practice app', async () => {

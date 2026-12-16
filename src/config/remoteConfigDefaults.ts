@@ -35,13 +35,14 @@ export type SiwcConfig = {
 export const REMOTE_CONFIG_DEFAULTS: RemoteConfig = {
   limits: { max_steps: 25, max_duration_ms: 180_000 },
   default_models: {
-    gemini: 'gemini-3.5-flash',
+    // Owner decision (QUESTIONS 7): flash-lite — faster, fewer "busy" answers on the free tier.
+    gemini: 'gemini-3.5-flash-lite',
     openai: 'gpt-5.6-luna',
     anthropic: 'claude-haiku-5-5',
     chatgpt: 'gpt-6.1-sol',
   },
   model_options: {
-    gemini: ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'],
+    gemini: ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash'],
     openai: ['gpt-5.6-luna', 'gpt-5.6-terra', 'gpt-5-mini'],
     anthropic: ['claude-haiku-5-5', 'claude-sonnet-5-5'],
     chatgpt: ['gpt-6.1-sol', 'gpt-6-luna'],
