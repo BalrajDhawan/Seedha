@@ -23,7 +23,7 @@ The next session has `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN` and
    npx supabase functions deploy delete-account --use-api
    ```
    Check: `curl -s https://segbxlrmspfinytjqdrw.supabase.co/functions/v1/remote-config -H "apikey: <anon key>"` returns `{"version":…,"config":{…}}`. Get the anon/publishable key with `npx supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF"`.
-   Also set the auth URLs (HUMAN-TODO 9) if the owner hasn't: Site URL `phoneagent://auth-callback`; redirect URLs `phoneagent://auth-callback` and `http://localhost:8081/**` (Dashboard → Authentication → URL Configuration, or the Management API `PATCH /v1/projects/{ref}/config/auth` with `site_url` and `uri_allow_list`).
+   Also set the redirect URLs (HUMAN-TODO 9) if the owner hasn't — do NOT change the Site URL to the app scheme (see HUMAN-TODO 9; it stays until there is an https landing page). Redirect URLs: `phoneagent://auth-callback` and `http://localhost:8081/**` (Dashboard → Authentication → URL Configuration, or the Management API `PATCH /v1/projects/{ref}/config/auth` with `uri_allow_list` only).
 
 2. **Put the owner's email on the debug allow-list** (do NOT commit it anywhere; it is read from `src/brand.ts`):
    ```
@@ -60,6 +60,7 @@ The next session has `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN` and
 6. ~~Fix the comment on `AgentForegroundService.running`~~ — done (M1).
 7. M5: merge remote `blocked_apps` / `payment_apps` with a built-in minimum the server cannot remove (M1 review SHOULD-5).
 8. ONB-1: real Google and email sign-in on the phone are unproven until checkpoint 1 (Hermes crypto, PKCE deep link, email link back to the app).
+9. Auth callback: drop failed entries from the per-code exchange cache so retrying a link gets a fresh attempt (M1 round 3 SHOULD-2).
 
 ## What works now (tested in the cloud)
 - **M0:** app skeleton; Android part (read screen as compact list, tap, type, scroll, back/home, open apps, STOP pill, task notification, password guard, last-20-screens recorder); practice app; pretend-phone harness; AGT-9 background test in both loop modes; hidden Debug screen and debug reports.
@@ -94,4 +95,4 @@ The next session has `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN` and
 - M1 round 3 (17 Dec): owner edits to legal drafts and contact email; emailed sign-in links work (`/auth-callback`); export shows Google name/picture; AGT-9 native test always stops its foreground service; phone checklist covers sign-in; HUMAN-TODO and this handoff updated.
 
 ## Notion
-M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 sync after M1 PASS.
+M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3).

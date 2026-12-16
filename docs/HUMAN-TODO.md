@@ -17,14 +17,14 @@ Each item has exact steps. Status as of 17 Dec 2026. Items marked **(next sessio
 - ⏳ **Custom SMTP (you, in progress):** Authentication → SMTP Settings → your Gmail SMTP (needs a Gmail "app password"). Until custom SMTP is on, Supabase does not let you edit the email templates, so the emails contain **a sign-in link, not a code**.
   - The app handles this: after "Email me a code", tapping the link **on the same phone** signs you in (the link comes back to the app at `phoneagent://auth-callback` and finishes securely with PKCE). The code box is still there for when codes arrive.
   - After SMTP works: Authentication → Emails → Templates → **Magic Link** and **Confirm signup** → add a line `Your sign-in code: {{ .Token }}` (keep the link too). Then both code and link work.
-- ⏳ **Site URL (you, 1 minute — or the next session via the API):** Authentication → URL Configuration → **Site URL** is still the default `http://localhost:3000`. The app always tells Supabase where to send people back, so normal flows don't use the Site URL, but Supabase falls back to it if anything goes wrong — and on a phone `localhost:3000` is a dead end. Set it to:
-  - **Site URL:** `phoneagent://auth-callback`
-  - **Redirect URLs:** keep `phoneagent://auth-callback`; change `http://localhost:8081` to `http://localhost:8081/**` (the web version now returns to `/auth-callback`, which the exact entry does not match). Only matters for testing the web version on a laptop.
+- ✅ **Site URL — leave it as it is for now** (`http://localhost:3000`). The app always tells Supabase where to send people back, so normal sign-in never uses it. Do **not** set it to `phoneagent://auth-callback`: flows the app didn't start (dashboard magic links, invites, email-change confirmations) fall back to the Site URL *with login tokens in the link*, and any other app could claim that link name. When the landing page exists (M9), set the Site URL to its `https://` address.
+  - **Redirect URLs:** keep `phoneagent://auth-callback`; change `http://localhost:8081` to `http://localhost:8081/**` (the web version now returns to `/auth-callback`). Only matters for testing the web version on a laptop.
 
 ## Next session (Claude does these; nothing for you)
 
 ### 5. Allow your email to send debug reports (next session)
 Runs once, against the hosted database, with your address read from `src/brand.ts` (it is not written anywhere else). See STATUS.md → "Handoff", step 2.
+Note: this uses the same address as the public contact email. If the public contact ever becomes a support alias, change this step to use your personal sign-in address instead.
 
 ### 7. Expo projects for both apps (next session)
 `eas init` for the app and for `sandbox-target-app/`, project ids written into `app.config.ts` and `sandbox-target-app/app.json`, EAS environment variables `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` for the preview builds. See STATUS.md → "Handoff", step 3.
