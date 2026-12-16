@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.whatsapp",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "name",
+      "text": "Papa",
+      "cls": "TextView",
+      "b": [
+        0,
+        300,
+        1080,
+        500
+      ]
+    },
+    {
+      "i": 1,
+      "id": "call_status",
+      "text": "Calling…",
+      "cls": "TextView",
+      "b": [
+        0,
+        520,
+        1080,
+        600
+      ]
+    },
+    {
+      "i": 2,
+      "id": "end_call_btn",
+      "desc": "End call",
+      "cls": "ImageButton",
+      "b": [
+        440,
+        2000,
+        640,
+        2200
+      ],
+      "f": "c"
+    }
+  ]
+}

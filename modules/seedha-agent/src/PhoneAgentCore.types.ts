@@ -1,3 +1,5 @@
+import type { IntentSpec } from '../../../src/agent/quickActions';
+
 /** Shape of the Kotlin module (PhoneAgentModule.kt). Keep in sync. */
 export type NativeActionResult = {
   ok: boolean;
@@ -57,6 +59,19 @@ export interface PhoneAgentCoreNative {
   back(): Promise<NativeActionResult>;
   home(): Promise<NativeActionResult>;
   openApp(pkg: string): Promise<NativeActionResult>;
+  /**
+   * Opens a link / system intent (quick actions, AGT-6). [spec] is an IntentSpec
+   * (src/agent/quickActions.ts); the native IntentGuard allows only VIEW, DIAL, SENDTO,
+   * SET_ALARM and SET_TIMER with fixed schemes and extras (never CALL or SEND).
+   */
+  openIntent(spec: IntentSpec): Promise<NativeActionResult>;
+  /**
+   * Shows [question] on the floating pill with Confirm / Cancel (SAFE-1 groundwork, M4) and
+   * waits for the answer. STOP counts as cancel. 'unavailable' when the pill cannot be shown.
+   */
+  askConfirmation(question: string, timeoutMs: number): Promise<'confirm' | 'cancel' | 'timeout' | 'unavailable'>;
+  /** Posts the task result as a normal (dismissable) notification (AGT-7). */
+  notifyResult(title: string, text: string): void;
   waitForChange(timeoutMs: number): Promise<boolean>;
   /** Native timer that keeps running in the background. Resolves false if STOP woke it early. */
   sleep(ms: number): Promise<boolean>;

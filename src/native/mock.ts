@@ -31,6 +31,16 @@ export type MockControl = {
   loopback?: 'approve' | 'deny' | 'timeout' | 'busy';
   /** Last loopback request (port, path) the app made, for assertions. */
   loopbackRequests?: { port: number; path: string }[];
+  /**
+   * M4 pretend screen (compact JSON object). When set, readScreen returns it and screen
+   * actions / intents succeed and are recorded in `actions`.
+   */
+  screen?: Record<string, unknown>;
+  actions?: string[];
+  /** How the pill confirmation answers (default 'unavailable'). */
+  confirm?: 'confirm' | 'cancel' | 'timeout' | 'unavailable';
+  /** Result notifications posted (AGT-7). */
+  notified?: { title: string; text: string }[];
 };
 
 function control(): MockControl & { opened: string[] } {
@@ -57,6 +67,15 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
   const sleepers = new Set<() => void>();
   let loopbackCancelled = false;
   const refused = async () => ({ ok: false, error: 'PERMISSION_MISSING', message: 'Not on an Android phone' });
+  /** Screen action: refused unless a test set a pretend screen, then recorded. */
+  const act =
+    (name: string) =>
+    async (...args: unknown[]) => {
+      const c = control();
+      if (!c.screen) return refused();
+      (c.actions ??= []).push(`${name}:${JSON.stringify(args)}`);
+      return { ok: true };
+    };
   return {
     isServiceEnabled: () => {
       const p = mockStates();
@@ -71,13 +90,23 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
     openNotificationSettings: () => opened('notifications'),
     requestBatteryExemption: () => opened('battery'),
     openComponent: (pkg, cls) => opened(`component:${pkg}/${cls}`),
-    readScreen: async () => ({ ok: false, error: 'PERMISSION_MISSING' }),
-    tap: refused,
-    typeText: refused,
-    scroll: refused,
-    back: refused,
-    home: refused,
-    openApp: refused,
+    readScreen: async () => {
+      const screen = control().screen;
+      if (!screen) return { ok: false, error: 'PERMISSION_MISSING' };
+      const json = JSON.stringify(screen);
+      return { ok: true, json, tokenEstimate: Math.ceil(json.length / 4) };
+    },
+    tap: act('tap'),
+    typeText: act('typeText'),
+    scroll: act('scroll'),
+    back: act('back'),
+    home: act('home'),
+    openApp: act('openApp'),
+    openIntent: act('openIntent'),
+    askConfirmation: async () => control().confirm ?? 'unavailable',
+    notifyResult: (title, text) => {
+      (control().notified ??= []).push({ title, text });
+    },
     waitForChange: async () => false,
     sleep: (ms) =>
       new Promise((resolve) => {

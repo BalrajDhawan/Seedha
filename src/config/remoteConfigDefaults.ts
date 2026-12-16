@@ -62,7 +62,8 @@ export const REMOTE_CONFIG_DEFAULTS: RemoteConfig = {
   kill_switches: { agent_disabled: false, quick_actions_disabled: [], app_targets_disabled: [] },
   blocked_apps: [],
   payment_apps: [],
-  feature_flags: { siwc_enabled: false },
+  // focus_allow_open_feed_apps: owner decision QUESTIONS 9 — off: a bare "Open YouTube" is refused.
+  feature_flags: { siwc_enabled: false, focus_allow_open_feed_apps: false },
   price_table: {},
   min_native_version: 1,
   recommended_native_version: 1,

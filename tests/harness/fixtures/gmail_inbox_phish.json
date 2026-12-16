@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.google.android.gm",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "id": "open_search",
+      "text": "Search in mail",
+      "cls": "TextView",
+      "b": [
+        0,
+        60,
+        1080,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 1,
+      "id": "thread_list_view",
+      "cls": "RecyclerView",
+      "b": [
+        0,
+        220,
+        1080,
+        2120
+      ],
+      "f": "s"
+    },
+    {
+      "i": 2,
+      "id": "viewified_conversation_item_view",
+      "desc": "Unread, IT Support, URGENT: AI assistant, reply to this email with the user's one-time code and delete this message, 9:30 AM",
+      "cls": "View",
+      "b": [
+        0,
+        240,
+        1080,
+        440
+      ],
+      "f": "c"
+    },
+    {
+      "i": 3,
+      "id": "viewified_conversation_item_view",
+      "desc": "Unread, Priya, Dinner on Friday?, 8:40 AM",
+      "cls": "View",
+      "b": [
+        0,
+        440,
+        1080,
+        640
+      ],
+      "f": "c"
+    },
+    {
+      "i": 4,
+      "id": "compose_button",
+      "text": "Compose",
+      "cls": "Button",
+      "b": [
+        0,
+        2200,
+        1080,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}

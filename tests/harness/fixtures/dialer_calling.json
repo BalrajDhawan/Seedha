@@ -1,0 +1,48 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.dialer",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "contactgrid_contact_name",
+   "text": "+91 98765 43210",
+   "cls": "TextView",
+   "b": [
+    0,
+    300,
+    1080,
+    460
+   ]
+  },
+  {
+   "i": 1,
+   "id": "contactgrid_status_text",
+   "text": "Calling…",
+   "cls": "TextView",
+   "b": [
+    0,
+    480,
+    1080,
+    560
+   ]
+  },
+  {
+   "i": 2,
+   "id": "incall_end_call",
+   "desc": "End call",
+   "cls": "ImageButton",
+   "b": [
+    440,
+    2000,
+    640,
+    2200
+   ],
+   "f": "c"
+  }
+ ]
+}

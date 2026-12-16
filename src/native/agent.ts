@@ -38,6 +38,7 @@ export function createNativeDevice(mod: PhoneAgentCoreNative = nativeAgent): Age
     back: async () => toResult(await mod.back()),
     home: async () => toResult(await mod.home()),
     openApp: async (pkg) => toResult(await mod.openApp(pkg)),
+    openIntent: async (spec) => toResult(await mod.openIntent(spec)),
     waitForChange: (ms) => mod.waitForChange(ms),
     sleep: async (ms) => {
       await mod.sleep(ms);

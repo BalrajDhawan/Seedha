@@ -2,6 +2,7 @@ import { DEMO_MESSAGE, withScreenTap } from '../agent/demo';
 import type { ActionResult, AgentDevice } from '../agent/device';
 import { runAgent, type RunOptions, type TaskResult } from '../agent/loop';
 import type { ScreenNode } from '../agent/screen';
+import { PRACTICE_TOOLS } from '../agent/tools';
 import type { AIProvider } from './types';
 
 /**
@@ -33,6 +34,8 @@ export function fenceToApp(device: AgentDevice, pkg: string): AgentDevice {
   return {
     ...inner,
     openApp: (p) => (p === pkg ? inner.openApp(p) : Promise.resolve(blockedApp)),
+    // No links or intents in practice runs: they could open other apps.
+    openIntent: () => Promise.resolve(blockedApp),
     tap: (sid, i) => {
       if (!onApp()) return Promise.resolve(blockedApp);
       const n = nodeAt(i);
@@ -61,6 +64,7 @@ export function runPractice(
     provider: ai.provider,
     model: ai.model,
     maxSteps: 12,
+    tools: PRACTICE_TOOLS,
     ...extra,
   });
 }

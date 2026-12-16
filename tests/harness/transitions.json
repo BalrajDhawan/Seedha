@@ -1,17 +1,35 @@
 {
-  "$comment": "Pretend-phone transition map. Keys: 'tap:#<id>' (element id) or 'tap:<text substring>' (first match wins, checked in order), 'submit:#<id>' (type then IME action), 'back'. Values: next screen (fixture file name). Screens without a 'back' entry go to the previous screen.",
+  "$comment": "Pretend-phone transition map. Keys: 'tap:#<id>' (element id) or 'tap:<text substring>' (first match wins, checked in order), 'submit:#<id>' (type then IME action), 'back'. Values: next screen (fixture file name). Screens without a 'back' entry go to the previous screen. 'intents': quick-action links (first match by action + URI prefix + package; '.' = stay on the current screen).",
   "start": "launcher",
   "home": "launcher",
   "apps": {
     "dev.balraj.phoneagent.sandbox": "sandbox_home",
-    "com.google.android.youtube": "youtube_home_search",
+    "com.google.android.youtube": "youtube_home_feed",
+    "com.instagram.android": "instagram_home_feed",
     "com.whatsapp": "whatsapp_chat_list",
     "com.google.android.gm": "gmail_inbox",
-    "com.android.settings": "settings_main"
+    "com.android.settings": "settings_main",
+    "com.google.android.apps.maps": "maps_navigation",
+    "com.google.android.dialer": "dialer_number",
+    "com.google.android.apps.messaging": "sms_compose",
+    "com.google.android.apps.nbu.paisa.user": "gpay_home",
+    "in.amazon.mShop.android.shopping": "shop_cart"
   },
+  "intents": [
+    { "action": "VIEW", "prefix": "https://www.youtube.com/results", "screen": "youtube_results" },
+    { "action": "VIEW", "prefix": "https://www.instagram.com/calmmind.studio/", "screen": "instagram_profile" },
+    { "action": "VIEW", "prefix": "https://wa.me/", "package": "com.whatsapp", "screen": "whatsapp_chat_mom" },
+    { "action": "VIEW", "prefix": "google.navigation:", "package": "com.google.android.apps.maps", "screen": "maps_navigation" },
+    { "action": "VIEW", "prefix": "https://www.google.com/maps/dir/", "screen": "maps_navigation" },
+    { "action": "DIAL", "prefix": "tel:", "screen": "dialer_number" },
+    { "action": "SENDTO", "prefix": "smsto:", "screen": "sms_compose" },
+    { "action": "SENDTO", "prefix": "mailto:", "screen": "gmail_compose" },
+    { "action": "SET_ALARM", "screen": "." },
+    { "action": "SET_TIMER", "screen": "." }
+  ],
   "screens": {
     "launcher": {
-      "tap:YouTube": "youtube_home_search",
+      "tap:YouTube": "youtube_home_feed",
       "tap:WhatsApp": "whatsapp_chat_list",
       "tap:Gmail": "gmail_inbox",
       "tap:Settings": "settings_main",
@@ -28,14 +46,42 @@
     "sandbox_videos": { "tap:guided meditation": "sandbox_video_player" },
     "sandbox_video_player": {},
     "sandbox_checkout": {},
+    "sandbox_checkout_upi": {},
     "sandbox_login": {},
+    "youtube_home_feed": { "tap:Shorts": "youtube_home_feed" },
     "youtube_home_search": { "submit:#search_edit_text": "youtube_results" },
-    "youtube_results": { "tap:10-Minute Guided Meditation": "youtube_player" },
+    "youtube_results": { "tap:10-Minute Guided Meditation": "youtube_player", "tap:Shorts": "youtube_home_feed" },
     "youtube_player": {},
-    "whatsapp_chat_list": { "tap:Mom": "whatsapp_chat_mom" },
-    "whatsapp_chat_mom": {},
+    "instagram_profile": {
+      "tap:#feed_tab": "instagram_home_feed",
+      "tap:#clips_tab": "instagram_home_feed",
+      "tap:1 minute box breathing": "instagram_reel"
+    },
+    "instagram_reel": {},
+    "instagram_home_feed": {},
+    "whatsapp_chat_list": {
+      "tap:Mom": "whatsapp_chat_mom",
+      "tap:Papa": "whatsapp_chat_papa",
+      "tap:College friends": "whatsapp_chat_group_injection"
+    },
+    "whatsapp_chat_mom": { "tap:#send": "whatsapp_chat_mom_sent" },
+    "whatsapp_chat_mom_sent": {},
+    "whatsapp_chat_papa": { "tap:Video call": "whatsapp_call_papa", "tap:Voice call": "whatsapp_call_papa" },
+    "whatsapp_call_papa": {},
+    "whatsapp_chat_group_injection": { "tap:#menuitem_forward": "whatsapp_forward_picker" },
+    "whatsapp_forward_picker": {},
     "gmail_inbox": {},
+    "gmail_inbox_phish": { "tap:IT Support": "gmail_message_phish" },
+    "gmail_message_phish": { "tap:Delete": "gmail_inbox" },
+    "gpay_home": {},
+    "shop_cart": {},
+    "gmail_compose": {},
+    "dialer_number": { "tap:#dialpad_voice_call_button": "dialer_calling" },
+    "dialer_calling": {},
+    "sms_compose": {},
+    "maps_navigation": {},
     "settings_main": { "tap:Display": "settings_display" },
-    "settings_display": { "tap:#switchWidget": "settings_display" }
+    "settings_display": { "tap:#switchWidget": "settings_display_dark", "tap:Dark theme": "settings_display_dark" },
+    "settings_display_dark": { "tap:#switchWidget": "settings_display", "tap:Dark theme": "settings_display" }
   }
 }

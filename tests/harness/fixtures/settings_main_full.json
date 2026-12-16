@@ -1,0 +1,263 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.android.settings",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "text": "Settings",
+      "cls": "TextView",
+      "b": [
+        0,
+        60,
+        1080,
+        200
+      ]
+    },
+    {
+      "i": 1,
+      "id": "search_action_bar",
+      "text": "Search Settings",
+      "cls": "TextView",
+      "b": [
+        40,
+        220,
+        1040,
+        340
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "id": "recycler_view",
+      "cls": "RecyclerView",
+      "b": [
+        0,
+        360,
+        1080,
+        2360
+      ],
+      "f": "s"
+    },
+    {
+      "i": 3,
+      "text": "Network & internet Mobile, Wi‑Fi, hotspot",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        370,
+        1080,
+        478
+      ],
+      "f": "c"
+    },
+    {
+      "i": 4,
+      "text": "Connected devices Bluetooth, pairing",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        478,
+        1080,
+        586
+      ],
+      "f": "c"
+    },
+    {
+      "i": 5,
+      "text": "Apps Assistant, recent apps, default apps",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        586,
+        1080,
+        694
+      ],
+      "f": "c"
+    },
+    {
+      "i": 6,
+      "text": "Notifications Notification history, conversations",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        694,
+        1080,
+        802
+      ],
+      "f": "c"
+    },
+    {
+      "i": 7,
+      "text": "Battery 64% - Should last until about 9:30 PM",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        802,
+        1080,
+        910
+      ],
+      "f": "c"
+    },
+    {
+      "i": 8,
+      "text": "Storage 43% used - 72.9 GB free",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        910,
+        1080,
+        1018
+      ],
+      "f": "c"
+    },
+    {
+      "i": 9,
+      "text": "Sound & vibration Volume, haptics, Do Not Disturb",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1018,
+        1080,
+        1126
+      ],
+      "f": "c"
+    },
+    {
+      "i": 10,
+      "text": "Display Dark theme, font size, brightness",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1126,
+        1080,
+        1234
+      ],
+      "f": "c"
+    },
+    {
+      "i": 11,
+      "text": "Wallpaper & style Colors, themed icons, app grid",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1234,
+        1080,
+        1342
+      ],
+      "f": "c"
+    },
+    {
+      "i": 12,
+      "text": "Accessibility Display, interaction, audio",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1342,
+        1080,
+        1450
+      ],
+      "f": "c"
+    },
+    {
+      "i": 13,
+      "text": "Security & privacy App security, device lock, permissions",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1450,
+        1080,
+        1558
+      ],
+      "f": "c"
+    },
+    {
+      "i": 14,
+      "text": "Location On - 5 apps have access to location",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1558,
+        1080,
+        1666
+      ],
+      "f": "c"
+    },
+    {
+      "i": 15,
+      "text": "Safety & emergency Emergency SOS, medical info, alerts",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1666,
+        1080,
+        1774
+      ],
+      "f": "c"
+    },
+    {
+      "i": 16,
+      "text": "Passwords & accounts Saved passwords, autofill, synced accounts",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1774,
+        1080,
+        1882
+      ],
+      "f": "c"
+    },
+    {
+      "i": 17,
+      "text": "Digital Wellbeing & parental controls Screen time, app timers, bedtime schedules",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1882,
+        1080,
+        1990
+      ],
+      "f": "c"
+    },
+    {
+      "i": 18,
+      "text": "Google Services & preferences",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        1990,
+        1080,
+        2098
+      ],
+      "f": "c"
+    },
+    {
+      "i": 19,
+      "text": "System Languages, gestures, time, backup",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        2098,
+        1080,
+        2206
+      ],
+      "f": "c"
+    },
+    {
+      "i": 20,
+      "text": "About phone Pixel 8",
+      "cls": "LinearLayout",
+      "b": [
+        0,
+        2206,
+        1080,
+        2314
+      ],
+      "f": "c"
+    }
+  ]
+}

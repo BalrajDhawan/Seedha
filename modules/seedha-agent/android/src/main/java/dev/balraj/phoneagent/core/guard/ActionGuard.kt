@@ -11,6 +11,13 @@ object ActionGuard {
     data class Block(val category: String, val reason: String) : Verdict()
   }
 
+  /**
+   * Typed text on one line: line breaks (and Unicode line/paragraph separators) become spaces
+   * and trailing ones are dropped, so typing can never trigger an app's "Enter sends" (M4).
+   */
+  fun singleLine(text: String): String =
+    text.replace(Regex("[\\r\\n\\u2028\\u2029]+"), " ").trimEnd()
+
   fun checkTypeText(isPasswordField: Boolean): Verdict =
     if (isPasswordField) {
       Verdict.Block("BLOCKED_ACTION", "Refusing to type into a password field.")

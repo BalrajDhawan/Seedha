@@ -4,6 +4,8 @@
 
 **AI (M3):** the user picks an AI in Settings → AI connection: Gemini, OpenAI or Claude with their own key (kept only in the phone's encrypted storage), or their ChatGPT plan via "Continue with ChatGPT" (built, switched off until proven on a phone). The phone calls the AI directly. See `ai-providers.md`.
 
+**Doing tasks (M4):** type a command and press Start. The agent tries a quick action first (YouTube search, Instagram profile, WhatsApp/SMS/email draft, dialer, maps, alarm, timer — these only open or pre-fill), otherwise it reads the screen, asks your AI for one step, does it and repeats. It asks you on the floating pill before anything that sends, calls, deletes or shares, never presses Pay, never goes through a video/social feed, and leaves you on the result with a summary in Recent tasks and a notification. See `agent.md`.
+
 Diagrams: [`../diagrams/architecture.drawio`](../diagrams/architecture.drawio) ([png](../diagrams/architecture.png)), [`../diagrams/agent-loop.drawio`](../diagrams/agent-loop.drawio) ([png](../diagrams/agent-loop.png)), [`../diagrams/onboarding-flow.drawio`](../diagrams/onboarding-flow.drawio) ([png](../diagrams/onboarding-flow.png)) — first-run setup (M2), [`../diagrams/chatgpt-sign-in.drawio`](../diagrams/chatgpt-sign-in.drawio) ([png](../diagrams/chatgpt-sign-in.png)) — Continue with ChatGPT (M3).
 
 **First run (M2):** sign in → consent → phone setup checklist (real ✓/✗ for each permission, re-checked when you come back from Android Settings) → three safe sample commands → home. Tasks cannot start until Accessibility is on; the agent loop itself checks this.
@@ -12,8 +14,8 @@ Diagrams: [`../diagrams/architecture.drawio`](../diagrams/architecture.drawio) (
 
 | Place | What | Updatable over the air? |
 |---|---|---|
-| Phone — app (JS) | Screens, agent loop, AI providers + AI connection screens (M3), safety rules in JS (M5), debug screen | Yes (from M8, `expo-updates`) |
-| Phone — native module (Kotlin) | Accessibility service (read screen, tap, type, scroll, back, home, open app), permission state probe + setup screen openers (M2), foreground service + notification, STOP pill, screen recorder, native guards, 127.0.0.1 sign-in listener (M3) | No — needs a new APK |
+| Phone — app (JS) | Screens, agent loop + quick actions + M4 safety checks + versioned prompt, AI providers + AI connection screens (M3), more safety rules (M5), debug screen | Yes (from M8, `expo-updates`) |
+| Phone — native module (Kotlin) | Accessibility service (read screen, tap, type, scroll, back, home, open app, open link/intent with IntentGuard — M4), Confirm/Cancel on the pill and result notification (M4), permission state probe + setup screen openers (M2), foreground service + notification, STOP pill, screen recorder, native guards, 127.0.0.1 sign-in listener (M3) | No — needs a new APK |
 | Phone — Sandbox practice app | Fake contacts / chat / videos / checkout / login, for safe testing | No (separate APK) |
 | Supabase | Accounts (Google / email code), consents, devices, tasks, AI calls, remote config, app versions, debug reports; Edge Functions `remote-config`, `delete-account` | Migrations / function deploys |
 | Expo EAS | Builds installable APKs from GitHub code | — |

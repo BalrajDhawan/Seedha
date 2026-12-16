@@ -36,6 +36,7 @@ export function withScreenTap(device: AgentDevice): { device: AgentDevice; lates
     back: () => device.back(),
     home: () => device.home(),
     openApp: (pkg) => device.openApp(pkg),
+    openIntent: (spec) => device.openIntent(spec),
     waitForChange: (ms) => device.waitForChange(ms),
     sleep: (ms) => device.sleep(ms),
     isStopRequested: () => device.isStopRequested(),

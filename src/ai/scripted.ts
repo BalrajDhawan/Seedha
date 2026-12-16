@@ -57,3 +57,11 @@ export const typeWhere =
     const node = screen ? findNode(screen, m) : undefined;
     return { name: 'type_text', args: { index: node?.i ?? -1, text } };
   };
+
+/** Script helper: request_confirmation for the first element matching `m` (its index is the target). */
+export const confirmWhere =
+  (action: string, m: NodeMatch): ScriptStep =>
+  ({ screen }) => {
+    const node = screen ? findNode(screen, m) : undefined;
+    return { name: 'request_confirmation', args: { action, index: node?.i ?? -1 } };
+  };

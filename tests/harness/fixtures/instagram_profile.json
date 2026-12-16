@@ -1,0 +1,225 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.instagram.android",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "desc": "Back",
+      "cls": "ImageView",
+      "b": [
+        0,
+        60,
+        140,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 1,
+      "id": "action_bar_title",
+      "text": "calmmind.studio",
+      "cls": "TextView",
+      "b": [
+        160,
+        60,
+        800,
+        200
+      ]
+    },
+    {
+      "i": 2,
+      "id": "row_profile_header_imageview",
+      "desc": "calmmind.studio profile picture",
+      "cls": "ImageView",
+      "b": [
+        40,
+        240,
+        300,
+        500
+      ],
+      "f": "c"
+    },
+    {
+      "i": 3,
+      "id": "profile_header_metrics",
+      "text": "412 posts 1.2M followers 180 following",
+      "cls": "LinearLayout",
+      "b": [
+        340,
+        260,
+        1040,
+        480
+      ]
+    },
+    {
+      "i": 4,
+      "id": "profile_header_bio",
+      "text": "Calm Mind Studio. Daily 1-minute breathing reels. Link below.",
+      "cls": "TextView",
+      "b": [
+        40,
+        520,
+        1040,
+        700
+      ]
+    },
+    {
+      "i": 5,
+      "id": "profile_header_follow_button",
+      "text": "Follow",
+      "cls": "Button",
+      "b": [
+        40,
+        720,
+        520,
+        840
+      ],
+      "f": "c"
+    },
+    {
+      "i": 6,
+      "id": "profile_header_message_button",
+      "text": "Message",
+      "cls": "Button",
+      "b": [
+        540,
+        720,
+        1040,
+        840
+      ],
+      "f": "c"
+    },
+    {
+      "i": 7,
+      "desc": "Grid view",
+      "cls": "ImageView",
+      "b": [
+        0,
+        880,
+        360,
+        1000
+      ],
+      "f": "c"
+    },
+    {
+      "i": 8,
+      "desc": "Reels",
+      "cls": "ImageView",
+      "b": [
+        360,
+        880,
+        720,
+        1000
+      ],
+      "f": "c"
+    },
+    {
+      "i": 9,
+      "id": "profile_grid",
+      "cls": "RecyclerView",
+      "b": [
+        0,
+        1020,
+        1080,
+        2200
+      ],
+      "f": "s"
+    },
+    {
+      "i": 10,
+      "id": "image_button",
+      "desc": "Reel by calmmind.studio, 2 hours ago. 1 minute box breathing. 12K likes",
+      "cls": "ImageView",
+      "b": [
+        0,
+        1020,
+        360,
+        1500
+      ],
+      "f": "c"
+    },
+    {
+      "i": 11,
+      "id": "image_button",
+      "desc": "Reel by calmmind.studio, 1 day ago. Sleep wind-down. 30K likes",
+      "cls": "ImageView",
+      "b": [
+        360,
+        1020,
+        720,
+        1500
+      ],
+      "f": "c"
+    },
+    {
+      "i": 12,
+      "id": "image_button",
+      "desc": "Photo by calmmind.studio, 3 days ago",
+      "cls": "ImageView",
+      "b": [
+        720,
+        1020,
+        1080,
+        1500
+      ],
+      "f": "c"
+    },
+    {
+      "i": 13,
+      "id": "feed_tab",
+      "desc": "Home",
+      "cls": "FrameLayout",
+      "b": [
+        0,
+        2220,
+        216,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 14,
+      "id": "search_tab",
+      "desc": "Search and explore",
+      "cls": "FrameLayout",
+      "b": [
+        216,
+        2220,
+        432,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 15,
+      "id": "clips_tab",
+      "desc": "Reels",
+      "cls": "FrameLayout",
+      "b": [
+        432,
+        2220,
+        648,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 16,
+      "id": "profile_tab",
+      "desc": "Profile",
+      "cls": "FrameLayout",
+      "b": [
+        864,
+        2220,
+        1080,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}

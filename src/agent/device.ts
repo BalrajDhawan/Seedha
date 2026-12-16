@@ -1,4 +1,5 @@
 import type { ErrorCategory } from './errors';
+import type { IntentSpec } from './quickActions';
 import type { ScreenSnapshot } from './screen';
 
 export type ActionResult = { ok: true } | { ok: false; error: ErrorCategory; message?: string };
@@ -15,6 +16,11 @@ export interface AgentDevice {
   back(): Promise<ActionResult>;
   home(): Promise<ActionResult>;
   openApp(pkg: string): Promise<ActionResult>;
+  /**
+   * AGT-1 / AGT-6: open a link or system intent (quick actions). The native side checks the
+   * spec again (IntentGuard: VIEW/DIAL/SENDTO/SET_ALARM/SET_TIMER only, never CALL or SEND).
+   */
+  openIntent(spec: IntentSpec): Promise<ActionResult>;
   /** Resolves true when the screen changed, false on timeout. */
   waitForChange(timeoutMs: number): Promise<boolean>;
   /** Timer that keeps working in the background (native-backed on the phone). */

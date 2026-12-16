@@ -21,6 +21,8 @@ data class RawNode<T>(
   val editable: Boolean = false,
   val scrollable: Boolean = false,
   val password: Boolean = false,
+  /** A switch / checkbox / radio that is on (AGT-1: the AI must see whether dark mode is already on). */
+  val checked: Boolean = false,
   val children: List<RawNode<T>> = emptyList(),
 ) {
   val width: Int get() = right - left

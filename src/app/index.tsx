@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useAiConnection } from '../ai/AiConnectionProvider';
@@ -7,8 +8,11 @@ import { PROVIDERS } from '../ai/catalog';
 import { isAiPracticeVisible, runPractice } from '../ai/practice';
 import { brand } from '../brand';
 import { runSandboxDemo } from '../agent/demo';
+import { addToHistory, loadHistory, type HistoryItem } from '../agent/history';
+import { runTask } from '../agent/task';
 import type { RunOptions, TaskResult } from '../agent/loop';
 import { buildInfo } from '../config/build';
+import { getRemoteConfigClient } from '../config/RemoteConfigProvider';
 import { log } from '../debug/log';
 import { createNativeDevice, nativeAgent } from '../native/agent';
 import { ensureNotificationPermission } from '../native/permissions';
@@ -18,9 +22,10 @@ import { useTheme } from '../ui/AppearanceProvider';
 import { Button } from '../ui/Button';
 
 /**
- * Home. Command box (the AI is connected in M3/M4; chat history and voice in M6), a
- * voice-first layout option (PRIV-4), the setup banner while Accessibility is off
- * (ONB-2), and the scripted practice demo for phone checkpoint 1.
+ * Home. Command box that runs a real task with the connected AI (M4), the list of recent
+ * tasks with their summaries (AGT-7; the full chat and voice come in M6), a voice-first
+ * layout option (PRIV-4), the setup banner while Accessibility is off (ONB-2), and the
+ * scripted practice demo for phone checkpoint 1.
  */
 export default function Home() {
   const { ui, colors, prefs } = useTheme();
@@ -33,7 +38,12 @@ export default function Home() {
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState<string>('');
   const [result, setResult] = useState<TaskResult | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
   const ai = useAiConnection();
+
+  useEffect(() => {
+    void loadHistory(AsyncStorage).then(setHistory);
+  }, []);
   const aiLabel = ai.settings.provider ? PROVIDERS[ai.settings.provider].label : null;
 
   // A sample command picked on the tutorial screen arrives as a route param: put it in the box.
@@ -47,13 +57,33 @@ export default function Home() {
     // ONB-2: no task without Accessibility. The agent loop checks this again itself.
     if (!start.ok) return setNotice(start.message);
     if (!command.trim()) return setNotice('Type what you want first.');
+    if (running) return;
     void (async () => {
       const active = await ai.active();
-      setNotice(
-        active
-          ? 'Your AI is connected. Doing tasks in any app comes in the next update; for now, try "Practice with your AI" below.'
-          : 'Connect an AI first: Settings → AI connection.',
-      );
+      if (!active) return setNotice('Connect an AI first: Settings → AI connection.');
+      const text = command.trim();
+      setNotice('');
+      setRunning(true);
+      setResult(null);
+      setStatus('Starting…');
+      await ensureNotificationPermission();
+      try {
+        const r = await runTask({
+          command: text,
+          device: createNativeDevice(),
+          ai: active,
+          config: () => getRemoteConfigClient().current.config,
+          ui: nativeAgent,
+          log,
+          onStep: (t) => setStatus(t),
+        });
+        setResult(r);
+        setStatus('');
+        setHistory(await addToHistory(AsyncStorage, text, r));
+        if (r.status === 'done') setCommand('');
+      } finally {
+        setRunning(false);
+      }
     })();
   };
 
@@ -126,7 +156,7 @@ export default function Home() {
         accessibilityLabel="Command"
         testID="command-input"
       />
-      <Button title="Start" onPress={onStart} testID="command-start" />
+      <Button title={running ? 'Working…' : 'Start'} onPress={onStart} disabled={running} testID="command-start" />
     </>
   );
 
@@ -162,6 +192,11 @@ export default function Home() {
             {notice}
           </Text>
         )}
+        {running && !!status && (
+          <Text style={ui.muted} testID="task-status" accessibilityLiveRegion="polite">
+            {status} — press STOP on the floating pill to stop.
+          </Text>
+        )}
         <Link href="/tutorial" style={ui.link} testID="go-samples">
           Sample commands
         </Link>
@@ -169,6 +204,20 @@ export default function Home() {
           {aiLabel ? `AI: ${aiLabel}` : 'Connect an AI'}
         </Link>
       </View>
+
+      {history.length > 0 && (
+        <View style={ui.card} testID="history">
+          <Text style={ui.h2}>Recent tasks</Text>
+          {history.slice(0, 10).map((h) => (
+            <View key={h.id} testID="history-item" accessible accessibilityLabel={`${h.command}. ${statusWord(h.status)}. ${h.summary}`}>
+              <Text style={ui.body}>
+                {statusIcon(h.status)} {h.command}
+              </Text>
+              <Text style={ui.muted}>{h.summary}</Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       <View style={ui.card} testID="service-card">
         <Text style={ui.body}>
@@ -218,3 +267,7 @@ export default function Home() {
     </ScrollView>
   );
 }
+
+const statusWord = (s: HistoryItem['status']) =>
+  s === 'done' ? 'Done' : s === 'needs_user' ? 'Question' : s === 'cancelled' ? 'Stopped' : 'Not finished';
+const statusIcon = (s: HistoryItem['status']) => (s === 'done' ? '✓' : s === 'needs_user' ? '?' : s === 'cancelled' ? '■' : '✗');

@@ -3,7 +3,7 @@
  * (modules/seedha-agent/.../screen/CompactScreen.kt) and what harness fixtures use.
  * Short keys on purpose: every character is a token sent to the AI.
  */
-export type Flags = string; // subset of "cesp": clickable, editable, scrollable, password
+export type Flags = string; // subset of "cespk": clickable, editable, scrollable, password, checked (switch/checkbox on)
 
 export type ScreenNode = {
   /** Index for tap/type/scroll on THIS snapshot. */
@@ -29,14 +29,14 @@ export type ScreenSnapshot = {
   nodes: ScreenNode[];
 };
 
-export const hasFlag = (n: ScreenNode, flag: 'c' | 'e' | 's' | 'p'): boolean =>
+export const hasFlag = (n: ScreenNode, flag: 'c' | 'e' | 's' | 'p' | 'k'): boolean =>
   (n.f ?? '').includes(flag);
 
 export type NodeMatch = {
   text?: string | RegExp;
   desc?: string | RegExp;
   id?: string;
-  flag?: 'c' | 'e' | 's' | 'p';
+  flag?: 'c' | 'e' | 's' | 'p' | 'k';
 };
 
 const matches = (value: string | undefined, m: string | RegExp | undefined): boolean => {
@@ -59,6 +59,18 @@ export function findNode(screen: ScreenSnapshot, m: NodeMatch): ScreenNode | und
 /** Rough token estimate (~4 chars per token), same rule as the Kotlin side. */
 export const estimateTokens = (json: string): number => Math.ceil(json.length / 4);
 
+/** AGT-5 target: one screen should cost the AI less than this many tokens. */
+export const SCREEN_TOKEN_BUDGET = 4000;
+
+/**
+ * Removes control characters (C0, DEL, C1) and Unicode line/paragraph separators.
+ * Used on values that are NOT JSON-quoted in the model text (class, id, flags, package):
+ * a raw newline there could start a fake instruction line (STATUS carried-forward item 2).
+ */
+export function stripControl(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, '');
+}
+
 /**
  * Escapes text read from the screen so it can never forge or close the
  * <untrusted_screen> wrapper (AGT-8): & < > become entities, and attribute
@@ -68,27 +80,63 @@ export function escapeUntrusted(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-const escapeAttr = (value: string): string => escapeUntrusted(value).replace(/"/g, '&quot;');
+const escapeAttr = (value: string): string => escapeUntrusted(stripControl(value)).replace(/"/g, '&quot;');
+/** Bare (unquoted) values: no control characters, no spaces, escaped. */
+const bare = (value: string): string => escapeUntrusted(stripControl(value)).replace(/\s+/g, '_');
+
+/** One element per line. Free text is JSON-quoted (newlines stay "\n" inside the quotes). */
+export function formatNode(n: ScreenNode): string {
+  const parts = [`[${n.i}]`];
+  if (n.cls) parts.push(bare(n.cls));
+  if (n.text) parts.push(JSON.stringify(escapeUntrusted(n.text)));
+  if (n.desc) parts.push(`desc=${JSON.stringify(escapeUntrusted(n.desc))}`);
+  if (n.id) parts.push(`id=${bare(n.id)}`);
+  const flags = n.f ? bare(n.f).replace(/[^cesp]/g, '') : '';
+  if (flags) parts.push(`{${flags}}`);
+  // Spelled out: small models misread a one-letter flag for "switch is on".
+  if (n.f?.includes('k')) parts.push('ON');
+  return parts.join(' ');
+}
+
+const isActionable = (n: ScreenNode): boolean => /[ces]/.test(n.f ?? '');
 
 /**
- * Formats a screen for the AI, wrapped as untrusted data (AGT-8 groundwork; M4 completes it).
- * One element per line keeps it compact and readable. Every screen-derived value is
- * escaped, and JSON quoting keeps newlines inside a value on one line, so screen text
- * cannot end the block early or start a line that looks like an instruction.
+ * AGT-5 size cap on the JS side (the native side already caps at 300 elements): if the
+ * screen text would exceed [budget] tokens, keep every actionable element first (so the
+ * AI can still act), then text-only elements in screen order, and mark the screen as
+ * truncated. Indexes are unchanged, so taps still address the right element.
  */
-export function formatScreenForModel(screen: ScreenSnapshot): string {
-  const lines = screen.nodes.map((n) => {
-    const parts = [`[${n.i}]`];
-    if (n.cls) parts.push(escapeUntrusted(n.cls));
-    if (n.text) parts.push(JSON.stringify(escapeUntrusted(n.text)));
-    if (n.desc) parts.push(`desc=${JSON.stringify(escapeUntrusted(n.desc))}`);
-    if (n.id) parts.push(`id=${escapeUntrusted(n.id)}`);
-    if (n.f) parts.push(`{${escapeUntrusted(n.f)}}`);
-    return parts.join(' ');
-  });
+export function capScreen(screen: ScreenSnapshot, budget = SCREEN_TOKEN_BUDGET): ScreenSnapshot {
+  const overhead = 30; // wrapper lines
+  const cost = (n: ScreenNode) => estimateTokens(formatNode(n)) + 1;
+  const total = screen.nodes.reduce((sum, n) => sum + cost(n), overhead);
+  if (total <= budget) return screen;
+  const keep = new Set<number>();
+  let used = overhead;
+  for (const pass of [isActionable, (n: ScreenNode) => !isActionable(n)]) {
+    for (const n of screen.nodes) {
+      if (!pass(n)) continue;
+      const c = cost(n);
+      if (used + c > budget) continue;
+      keep.add(n.i);
+      used += c;
+    }
+  }
+  return { ...screen, truncated: true, nodes: screen.nodes.filter((n) => keep.has(n.i)) };
+}
+
+/**
+ * Formats a screen for the AI, wrapped as untrusted data (AGT-8).
+ * Every screen-derived value is escaped; free text is JSON-quoted on one line; bare
+ * values (class, id, flags, package) lose control characters. So screen text cannot end
+ * the block early or start a line that looks like an instruction. The screen is capped
+ * to the AGT-5 token budget first.
+ */
+export function formatScreenForModel(screen: ScreenSnapshot, budget = SCREEN_TOKEN_BUDGET): string {
+  const s = capScreen(screen, budget);
   return [
-    `<untrusted_screen app="${escapeAttr(screen.pkg)}" sid="${screen.sid}"${screen.truncated ? ' truncated="true"' : ''}>`,
-    ...lines,
+    `<untrusted_screen app="${escapeAttr(s.pkg)}" sid="${s.sid}"${s.truncated ? ' truncated="true"' : ''}>`,
+    ...s.nodes.map(formatNode),
     '</untrusted_screen>',
   ].join('\n');
 }

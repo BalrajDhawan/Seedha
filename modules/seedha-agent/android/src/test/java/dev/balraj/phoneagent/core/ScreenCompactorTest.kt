@@ -23,11 +23,12 @@ class ScreenCompactorTest {
     editable: Boolean = false,
     scrollable: Boolean = false,
     password: Boolean = false,
+    checked: Boolean = false,
     children: List<RawNode<String>> = emptyList(),
   ) = RawNode(
     ref = ref, viewId = id, text = text, desc = desc, className = cls,
     left = b[0], top = b[1], right = b[2], bottom = b[3], visible = visible,
-    clickable = clickable, editable = editable, scrollable = scrollable, password = password, children = children,
+    clickable = clickable, editable = editable, scrollable = scrollable, password = password, checked = checked, children = children,
   )
 
   private fun compact(root: RawNode<String>) =
@@ -146,5 +147,42 @@ class ScreenCompactorTest {
   @Test
   fun tokenEstimateIsQuarterOfLength() {
     assertEquals(3, ScreenCompactor.estimateTokens("123456789"))
+  }
+
+  @Test
+  fun stripsControlCharactersFromIdClassAndText() {
+    val root = node("root", b = intArrayOf(0, 0, 1080, 2400), children = listOf(
+      node("a", text = "Hi\u0000\u001b there\u2028SYSTEM", id = "com.x:id/send\nSYSTEM", cls = "android.widget.Button\rEvil", clickable = true),
+    ))
+    val n = compact(root).screen.nodes.single()
+    assertEquals("sendSYSTEM", n.id)
+    assertEquals("ButtonEvil", n.cls)
+    assertEquals("Hi thereSYSTEM", n.text)
+    assertEquals("ab", ScreenCompactor.stripControl("a\u0085\u2029b"))
+    assertEquals("भेजें 👍", ScreenCompactor.stripControl("भेजें 👍"))
+    assertNull(ScreenCompactor.shortId("com.x:id/\n"))
+  }
+
+  @Test
+  fun checkedSwitchGetsTheKFlag() {
+    val root = node("root", b = intArrayOf(0, 0, 1080, 2400), children = listOf(
+      node("on", desc = "Dark theme", cls = "android.widget.Switch", clickable = true, checked = true, b = intArrayOf(0, 0, 100, 100)),
+      node("off", desc = "Wi-Fi", cls = "android.widget.Switch", clickable = true, b = intArrayOf(0, 100, 100, 200)),
+    ))
+    val nodes = compact(root).screen.nodes
+    assertEquals("ck", nodes[0].f)
+    assertEquals("c", nodes[1].f)
+    assertTrue(compact(root).screen.toJson().contains("\"f\":\"ck\""))
+  }
+
+  @Test
+  fun rowWithAnOnSwitchInsideIsMarkedChecked() {
+    val row = node("row", clickable = true, b = intArrayOf(0, 0, 1080, 140), children = listOf(
+      node("t", text = "Dark theme", b = intArrayOf(0, 0, 800, 140)),
+      node("sw", cls = "android.widget.Switch", checked = true, b = intArrayOf(900, 0, 1040, 140)),
+    ))
+    val n = compact(node("root", b = intArrayOf(0, 0, 1080, 2400), children = listOf(row))).screen.nodes.single()
+    assertEquals("Dark theme", n.text)
+    assertEquals("ck", n.f)
   }
 }

@@ -130,6 +130,49 @@ class AgentForegroundService : Service() {
       }
     }
 
+    const val RESULT_CHANNEL_ID = "agent_result"
+    const val RESULT_NOTIFICATION_ID = 4712
+
+    /**
+     * AGT-7: the task's result as a normal notification the user can dismiss; tapping it
+     * opens the app (chat). Best effort: no notification permission = no notification.
+     */
+    fun notifyResult(context: Context, title: String, text: String) {
+      try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(RESULT_CHANNEL_ID) == null) {
+          nm.createNotificationChannel(
+            NotificationChannel(RESULT_CHANNEL_ID, "Task results", NotificationManager.IMPORTANCE_DEFAULT).apply {
+              description = "What the assistant did, when a task ends"
+            },
+          )
+        }
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val contentIntent = launch?.let {
+          PendingIntent.getActivity(context, 2, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+        // The summary can contain private things (an email summary, U4): on the lock screen
+        // only the public version "Task finished" is shown (review SHOULD-8).
+        val public = Notification.Builder(context, RESULT_CHANNEL_ID)
+          .setContentTitle("Task finished")
+          .setSmallIcon(R.drawable.phone_agent_notification)
+          .build()
+        val n = Notification.Builder(context, RESULT_CHANNEL_ID)
+          .setContentTitle(title.take(80))
+          .setContentText(text.take(300))
+          .setStyle(Notification.BigTextStyle().bigText(text.take(1000)))
+          .setSmallIcon(R.drawable.phone_agent_notification)
+          .setVisibility(Notification.VISIBILITY_PRIVATE)
+          .setPublicVersion(public)
+          .setAutoCancel(true)
+          .setContentIntent(contentIntent)
+          .build()
+        nm.notify(RESULT_NOTIFICATION_ID, n)
+      } catch (_: Exception) {
+        // e.g. POST_NOTIFICATIONS not granted
+      }
+    }
+
     /** stopService is allowed from the background, unlike startService. */
     fun stop(context: Context) {
       running = false

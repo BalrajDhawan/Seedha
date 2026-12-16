@@ -10,7 +10,7 @@
 | `/consent` | What the agent sees, where it goes, what is stored; "I understand and agree" (cannot skip) | ONB-3 |
 | `/permissions` | Phone setup: five steps with live ✓/✗ (restricted settings, Accessibility, microphone, notifications, battery + phone-maker tips). First-run: "Continue"/"Skip for now" → `/tutorial`. Later: Settings → Phone setup | ONB-2 |
 | `/tutorial` | Three safe sample commands (U1, U6, U4); "Try this" finishes setup and fills the home command box | ONB-4 |
-| `/` | Home: setup banner while Accessibility is off, command box + mic button (text-first or voice-first layout), sample commands link, accessibility status, practice demo (M0). AI arrives in M3/M4, voice and chat history in M6 | ONB-2, PRIV-4, AGT groundwork |
+| `/` | Home: setup banner while Accessibility is off, command box + mic button (text-first or voice-first layout); **Start runs the task with the connected AI (M4)** and shows "Step 4/25 · …" while it works; **Recent tasks** (command, ✓/✗/■/?, summary; on the phone only); sample commands link, accessibility status, practice demo (M0). Voice and the full chat come in M6 | ONB-2, PRIV-4, AGT-2/7 |
 | `/display` | Text and display: large text, high contrast, voice-first home (saved on the phone) | PRIV-4 |
 | `/settings` | Account (email, sign out), Phone and display (phone setup, sample commands, text and display), Privacy (export, delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4 |
 | `/delete-account` | Explains what is deleted, type DELETE, deletes server + phone data | PRIV-1 |
@@ -60,7 +60,7 @@ Settings stays reachable while signed out so the Debug screen (phone checkpoints
 ## AI connection (M3, `src/ai/`, `src/app/ai.tsx`)
 - `AiConnectionProvider.tsx` (inside the root layout): chosen provider, model per provider, which keys are saved (as masks only), ChatGPT sign-in state; actions save/remove key, pick model, test, sign in/out; `active()` gives the provider + model for a run.
 - Screens: `ai.tsx` (Settings → AI connection, and the "Connect an AI" link on home), `ai-help/[provider].tsx` (walkthrough). Both reachable during first-run setup too.
-- Home: Start says whether an AI is connected (real tasks in other apps come in M4); "Practice with your AI" runs the practice task with the real AI, fenced to the practice app.
+- Home: Start runs the command as a task with the connected AI (M4, `src/agent/task.ts`; see `agent.md`); without an AI it says "Connect an AI first". "Practice with your AI" runs the practice task with the real AI, fenced to the practice app.
 - Details: `ai-providers.md`.
 
 ## Remote config (`src/config/`)

@@ -41,12 +41,15 @@ class ScreenCompactor(
       var text = clean(node.text)
       val desc = clean(node.desc)
       var mergedChildren = false
+      var checked = node.checked
 
       if (node.clickable && !node.editable && node.children.isNotEmpty() && node.children.all { isTextOnlySubtree(it) }) {
         val childTexts = node.children.flatMap { collectTexts(it) }
         if (childTexts.isNotEmpty()) {
           text = clean(listOfNotNull(text).plus(childTexts).distinct().joinToString(" "))
         }
+        // A settings row whose (non-clickable) switch is on: the row carries the "on" state.
+        checked = checked || node.children.any { anyChecked(it) }
         mergedChildren = true
       }
       if (node.password) text = null
@@ -63,6 +66,7 @@ class ScreenCompactor(
             if (node.editable) append('e')
             if (node.scrollable) append('s')
             if (node.password) append('p')
+            if (checked) append('k')
           }
           nodes.add(
             CompactNode(
@@ -92,6 +96,9 @@ class ScreenCompactor(
     !node.clickable && !node.editable && !node.scrollable && !node.password &&
       node.children.all { isTextOnlySubtree(it) }
 
+  private fun <T> anyChecked(node: RawNode<T>): Boolean =
+    node.visible && (node.checked || node.children.any { anyChecked(it) })
+
   private fun <T> collectTexts(node: RawNode<T>): List<String> {
     if (!node.visible) return emptyList()
     val own = listOfNotNull(clean(node.text) ?: clean(node.desc))
@@ -100,22 +107,32 @@ class ScreenCompactor(
 
   private fun clean(s: String?): String? {
     if (s == null) return null
-    val t = s.replace(Regex("\\s+"), " ").trim()
+    val t = stripControl(s.replace(Regex("\\s+"), " ")).trim()
     if (t.isEmpty()) return null
     return if (t.length > maxTextLength) t.substring(0, maxTextLength) + "…" else t
   }
 
   companion object {
+    /**
+     * Removes control characters (C0, DEL, C1) and line/paragraph separators. Ids, class names
+     * and package names are not quoted in the text sent to the AI, so a raw newline there could
+     * start a fake instruction line (AGT-8; the JS formatter strips them as well).
+     */
+    fun stripControl(s: String): String =
+      s.filterNot { it.isISOControl() || it == '\u2028' || it == '\u2029' }
+
     fun shortId(viewId: String?): String? {
       if (viewId.isNullOrBlank()) return null
       val slash = viewId.lastIndexOf('/')
-      return if (slash >= 0) viewId.substring(slash + 1) else viewId
+      val id = stripControl(if (slash >= 0) viewId.substring(slash + 1) else viewId)
+      return id.ifBlank { null }
     }
 
     fun shortClass(className: String?): String? {
       if (className.isNullOrBlank()) return null
       val dot = className.lastIndexOf('.')
-      return if (dot >= 0) className.substring(dot + 1) else className
+      val cls = stripControl(if (dot >= 0) className.substring(dot + 1) else className)
+      return cls.ifBlank { null }
     }
 
     /** Rough token estimate (~4 characters per token), logged for cost tracking (AGT-5). */

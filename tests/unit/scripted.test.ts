@@ -40,6 +40,7 @@ describe('runAgent limits and failures', () => {
     scroll: async () => ({ ok: true }),
     back: async () => ({ ok: true }),
     home: async () => ({ ok: true }),
+    openIntent: async () => ({ ok: true }),
     openApp: async () => ({ ok: true }),
     waitForChange: async () => true,
     sleep: async () => {},
@@ -109,6 +110,7 @@ describe('STOP cancels AI calls and waits; provider errors are typed', () => {
       scroll: async () => ({ ok: true }),
       back: async () => ({ ok: true }),
       home: async () => ({ ok: true }),
+      openIntent: async () => ({ ok: true }),
       openApp: async () => ({ ok: true }),
       // A wait that never ends on its own: only STOP can get the loop past it.
       waitForChange: () => new Promise<boolean>(() => {}),

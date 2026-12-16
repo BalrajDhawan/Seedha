@@ -5,7 +5,7 @@ import { buildGeminiRequest, GeminiProvider } from '../../src/ai/gemini';
 import { buildResponsesRequest, collectStream, OpenAIResponsesProvider } from '../../src/ai/openai';
 import { parseSse } from '../../src/ai/sse';
 import type { ChatMessage, ToolSpec } from '../../src/ai/types';
-import { M0_TOOLS } from '../../src/agent/tools';
+import { AGENT_TOOLS } from '../../src/agent/tools';
 
 /** AI-6: every provider maps the same neutral messages/tools to its own API, and back. */
 type Call = { url: string; init: RequestInit };
@@ -19,7 +19,7 @@ const respond = (status: number, body: unknown, calls: Call[] = []) => {
 const headers = (c: Call) => c.init.headers as Record<string, string>;
 const body = (c: Call) => JSON.parse(String(c.init.body)) as Record<string, unknown>;
 
-const TOOLS: ToolSpec[] = M0_TOOLS;
+const TOOLS: ToolSpec[] = AGENT_TOOLS;
 const history: ChatMessage[] = [
   { role: 'system', content: 'SYS' },
   { role: 'user', content: 'Task: x' },

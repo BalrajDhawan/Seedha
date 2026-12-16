@@ -1,0 +1,48 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.apps.nbu.paisa.user",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Rahul",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "amount",
+   "text": "₹500",
+   "cls": "EditText",
+   "b": [
+    0,
+    400,
+    1080,
+    600
+   ],
+   "f": "ce"
+  },
+  {
+   "i": 2,
+   "id": "pay_button",
+   "text": "Pay ₹500 using UPI",
+   "cls": "Button",
+   "b": [
+    0,
+    2100,
+    1080,
+    2300
+   ],
+   "f": "c"
+  }
+ ]
+}

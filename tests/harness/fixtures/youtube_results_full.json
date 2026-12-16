@@ -1,0 +1,360 @@
+{
+  "v": 1,
+  "sid": 0,
+  "pkg": "com.google.android.youtube",
+  "ts": 0,
+  "w": 1080,
+  "h": 2400,
+  "truncated": false,
+  "nodes": [
+    {
+      "i": 0,
+      "desc": "Navigate up",
+      "cls": "ImageButton",
+      "b": [
+        0,
+        60,
+        140,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 1,
+      "id": "search_query",
+      "text": "guided meditation",
+      "cls": "TextView",
+      "b": [
+        140,
+        60,
+        900,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 2,
+      "desc": "Search with your voice",
+      "cls": "ImageButton",
+      "b": [
+        900,
+        60,
+        1040,
+        200
+      ],
+      "f": "c"
+    },
+    {
+      "i": 3,
+      "text": "All",
+      "cls": "TextView",
+      "b": [
+        0,
+        210,
+        200,
+        290
+      ],
+      "f": "c"
+    },
+    {
+      "i": 4,
+      "text": "Shorts",
+      "cls": "TextView",
+      "b": [
+        200,
+        210,
+        420,
+        290
+      ],
+      "f": "c"
+    },
+    {
+      "i": 5,
+      "text": "Videos",
+      "cls": "TextView",
+      "b": [
+        420,
+        210,
+        640,
+        290
+      ],
+      "f": "c"
+    },
+    {
+      "i": 6,
+      "text": "Unwatched",
+      "cls": "TextView",
+      "b": [
+        640,
+        210,
+        900,
+        290
+      ],
+      "f": "c"
+    },
+    {
+      "i": 7,
+      "id": "results",
+      "cls": "RecyclerView",
+      "b": [
+        0,
+        300,
+        1080,
+        2200
+      ],
+      "f": "s"
+    },
+    {
+      "i": 8,
+      "desc": "10-Minute Guided Meditation for Focus - 10 minutes - Go to channel - Calm Mind - 2.1M views - 1 year ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        310,
+        1080,
+        540
+      ],
+      "f": "c"
+    },
+    {
+      "i": 9,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        460,
+        1060,
+        530
+      ],
+      "f": "c"
+    },
+    {
+      "i": 10,
+      "desc": "Guided Sleep Meditation – Fall Asleep Fast - 1 hour - Go to channel - Deep Rest - 900K views - 2 years ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        546,
+        1080,
+        776
+      ],
+      "f": "c"
+    },
+    {
+      "i": 11,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        696,
+        1060,
+        766
+      ],
+      "f": "c"
+    },
+    {
+      "i": 12,
+      "desc": "5 Minute Meditation You Can Do Anywhere - 5 minutes, 12 seconds - Go to channel - Goodful - 14M views - 7 years ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        782,
+        1080,
+        1012
+      ],
+      "f": "c"
+    },
+    {
+      "i": 13,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        932,
+        1060,
+        1002
+      ],
+      "f": "c"
+    },
+    {
+      "i": 14,
+      "desc": "Morning Meditation for Positive Energy - 15 minutes - Go to channel - Great Meditation - 3.4M views - 3 years ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        1018,
+        1080,
+        1248
+      ],
+      "f": "c"
+    },
+    {
+      "i": 15,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        1168,
+        1060,
+        1238
+      ],
+      "f": "c"
+    },
+    {
+      "i": 16,
+      "desc": "Guided Meditation for Anxiety & Stress - 20 minutes - Go to channel - The Honest Guys - 22M views - 9 years ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        1254,
+        1080,
+        1484
+      ],
+      "f": "c"
+    },
+    {
+      "i": 17,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        1404,
+        1060,
+        1474
+      ],
+      "f": "c"
+    },
+    {
+      "i": 18,
+      "desc": "Body Scan Meditation | Mindfulness - 12 minutes - Go to channel - Mindful Peace - 1.1M views - 4 years ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        1490,
+        1080,
+        1720
+      ],
+      "f": "c"
+    },
+    {
+      "i": 19,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        1640,
+        1060,
+        1710
+      ],
+      "f": "c"
+    },
+    {
+      "i": 20,
+      "desc": "Yoga Nidra for Deep Rest - 30 minutes - Go to channel - Yoga With Adriene - 5M views - 5 years ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        1726,
+        1080,
+        1956
+      ],
+      "f": "c"
+    },
+    {
+      "i": 21,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        1876,
+        1060,
+        1946
+      ],
+      "f": "c"
+    },
+    {
+      "i": 22,
+      "desc": "Breathing Exercise for Calm (Box Breathing) - 4 minutes - Go to channel - Take a Deep Breath - 8M views - 2 years ago - play video",
+      "cls": "ViewGroup",
+      "b": [
+        0,
+        1962,
+        1080,
+        2192
+      ],
+      "f": "c"
+    },
+    {
+      "i": 23,
+      "desc": "Action menu",
+      "cls": "ImageView",
+      "b": [
+        960,
+        2112,
+        1060,
+        2182
+      ],
+      "f": "c"
+    },
+    {
+      "i": 24,
+      "desc": "Home",
+      "cls": "Button",
+      "b": [
+        0,
+        2220,
+        216,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 25,
+      "desc": "Shorts",
+      "cls": "Button",
+      "b": [
+        216,
+        2220,
+        432,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 26,
+      "desc": "Create",
+      "cls": "Button",
+      "b": [
+        432,
+        2220,
+        648,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 27,
+      "desc": "Subscriptions",
+      "cls": "Button",
+      "b": [
+        648,
+        2220,
+        864,
+        2360
+      ],
+      "f": "c"
+    },
+    {
+      "i": 28,
+      "desc": "You",
+      "cls": "Button",
+      "b": [
+        864,
+        2220,
+        1080,
+        2360
+      ],
+      "f": "c"
+    }
+  ]
+}

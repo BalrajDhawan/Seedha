@@ -9,7 +9,7 @@ package dev.balraj.phoneagent.core.screen
  *  desc  content description
  *  cls   short class name ("android.widget.Button" -> "Button")
  *  b     bounds [left, top, right, bottom] in screen pixels
- *  f     flags: c = clickable, e = editable, s = scrollable, p = password
+ *  f     flags: c = clickable, e = editable, s = scrollable, p = password, k = checked (switch/checkbox on)
  */
 data class CompactNode(
   val i: Int,
