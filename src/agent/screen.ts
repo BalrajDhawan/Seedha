@@ -91,7 +91,10 @@ export function formatNode(n: ScreenNode): string {
   if (n.text) parts.push(JSON.stringify(escapeUntrusted(n.text)));
   if (n.desc) parts.push(`desc=${JSON.stringify(escapeUntrusted(n.desc))}`);
   if (n.id) parts.push(`id=${bare(n.id)}`);
-  if (n.f) parts.push(`{${bare(n.f).replace(/[^cespk]/g, '')}}`);
+  const flags = n.f ? bare(n.f).replace(/[^cesp]/g, '') : '';
+  if (flags) parts.push(`{${flags}}`);
+  // Spelled out: small models misread a one-letter flag for "switch is on".
+  if (n.f?.includes('k')) parts.push('ON');
   return parts.join(' ');
 }
 

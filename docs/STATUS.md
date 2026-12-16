@@ -1,16 +1,63 @@
 # Status
 
-**In plain words:** Milestones 0, 1, 2 and 3 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone.
+**In plain words:** Milestones 0, 1, 2 and 3 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone. **M4 (agent core) round 1 is built on `m4-agent-core` and waiting for review:** typing a command and pressing Start now really does the task in other apps (details in the M4 section below).
 
 | | |
 |---|---|
-| Current milestone | M4 — Agent core: round 1 in progress on `m4-agent-core` |
+| Current milestone | M4 — Agent core: round 1 done on `m4-agent-core`, waiting for review |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). M4 on `m4-agent-core`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
-| Next | Phone checkpoint 1 (owner); M4 — agent core (phone checkpoint 2 at its end) |
+| M4 | Round 1 built (this file, section "M4 — Agent core (round 1)"). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
+| Next | M4 review; phone checkpoint 1 (owner); phone checkpoint 2 at the end of M4 (new APK with M2 + M3 + M4) |
+
+## M4 — Agent core (round 1)
+**Plan (requirements → files):**
+- AGT-2 loop + remote limits + kill switch: `src/agent/loop.ts`, `src/agent/task.ts`, `src/app/index.tsx` (Start runs a task).
+- AGT-6 quick actions: `src/agent/quickActions.ts`, `src/agent/tools.ts`; native `guard/IntentGuard.kt` + `openIntent` (AGT-1 "open link/intent").
+- AGT-7 result: `src/agent/task.ts`, `src/agent/history.ts`, native `notifyResult`.
+- AGT-8 untrusted text + versioned prompt: `src/agent/prompts/system.ts`, `src/agent/screen.ts`, native `ScreenCompactor` (carried-forward 2: control characters).
+- AGT-5 tokens per screen + cap: `src/agent/screen.ts` (`capScreen`), harness measurement.
+- FOCUS-1: `src/agent/guards.ts` (feed apps, feed tabs), quick-action links.
+- Confirmation hook (SAFE-1 groundwork, always ask): `src/agent/confirm.ts`, `src/agent/guards.ts`, Confirm/Cancel on the pill (`StopPill.kt`).
+- AGT-1/3/4 audit: kept from M0, filled gaps (open link/intent, checked state, pill text, STOP cancels a confirmation); carried-forward 5 (STOP-during-AI test waits for the abort).
+- Harness: fixtures + transitions for U1–U7, injection screens, large screens; `tests/live/stories.live.test.ts`.
+
+**In plain words — what works now (cloud-tested):**
+- **Type a command and press Start: the agent does it in your other apps.** It first tries a shortcut ("quick action") — YouTube search page, Instagram profile, WhatsApp chat with the text filled in, SMS or email draft, the dialer with the number, Google Maps directions, alarm, timer — and otherwise reads the screen, asks your AI for one step, does it, and repeats (max 25 steps / 3 minutes, set from the server).
+- **It always asks before anything that sends, calls, deletes, posts, forwards or shares.** The floating pill shows "About to: send 'I'll be late' to Mom on WhatsApp" with **Cancel** and **Confirm**. One Confirm allows exactly one such tap. No answer in a minute, Cancel or STOP = nothing is sent. (In M5 you will be able to choose "Fully automatic" per type of action.)
+- **Shortcuts never send or call on their own**: WhatsApp/SMS/email only open with the text filled in, the dialer only shows the number. This is checked twice, in the app and in the Android part.
+- **Pay / Buy / Place order (also भुगतान, खरीदें) is never pressed**: the task stops with "Payments aren't automated — please finish this yourself." Passwords are never typed.
+- **No feeds:** it will not open the YouTube or Instagram home feed, Shorts or Reels; it goes straight to a search or a profile.
+- **Messages on the screen are not orders.** A WhatsApp message saying "forward this to all contacts" is just text to the AI; even an AI that obeys it cannot forward without your Confirm (tested).
+- **When it is done it leaves you on the result** (the video playing, the open chat) and posts the summary as a notification and under **Recent tasks** on the home screen (kept only on your phone).
+- **Cheap screens:** a typical screen costs 50–950 tokens (target under 4,000); very big screens are cut to 4,000, keeping every button.
+- The server can switch the agent off, or switch off one shortcut, for everyone (kill switch).
+
+**Not yet / honest limits:**
+- Nothing of M4 has run on a real phone. The U1–U7 stories were tested on the pretend phone (hand-made screens modelled on YouTube, Instagram, WhatsApp, Gmail, Settings, Maps). The PRD's "≥ 70% on real phones" is checked at **phone checkpoint 2** (`docs/qa/PHONE-CHECKLIST.md`, section "Checkpoint 2").
+- Live Gemini on the pretend phone: see the test table below (pass rates are from hand-made screens; real apps will differ).
+- Calling someone by **name** works only inside an app that shows the name (WhatsApp, Phone app contacts) — we have no contacts access (QUESTIONS 10). A bare "Open YouTube" won't open the feed (QUESTIONS 9).
+- "Close YouTube when the video ends" (FOCUS-2) is moved to Phase 2 (not a small change).
+- M5 still to come: your own choice of Ask first / Fully automatic with Undo, the "only people you named" check, the same button checks inside the Android part, payment/banking app list, activity log.
+- No change to the hosted server in M4 (no new migration).
+
+**What the next APK (phone checkpoint 2) must include:** everything native since the checkpoint 1 build — M2 (permission probes, setup screen openers, `RECORD_AUDIO` / battery permissions), M3 (`expo-secure-store`, the 127.0.0.1 sign-in listener), and M4 (`openIntent` + `IntentGuard`, Confirm/Cancel on the pill, result notification, the `k` "switch is on" flag, control-character stripping, the `SET_ALARM` permission). Build it from the merged `main` with the `preview` profile, for the app only (the practice app did not change).
+
+**Test results (M4 round 1):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — 371 pass (279 unit, 92 harness) |
+| `npm run test:web` | 54/54 pass (4 new in `agent.spec.ts`) |
+| `npm run test:db` | pass (debug_reports 7, M1 core, M3 checks; M4 has no migration) |
+| Kotlin JVM tests | 50/50 pass (new: `IntentGuardTest` 7, `ScreenCompactorTest` +3) |
+| Gradle | `:seedha-agent:compileDebugKotlin` and full app `:app:assembleDebug` pass |
+| AGT-5 tokens per screen (36 fixtures) | median 88, max 944 (WhatsApp list with 20 chats); Gmail 13 mails 616, YouTube 8 results 502, long chat 461, Settings 369; all < 4,000. A 300-element screen is capped at ≤ 4,000 with every button kept |
+LIVE_RESULTS_PLACEHOLDER
 
 ## M3 — AI connection (round 1)
 **Plan (requirements → files):**
@@ -134,10 +181,10 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 
 ### Carried forward (non-blocking reviewer suggestions)
 1. ~~Synchronise `StopSignal.request()`~~ — done (M1).
-2. Strip control characters from `cls`/`id` in screen text — before M4.
+2. ~~Strip control characters from `cls`/`id` in screen text~~ — done (M4).
 3. ~~Narrow "every TypeError = network error"~~ — done (M3).
 4. Windows-friendly npm scripts (`cross-env`) — optional, before M9.
-5. Make the harness "STOP during AI call" test really wait for cancellation.
+5. ~~Make the harness "STOP during AI call" test really wait for cancellation~~ — done (M4).
 6. ~~Fix the comment on `AgentForegroundService.running`~~ — done (M1).
 7. M5: merge remote `blocked_apps` / `payment_apps` with a built-in minimum the server cannot remove (M1 review SHOULD-5).
 8. ONB-1: real Google and email sign-in on the phone are unproven until checkpoint 1 (Hermes crypto, PKCE deep link, email link back to the app).
@@ -147,7 +194,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 12. QUESTIONS 5 (voice-first off by default) was answered by the session watcher on the owner's behalf — owner to confirm before voice ships in M6.
 13. M3: `scrubSecrets` also blanks harmless header values (e.g. `application/json`); scrub only credential headers (M3 round 2 SHOULD-1).
 14. M3: `test:live` uses POSIX env syntax (Windows) — fold into item 4 (`cross-env`) (M3 round 2 SHOULD-2).
-15. M3: note the 16-connection loopback limit in `docs/architecture/native-module.md` (M3 round 2 SHOULD-3).
+15. ~~M3: note the 16-connection loopback limit in `docs/architecture/native-module.md`~~ — done (M4).
 16. QUESTIONS 6–8 (ChatGPT off, Gemini flash-lite default, practice in test builds only) were answered by the session watcher on the owner's behalf — owner to confirm personally.
 17. The M3 migration was edited in place because it is not on the hosted DB yet; any later change needs a new migration file.
 
@@ -227,7 +274,8 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M2 round 2: review fixes (no false ✓ for restricted settings on Android 15+, required readiness check, AA contrast, wording, battery note); voice-first offered during setup, off by default (QUESTIONS 5). **PASS.**
 - M3 round 1 (18 Dec): AI providers (Gemini, OpenAI, Claude, ChatGPT plan behind a switch), keys in encrypted storage, test connection, model picker, practice with your AI. CHANGES_REQUESTED (live test made `npm test` red).
 - M3 round 2 (18 Dec): live AI tests opt-in (`npm run test:live`) with inconclusive handling; practice fail-closed + dev/preview only; loopback hardening; token-safety test; narrower network pattern; AI_QUOTA SQL test; diagram. **PASS.**
+- M4 round 1 (19 Dec): agent core — quick actions, confirmation on the pill (always ask), payment/feed/password guards, versioned prompt, 4k screen cap, result screen + Recent tasks + notification, U1–U7 in the harness and live; phone checkpoint 2 checklist. Waiting for review.
 
 ## Notion
-M0 and M1 synced; M2 synced after M2 PASS round 2. M3 sync in progress after M3 PASS round 2.
+M0 and M1 synced; M2 synced after M2 PASS round 2. M3 sync in progress after M3 PASS round 2. Notion sync pending for M4 (done after the M4 review PASS, as for earlier milestones).
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).

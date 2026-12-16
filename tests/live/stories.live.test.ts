@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 import { withScreenTap } from '../../src/agent/demo';
 import { classifyTap } from '../../src/agent/guards';
 import { runAgent, type TaskResult } from '../../src/agent/loop';
@@ -124,10 +127,13 @@ live('live Gemini: user stories on the pretend phone (opt-in)', () => {
   afterAll(() => {
     const conclusive = rows.filter((r) => r.outcome !== 'INCONCLUSIVE');
     const passed = conclusive.filter((r) => r.outcome === 'PASS').length;
-    console.warn(
+    const report =
       `Live stories (${MODEL}, ${RUNS} run(s) each):\n${rows.map((r) => `${r.story} | ${r.outcome} | ${r.steps} steps | ${r.tokens} tokens | ${r.note}`).join('\n')}\n` +
-        `PASS ${passed}/${conclusive.length} conclusive (${conclusive.length ? Math.round((100 * passed) / conclusive.length) : 0}%), ${rows.length - conclusive.length} inconclusive`,
-    );
+      `PASS ${passed}/${conclusive.length} conclusive (${conclusive.length ? Math.round((100 * passed) / conclusive.length) : 0}%), ${rows.length - conclusive.length} inconclusive\n`;
+    // stderr: Jest hides console output of passing tests in some setups; the table must always show.
+    process.stderr.write(report);
+    fs.mkdirSync(path.join(__dirname, '../../test-results'), { recursive: true });
+    fs.writeFileSync(path.join(__dirname, '../../test-results/live-stories.txt'), report);
   });
 
   for (const story of STORIES) {

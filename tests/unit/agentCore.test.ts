@@ -216,6 +216,11 @@ describe('screen text (carried-forward 2 + AGT-5 cap)', () => {
     expect(stripControl('भेजें 👍 ok\t\u0085 ')).toBe('भेजें 👍 ok');
   });
 
+  it('a switch that is on is spelled out as ON (flag k)', () => {
+    expect(formatNode({ i: 3, id: 'switchWidget', desc: 'Dark theme', cls: 'Switch', b: [0, 0, 1, 1], f: 'ck' })).toBe('[3] Switch desc="Dark theme" id=switchWidget {c} ON');
+    expect(formatNode({ i: 3, cls: 'Switch', b: [0, 0, 1, 1], f: 'c' })).toBe('[3] Switch {c}');
+  });
+
   it('formatNode keeps free text quoted on one line', () => {
     expect(formatNode({ i: 2, text: 'a\nb', desc: 'x"y', b: [0, 0, 1, 1] })).toBe('[2] "a\\nb" desc="x\\"y"');
   });

@@ -43,6 +43,13 @@ The PRD's test for AI-5 needs a ChatGPT **Plus or Pro** account on your phone. W
 ### 17. AI keys for your own phone test (M3)
 Create a free Gemini key (the app's "How to get a key" explains it) and, if you like, OpenAI / Claude keys with a little credit. Paste them **only in the app** (Settings → AI connection) — never in chat, GitHub or a document.
 
+### 18. Phone checkpoint 2 — real tasks in YouTube, WhatsApp, Gmail (end of M4)
+When M4 has passed review and is merged, Claude builds a new preview APK (it includes M2 + M3 + M4). Then:
+1. Install the new APK over the old one (the practice app stays as it is).
+2. Make sure YouTube, WhatsApp, Gmail, Google Maps and the Clock app are on the phone (Instagram optional). In WhatsApp, the commands use chats named "Mom" and "Papa" — use any two real names you like instead and change the commands.
+3. Follow `docs/qa/PHONE-CHECKLIST.md` → "Checkpoint 2" (each command 3 times, ✓/✗ per run), then send a debug report from the Debug screen and tell Claude.
+4. Please also answer QUESTIONS 9 ("Open YouTube" and feeds) and 10 (calling by name without contacts access).
+
 ## Optional
 ### 8. Full local Supabase stack in cloud sessions
 Not needed. `supabase start` could not download some images (blocked host `pkg-containers.githubusercontent.com`, Docker Hub rate limits); tests use a lighter setup. To enable it, add `pkg-containers.githubusercontent.com` to the allowed domains.
