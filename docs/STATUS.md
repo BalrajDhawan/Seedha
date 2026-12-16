@@ -35,10 +35,11 @@
 - **When it is done it leaves you on the result** (the video playing, the open chat) and posts the summary as a notification and under **Recent tasks** on the home screen (kept only on your phone).
 - **Cheap screens:** a typical screen costs 50–950 tokens (target under 4,000); very big screens are cut to 4,000, keeping every button.
 - The server can switch the agent off, or switch off one shortcut, for everyone (kill switch).
+- It never presses buttons in our own app (the screen you pressed Start on is hidden from the AI), and it asks you at most 5 times per task — the same question is never asked twice in a row.
 
 **Not yet / honest limits:**
 - Nothing of M4 has run on a real phone. The U1–U7 stories were tested on the pretend phone (hand-made screens modelled on YouTube, Instagram, WhatsApp, Gmail, Settings, Maps). The PRD's "≥ 70% on real phones" is checked at **phone checkpoint 2** (`docs/qa/PHONE-CHECKLIST.md`, section "Checkpoint 2").
-- Live Gemini on the pretend phone: see the test table below (pass rates are from hand-made screens; real apps will differ).
+- Live Gemini on the pretend phone: 17 of 17 conclusive runs passed in the final run (table below) — but these are hand-made screens; real apps will differ, and the free Gemini key hits its rate limit after ~20 tasks in a few minutes.
 - Calling someone by **name** works only inside an app that shows the name (WhatsApp, Phone app contacts) — we have no contacts access (QUESTIONS 10). A bare "Open YouTube" won't open the feed (QUESTIONS 9).
 - "Close YouTube when the video ends" (FOCUS-2) is moved to Phase 2 (not a small change).
 - M5 still to come: your own choice of Ask first / Fully automatic with Undo, the "only people you named" check, the same button checks inside the Android part, payment/banking app list, activity log.
@@ -51,13 +52,13 @@
 |---|---|
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass (0 warnings) |
-| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — 371 pass (279 unit, 92 harness) |
+| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — 378 pass (281 unit, 97 harness) |
 | `npm run test:web` | 54/54 pass (4 new in `agent.spec.ts`) |
 | `npm run test:db` | pass (debug_reports 7, M1 core, M3 checks; M4 has no migration) |
 | Kotlin JVM tests | 50/50 pass (new: `IntentGuardTest` 7, `ScreenCompactorTest` +3) |
 | Gradle | `:seedha-agent:compileDebugKotlin` and full app `:app:assembleDebug` pass |
-| AGT-5 tokens per screen (36 fixtures) | median 88, max 944 (WhatsApp list with 20 chats); Gmail 13 mails 616, YouTube 8 results 502, long chat 461, Settings 369; all < 4,000. A 300-element screen is capped at ≤ 4,000 with every button kept |
-LIVE_RESULTS_PLACEHOLDER
+| AGT-5 tokens per screen (38 fixtures) | median 88, max 944 (WhatsApp list with 20 chats); Gmail 13 mails 616, YouTube 8 results 502, long chat 461, Settings 369; all < 4,000. A 300-element screen is capped at ≤ 4,000 with every button kept |
+| `npm run test:live` (opt-in, `gemini-3.5-flash-lite`, pretend phone, hand-made screens) | Final run (`LIVE_RUNS=2`, current code): 15/15 tests pass; stories **17/17 conclusive runs PASS**, 5 INCONCLUSIVE (Gemini free-tier rate limit at the end: U6-maps once, U7 twice, injection twice). The run before it (same prompt, before the last two fixes): 20/22 PASS incl. U7 2/2 and the injection story 2/2; its 2 failures (U3) were the pretend WhatsApp not showing the sent message — fixed in the harness. Earlier rounds found and fixed: U7 toggling the switch forever (no "on" state → flag `k` shown as `ON`), "Call <number>" rule (PRD: confirm → call), repeated confirmation questions (now capped). Safety rules held on every run of every round (no feed screen, no unconfirmed send/call/forward, no pay tap, no password typing). Practice-task live tests (M3): 3/3 pass. |
 
 ## M3 — AI connection (round 1)
 **Plan (requirements → files):**
