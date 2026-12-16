@@ -104,7 +104,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 | `npm test` (Jest) | 165/165 pass (132 unit, 33 harness) |
 | `npm run test:web` (Playwright, fake backend) | 35/35 pass (18 earlier + 17 new) |
 | Kotlin module compile + JVM tests | pass (25/25: 19 earlier + 6 new) |
-| Full app `:app:assembleDebug` | see hand-off |
+| Full app `:app:assembleDebug` (manifest has `RECORD_AUDIO` + `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) | pass |
 
 ## What works now (tested in the cloud)
 - **M0:** app skeleton; Android part (read screen as compact list, tap, type, scroll, back/home, open apps, STOP pill, task notification, password guard, last-20-screens recorder); practice app; pretend-phone harness; AGT-9 background test in both loop modes; hidden Debug screen and debug reports.
