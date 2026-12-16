@@ -20,7 +20,7 @@ You are working on **Seedha**, a free, fully open-source (Apache-2.0, public Git
 
 - `developer` — writes code and tests for one milestone at a time.
 - `reviewer` — reads code against the PRD, writes `docs/review/…`, verdict PASS or CHANGES_REQUESTED. Never edits app code.
-- `qa` — writes test cases, runs them on the Android emulator sandbox, writes `docs/qa/…` with bugs. Never edits app code (may edit test code and the sandbox target app).
+- `qa` — writes test cases, runs them in the cloud sandbox (pretend-phone harness, browser build) and via the phone checklist, writes `docs/qa/…` with bugs. Never edits app code (may edit test code and the sandbox target app).
 
 The orchestration loop is described in `prompts/00-kickoff.md`.
 

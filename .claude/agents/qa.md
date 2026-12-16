@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Writes and runs end-to-end test cases for Seedha on Android emulators (the sandbox) before release. Files bugs mapped to PRD requirement IDs. May edit test code and the sandbox target app, never app code.
+description: Writes and runs end-to-end test cases for Seedha (cloud harness, browser build, phone checklist) before release. Files bugs mapped to PRD requirement IDs. May edit test code and the sandbox target app, never app code.
 model: inherit
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---
