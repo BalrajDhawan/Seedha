@@ -11,9 +11,14 @@
 
 ## Handoff for the next session
 
-The next session has `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` (= `segbxlrmspfinytjqdrw`, Mumbai, free plan). Work from `main` after the owner merges `m1-accounts` (or from `m1-accounts` if it is not merged yet). Run `npm ci` first; the environment setup script already installs the Android SDK.
+The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` (= `segbxlrmspfinytjqdrw`, Mumbai, free plan) and `SUPABASE_DB_PASSWORD`. Allowed domains include `*.supabase.co`, `*.pooler.supabase.com`, `api.supabase.com`, `generativelanguage.googleapis.com`, `api.notion.com`, `expo.dev`, `*.expo.dev`, `dl.google.com`. Work from `main` after the owner merges `m1-accounts` (or from `m1-accounts` if it is not merged yet). Run `npm ci` first; the environment setup script already installs the Android SDK.
 
-**If a command reports a blocked site** (the Supabase CLI talks to `api.supabase.com` and, for `db push`, `*.pooler.supabase.com`), add it to HUMAN-TODO 11 and continue with the EAS steps. If `supabase link` asks for the database password, the owner must add `SUPABASE_DB_PASSWORD` to the environment (HUMAN-TODO 11).
+**Owner-side state (2026-12-17):**
+- Done: Expo, Gemini, Supabase project + tokens + DB password, setup script, Google OAuth client + Supabase Google provider, email provider (Confirm email on, OTP length 6), redirect allow-list `phoneagent://auth-callback`, `http://localhost:8081`.
+- **Still pending (owner):** Gmail custom SMTP sender, then add `Your sign-in code: {{ .Token }}` to the **Magic Link** and **Confirm signup** templates. Until then the hosted project emails links only (the app handles links on the same phone). Don't block on this — phone checkpoint 1 can use Google sign-in.
+- **Site URL is currently `phoneagent://auth-callback`** (owner set it before seeing the M1 round-3 review). The reviewer (M1-round3 SHOULD-1) recommends leaving it at an `http(s)` address: flows the app didn't start (dashboard magic links, invites, email-change) fall back to the Site URL with tokens in the link, and another app could claim the `phoneagent://` scheme. **Owner decision pending** — ask before changing it; do not change it without the owner's OK.
+
+**If a command reports a blocked site**, add it to HUMAN-TODO 11 and continue with the EAS steps.
 
 1. **Deploy the backend**
    ```
