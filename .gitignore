@@ -1,0 +1,48 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.p8
+*.pem
+*.key
+google-services.json
+credentials.json
+service-account*.json
+
+# Node / Expo
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# Native build output (Expo prebuild generates android/ — keep it out of git)
+/android/
+/ios/
+**/build/
+.gradle/
+local.properties
+.kotlin/
+*.apk
+*.aab
+*.idea/
+.cxx/
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+
+# OS
+.DS_Store
