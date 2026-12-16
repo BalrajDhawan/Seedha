@@ -61,3 +61,16 @@ describe('AGT-9 native loop runner', () => {
     await expect(runNativeLoopTest(mod)).resolves.toMatchObject({ mode: 'native', survived: true });
   });
 });
+
+describe('mock native module', () => {
+  it('STOP wakes a long sleep and fires onStop', async () => {
+    const mod = createMockAgentModule();
+    const onStop = jest.fn();
+    mod.addListener('onStop', onStop);
+    const sleeping = mod.sleep(60_000);
+    mod.requestStop();
+    await expect(sleeping).resolves.toBe(false);
+    expect(onStop).toHaveBeenCalledTimes(1);
+    await expect(mod.sleep(60_000)).resolves.toBe(false);
+  });
+});

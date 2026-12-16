@@ -1,6 +1,6 @@
 import { scenarios, SANDBOX } from './scenarios';
 import { runScenario } from './runner';
-import { listFixtures, loadFixture, loadTransitions } from './simulator';
+import { listFixtures, loadFixture, loadTransitions, type SimulatedPhone } from './simulator';
 import { tapWhere, typeWhere } from '../../src/ai/scripted';
 import { DEMO_MESSAGE } from '../../src/agent/demo';
 
@@ -30,6 +30,8 @@ describe('sandbox demo (mirrors the on-phone checkpoint 1 demo)', () => {
   });
 });
 
+const phoneRef: { current: SimulatedPhone | null } = { current: null };
+
 describe('loop behaviour on the pretend phone', () => {
   it('stops when STOP is pressed mid-task (USER_CANCELLED)', async () => {
     let reads = 0;
@@ -48,6 +50,27 @@ describe('loop behaviour on the pretend phone', () => {
     expect(result.status).toBe('cancelled');
     expect(result.error).toBe('USER_CANCELLED');
     expect(phone.current).toBe('sandbox_contacts');
+  });
+
+  it('STOP during the AI call cancels it on the pretend phone', async () => {
+    const { result } = await runScenario({
+      name: 'stop-during-ai',
+      covers: ['AGT-4'],
+      command: 'x',
+      script: [
+        { name: 'open_app', args: { package: SANDBOX } },
+        ({ screen }) => {
+          // Simulates the user pressing STOP while the AI is "thinking".
+          phoneRef.current?.requestStop();
+          return { name: 'tap', args: { index: screen?.nodes[1]?.i ?? -1 } };
+        },
+      ],
+      setup: (p) => {
+        phoneRef.current = p;
+      },
+    });
+    expect(result.error).toBe('USER_CANCELLED');
+    expect(result.steps.map((s) => s.tool)).toEqual(['open_app']);
   });
 
   it('refuses to type into a password field (native guard mirrored)', async () => {

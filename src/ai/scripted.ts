@@ -1,6 +1,7 @@
 import type { ScreenSnapshot, NodeMatch } from '../agent/screen';
 import { findNode } from '../agent/screen';
-import type { AIProvider, ChatMessage, ProviderResponse, ToolCall, ToolSpec } from './types';
+import { abortError } from '../agent/errors';
+import type { AIProvider, ChatMessage, CompleteInput, ProviderResponse, ToolCall, ToolSpec } from './types';
 
 /** Context a scripted step can look at to decide its tool call. */
 export type ScriptContext = { screen: ScreenSnapshot | null; step: number; messages: ChatMessage[] };
@@ -21,7 +22,8 @@ export class ScriptedProvider implements AIProvider {
     private readonly getScreen: () => ScreenSnapshot | null = () => null,
   ) {}
 
-  async complete(input: { messages: ChatMessage[]; tools: ToolSpec[]; model: string }): Promise<ProviderResponse> {
+  async complete(input: CompleteInput): Promise<ProviderResponse> {
+    if (input.signal?.aborted) throw abortError();
     this.calls.push({ messages: input.messages, tools: input.tools });
     const promptChars = input.messages.reduce((sum, m) => sum + m.content.length, 0);
     const step = this.steps[this.index];

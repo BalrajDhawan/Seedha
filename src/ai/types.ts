@@ -25,7 +25,19 @@ export type ProviderResponse = {
   latencyMs: number;
 };
 
+export type CompleteInput = {
+  messages: ChatMessage[];
+  tools: ToolSpec[];
+  model: string;
+  /** Aborted when the user presses STOP; providers must pass it to fetch() and stop waiting. */
+  signal?: AbortSignal;
+};
+
+/**
+ * Providers report failures by throwing AgentError with an AI_* category
+ * (AI_AUTH, AI_RATE_LIMIT, AI_NETWORK); anything else is treated as UNKNOWN.
+ */
 export interface AIProvider {
   readonly id: string;
-  complete(input: { messages: ChatMessage[]; tools: ToolSpec[]; model: string }): Promise<ProviderResponse>;
+  complete(input: CompleteInput): Promise<ProviderResponse>;
 }

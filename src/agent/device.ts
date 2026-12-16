@@ -21,4 +21,9 @@ export interface AgentDevice {
   sleep(ms: number): Promise<void>;
   /** STOP pill / notification Stop / kill switch. Checked before every step. */
   isStopRequested(): boolean;
+  /**
+   * Optional push notification of STOP, so the loop can cancel an in-flight AI call
+   * and stop waiting at once (AGT-4: halt within 1 s). Returns an unsubscribe function.
+   */
+  onStopRequested?(listener: () => void): () => void;
 }

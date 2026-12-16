@@ -5,6 +5,7 @@ import type { PhoneAgentCoreNative } from '../../modules/seedha-agent/src/PhoneA
 import type { ActionResult, AgentDevice } from '../agent/device';
 import { AgentError, toCategory } from '../agent/errors';
 import type { ScreenSnapshot } from '../agent/screen';
+import { buildInfo } from '../config/build';
 import { log } from '../debug/log';
 import { createMockAgentModule } from './mock';
 
@@ -14,6 +15,10 @@ import { createMockAgentModule } from './mock';
  */
 export const nativeAgent: PhoneAgentCoreNative = PhoneAgentCore ?? createMockAgentModule();
 export const isNativeAvailable = PhoneAgentCore != null && Platform.OS === 'android';
+
+// The native screen recorder is off by default; only dev/preview builds turn it on,
+// so release builds never keep other apps' screen text in memory.
+nativeAgent.setRecordingEnabled(buildInfo.debugTools);
 
 const toResult = (r: { ok: boolean; error?: string | null; message?: string | null }): ActionResult =>
   r.ok ? { ok: true } : { ok: false, error: toCategory(r.error), message: r.message ?? undefined };
@@ -38,5 +43,9 @@ export function createNativeDevice(mod: PhoneAgentCoreNative = nativeAgent): Age
       await mod.sleep(ms);
     },
     isStopRequested: () => mod.isStopRequested(),
+    onStopRequested: (listener) => {
+      const sub = mod.addListener('onStop', () => listener());
+      return () => sub.remove();
+    },
   };
 }

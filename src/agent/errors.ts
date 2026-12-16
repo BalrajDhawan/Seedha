@@ -27,3 +27,10 @@ export class AgentError extends Error {
 
 export const toCategory = (value: string | null | undefined): ErrorCategory =>
   (ERROR_CATEGORIES as readonly string[]).includes(value ?? '') ? (value as ErrorCategory) : 'UNKNOWN';
+
+/** Error thrown when STOP cancels an AI call (DOMException is not guaranteed under Hermes). */
+export function abortError(): Error {
+  const e = new Error('Aborted');
+  e.name = 'AbortError';
+  return e;
+}

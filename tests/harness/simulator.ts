@@ -62,8 +62,16 @@ export class SimulatedPhone implements AgentDevice {
     this.current = start ?? map.start;
   }
 
+  private readonly stopListeners = new Set<() => void>();
+
   requestStop(): void {
     this.stop = true;
+    this.stopListeners.forEach((l) => l());
+  }
+
+  onStopRequested(listener: () => void): () => void {
+    this.stopListeners.add(listener);
+    return () => this.stopListeners.delete(listener);
   }
 
   isStopRequested(): boolean {

@@ -96,3 +96,92 @@ describe('runAgent limits and failures', () => {
     expect(tap).not.toHaveBeenCalled();
   });
 });
+
+describe('STOP cancels AI calls and waits; provider errors are typed', () => {
+  const baseDevice = (): AgentDevice & { stop: () => void } => {
+    let stopped = false;
+    const listeners = new Set<() => void>();
+    return {
+      readScreen: async () => screen,
+      tap: async () => ({ ok: true }),
+      typeText: async () => ({ ok: true }),
+      scroll: async () => ({ ok: true }),
+      back: async () => ({ ok: true }),
+      home: async () => ({ ok: true }),
+      openApp: async () => ({ ok: true }),
+      // A wait that never ends on its own: only STOP can get the loop past it.
+      waitForChange: () => new Promise<boolean>(() => {}),
+      sleep: async () => {},
+      isStopRequested: () => stopped,
+      onStopRequested: (l) => {
+        listeners.add(l);
+        return () => listeners.delete(l);
+      },
+      stop: () => {
+        stopped = true;
+        listeners.forEach((l) => l());
+      },
+    };
+  };
+
+  it('aborts an in-flight AI call via the signal', async () => {
+    const dev = baseDevice();
+    let sawAbort = false;
+    const provider = {
+      id: 'hang',
+      complete: ({ signal }: { signal?: AbortSignal }) =>
+        new Promise<never>((_, reject) =>
+          signal?.addEventListener('abort', () => {
+            sawAbort = true;
+            reject(new Error('aborted'));
+          }),
+        ),
+    };
+    const run = runAgent({ command: 'x', device: dev, provider });
+    setTimeout(() => dev.stop(), 10);
+    await expect(run).resolves.toMatchObject({ status: 'cancelled', error: 'USER_CANCELLED' });
+    expect(sawAbort).toBe(true);
+  });
+
+  it('stops even if the provider ignores the signal', async () => {
+    const dev = baseDevice();
+    const provider = { id: 'deaf', complete: () => new Promise<never>(() => {}) };
+    const run = runAgent({ command: 'x', device: dev, provider });
+    setTimeout(() => dev.stop(), 10);
+    await expect(run).resolves.toMatchObject({ status: 'cancelled', error: 'USER_CANCELLED' });
+  });
+
+  it('STOP wakes the wait after an action', async () => {
+    const dev = baseDevice();
+    const tap = jest.fn(async () => {
+      setTimeout(() => dev.stop(), 10);
+      return { ok: true as const };
+    });
+    const r = await runAgent({
+      command: 'x',
+      device: { ...dev, tap },
+      provider: new ScriptedProvider([{ name: 'tap', args: { index: 0 } }, { name: 'tap', args: { index: 0 } }]),
+    });
+    expect(r.error).toBe('USER_CANCELLED');
+    expect(tap).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [new AgentError('AI_RATE_LIMIT', '429'), 'AI_RATE_LIMIT'],
+    [new AgentError('AI_AUTH', 'bad key'), 'AI_AUTH'],
+    [new TypeError('Network request failed'), 'AI_NETWORK'],
+    [new Error('weird'), 'UNKNOWN'],
+  ])('maps provider error %s to %s', async (err, category) => {
+    const provider = { id: 'err', complete: async () => Promise.reject(err) };
+    const r = await runAgent({ command: 'x', device: baseDevice(), provider });
+    expect(r).toMatchObject({ status: 'failed', error: category });
+  });
+
+  it('ScriptedProvider refuses an already-aborted signal', async () => {
+    const c = new AbortController();
+    c.abort();
+    await expect(new ScriptedProvider([]).complete({ messages: [], tools: [], model: 'm', signal: c.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
+});

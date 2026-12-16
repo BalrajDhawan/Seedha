@@ -5,7 +5,6 @@
  */
 export const brand = {
   displayName: 'Seedha',
-  sandboxDisplayName: 'Seedha Sandbox',
   tagline: 'Say what you want. It takes you straight there.',
   /** URL scheme for deep links (lowercase, no spaces). */
   scheme: 'phoneagent',
