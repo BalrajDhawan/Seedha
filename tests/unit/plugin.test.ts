@@ -17,6 +17,8 @@ describe('config plugin (modules/seedha-agent)', () => {
         'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
         'android.permission.POST_NOTIFICATIONS',
         'android.permission.WAKE_LOCK',
+        'android.permission.RECORD_AUDIO',
+        'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
       ]),
     );
     expect(perms).not.toContain('android.permission.SYSTEM_ALERT_WINDOW');

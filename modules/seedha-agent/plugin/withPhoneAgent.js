@@ -1,7 +1,9 @@
 // Config plugin for the native agent module. Adds to the app (at `expo prebuild`):
 //  - the AccessibilityService declaration + its XML config (res/xml)
 //  - the foreground service (type specialUse) and the notification "Stop" receiver
-//  - permissions: FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, WAKE_LOCK
+//  - permissions: FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, WAKE_LOCK,
+//    RECORD_AUDIO (voice commands, ONB-2c) and REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (ONB-2e: the system
+//    "let this app run in the background" dialog)
 //  - a <queries> entry so the agent can open any app with a launcher icon (Android 11+)
 //  - string resources for the service label (the brand name) and description
 // Kept in plain CommonJS so app.config.ts can load it without a build step.
@@ -22,6 +24,8 @@ const PERMISSIONS = [
   'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.WAKE_LOCK',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
 ];
 
 const ACCESSIBILITY_XML = `<?xml version="1.0" encoding="utf-8"?>
