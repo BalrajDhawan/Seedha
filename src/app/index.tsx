@@ -8,6 +8,7 @@ import type { TaskResult } from '../agent/loop';
 import { buildInfo } from '../config/build';
 import { log } from '../debug/log';
 import { createNativeDevice, nativeAgent } from '../native/agent';
+import { ensureNotificationPermission } from '../native/permissions';
 import { Button } from '../ui/Button';
 import { colors, ui } from '../ui/theme';
 import { useServiceEnabled } from '../ui/useServiceEnabled';
@@ -25,6 +26,7 @@ export default function Home() {
   const runDemo = async () => {
     setRunning(true);
     setResult(null);
+    await ensureNotificationPermission();
     nativeAgent.clearStop();
     nativeAgent.startForeground('Running the sandbox demo…');
     nativeAgent.showPill('Step 0/6 · starting');

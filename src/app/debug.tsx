@@ -15,6 +15,7 @@ import { loadAgt9, saveAgt9, type Agt9State } from '../debug/agt9Store';
 import { clearLog, getLogLines, log, subscribeLog } from '../debug/log';
 import { buildDebugReport } from '../debug/report';
 import { nativeAgent } from '../native/agent';
+import { ensureNotificationPermission } from '../native/permissions';
 import { Button } from '../ui/Button';
 import { colors, ui } from '../ui/theme';
 
@@ -77,6 +78,7 @@ function DebugInner() {
   };
   const run = async (which: 'js' | 'native' | 'both') => {
     setRunning(which);
+    await ensureNotificationPermission();
     setMessage('Test running. Press Home and use other apps for 3 minutes (6 for both).');
     try {
       if (which === 'js' || which === 'both') await runJs();
