@@ -194,12 +194,13 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
     let stepDetail: string | undefined;
 
     for (let step = 1; ; step += 1) {
+      // The native guard gets the current policy first (kill switch, app lists, the user's levels).
+      beforeStep();
       // Checked before every step: STOP pill, notification Stop, remote kill switch.
       if (isStopped()) return finish('cancelled', 'Stopped by you.', 'USER_CANCELLED');
       if (isKilled()) return finish('failed', 'The assistant is switched off for now. Please try again later.', 'BLOCKED_ACTION');
       if (step > maxSteps) return finish('failed', `Gave up after ${maxSteps} steps.`, 'STEP_LIMIT');
       if (now() - started > maxDurationMs) return finish('failed', 'Took too long.', 'TIMEOUT');
-      beforeStep();
       stepDetail = undefined;
 
       let screen: ScreenSnapshot;

@@ -114,6 +114,29 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
     expect(calls).toEqual(expect.arrayContaining(['pill-hide', 'fg-stop']));
   });
 
+  it('M5: the safety policy is pushed to the native guard before every step; the command is set, then cleared', async () => {
+    const { calls } = await run(u3);
+    const policies = calls.filter((c) => c.startsWith('policy:'));
+    // once at the start, then before each of the 6 steps
+    expect(policies.length).toBe(1 + u3.length);
+    expect(calls).toContain(`command:WhatsApp Mom: I'll be late`);
+    expect(calls.indexOf('command:null')).toBeGreaterThan(calls.lastIndexOf(policies.at(-1)!));
+  });
+
+  it('M5: the remote kill switch reaches the native guard too', async () => {
+    const c = cfg();
+    const phone = new SimulatedPhone();
+    const tapped = withScreenTap(phone);
+    const { ui, calls } = fakeUi();
+    let reads = 0;
+    phone.onRead = () => {
+      reads += 1;
+      if (reads === 2) c.kill_switches = { ...c.kill_switches, agent_disabled: true };
+    };
+    await runTask({ command: 'x', device: tapped.device, ai: { provider: new ScriptedProvider(u3, tapped.latest), model: 'm' }, config: () => c, ui });
+    expect(calls.filter((x) => x.startsWith('policy:')).some((x) => x.endsWith(':true'))).toBe(true);
+  });
+
   it('labels and titles are plain words', () => {
     const rec = (tool: string, args = {}) => ({ step: 1, tool, args, result: { ok: true as const }, screenPkg: 'p', screenTokens: 1 });
     expect(stepLabel(rec('youtube_search'))).toBe('Searching YouTube');
@@ -164,13 +187,13 @@ describe('task history (on the phone only)', () => {
   };
   const r = (summary: string): TaskResult => ({ status: 'done', summary, steps: [], usage: { inputTokens: 0, outputTokens: 0 }, durationMs: 1, promptVersion: 'v' });
 
-  it('newest first, capped at 50, no screen contents', async () => {
+  it('newest first, capped at 50, no screen contents (only the SAFE-6 action lines)', async () => {
     const s = mem();
     for (let i = 0; i < HISTORY_MAX + 5; i += 1) await addToHistory(s, `cmd ${i}`, r(`sum ${i}`), i);
     const list = await loadHistory(s);
     expect(list).toHaveLength(HISTORY_MAX);
     expect(list[0]).toMatchObject({ command: `cmd ${HISTORY_MAX + 4}`, summary: `sum ${HISTORY_MAX + 4}`, status: 'done' });
-    expect(Object.keys(list[0]!).sort()).toEqual(['at', 'command', 'id', 'status', 'steps', 'summary']);
+    expect(Object.keys(list[0]!).sort()).toEqual(['actions', 'at', 'command', 'id', 'status', 'steps', 'summary']);
   });
 
   it('a corrupt value is ignored', async () => {
