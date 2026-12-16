@@ -1,20 +1,27 @@
 # Status
 
-**In plain words:** Milestones 0, 1, 2, 3 and 4 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone. **M4 (agent core) passed review in round 2** (`docs/review/M4-round2.md`) on `m4-agent-core`, with a short round 3 of polish before the phone build: typing a command and pressing Start now really does the task in other apps (details in the M4 section below). Next: you merge, then we build the APK for phone checkpoint 2. **M5 (safety) round 2 is built** on `m5-safety` (round 1 review: 5 holes found and closed — see below) and waits for review: you choose Ask first or Fully automatic (with a 3-second Undo) for messages, calls and deleting; people you didn't name, forwarding and privacy settings always ask; payments are never made; codes and passwords are never touched; and every rule is now checked a second time inside the Android part (details in the M5 section below).
+**In plain words:** Milestones 0, 1, 2, 3 and 4 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone. **M4 (agent core) passed review in round 2** (`docs/review/M4-round2.md`) on `m4-agent-core`, with a short round 3 of polish before the phone build: typing a command and pressing Start now really does the task in other apps (details in the M4 section below). Next: you merge, then we build the APK for phone checkpoint 2. **M5 (safety) round 3 is built** on `m5-safety` (round 1 review: 5 holes, round 2 review: 2 holes — all closed, see below) and waits for review: you choose Ask first or Fully automatic (with a 3-second Undo) for messages, calls and deleting; people you didn't name, forwarding and privacy settings always ask; payments are never made; codes and passwords are never touched; and every rule is now checked a second time inside the Android part (details in the M5 section below).
 
 | | |
 |---|---|
-| Current milestone | M5 — Safety: round 2 built on `m5-safety`, waiting for review |
+| Current milestone | M5 — Safety: round 3 built on `m5-safety`, waiting for review |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
-| M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2 built (section "M5 — Safety" below). **Needs a new APK** (native safety guard, Undo countdown, grants, withheld screens, code hiding) |
+| M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3 built (section "M5 — Safety" below). **Needs a new APK** (native safety guard, Undo countdown, grants, withheld screens, code hiding) |
 | Next | M5 review round 1; phone checkpoints 1 + 2 with the checkpoint-2 APK (owner); checkpoint 3 needs an M5 APK after the M5 merge |
 
-## M5 — Safety (rounds 1–2)
+## M5 — Safety (rounds 1–3)
+**Round 3 (review M5-round2, 2 MUST), in plain words:**
+- **Money buttons in any spelling:** "Send 500 rupees", "500 रुपये भेजें", "Send 500 /-", "Send ₹५००" (Hindi digits), "$20", "€20", "£20" and "Send gift card" are never pressed. (Foreign currencies: QUESTIONS 14, done the safe way.)
+- **Only the person you name as the recipient, from one place in your command:** "Tell Mom to call Priya" names people in two places, so it asks before sending to anyone. The chat name must match in full: "Papa Office", "Papa Home" or "Rahul Group" are not "Papa" / "Rahul".
+- Also: codes written "4 8 2 9" are hidden and never typed; "not to be shared" counts as a code message; a number is typed only where it fits (a year in a search box, a postal code in a PIN-code field, a phone number in a phone field) — never a code into a search box; a chat header listing three or more names counts as a group; after the Undo countdown the backup tap uses a fresh look at the screen; more shared-table rows, and a test that the app and the Android part use the same name word lists.
+
+**Test results (M5 round 3):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — 961 pass (816 unit, 145 harness); `npm run test:web` 59/59; `npm run test:db` pass; Kotlin JVM 75/75 (every row of the 5 shared tables agrees in both layers; the decision table now classifies the clickable parent in Kotlin too); `:app:assembleDebug` pass; `npm run test:live` exit 0, 15/15 tests, all 11 stories INCONCLUSIVE again (Gemini rate limit) — prompt agent-v3 still has no live evidence.
+
 **Round 2 (review M5-round1, 5 MUST), in plain words:**
 - **Your Confirm now counts for one step only.** In the Android part it is tied to the screen you saw; if the assistant types, scrolls, goes back, opens something, taps anything else, or the next step starts, the Confirm is gone and it has to ask again.
 - **If the screen changes between looking and tapping, the Android part refuses the tap** ("screen changed, read again") instead of judging a half-seen button. After the Undo countdown it checks again.
@@ -215,7 +222,7 @@
 
 
 ## Next session
-- M5: review round 2 (`m5-safety`); after merge, build the checkpoint-3 APK (M5 native guard) and run `docs/qa/PHONE-CHECKLIST.md` "Checkpoint 3".
+- M5: review round 3 (`m5-safety`); after merge, build the checkpoint-3 APK (M5 native guard) and run `docs/qa/PHONE-CHECKLIST.md` "Checkpoint 3".
 - Rerun `npm run test:live` (LIVE_RUNS=2) once the Gemini free quota resets — prompts `agent-v2` / `agent-v3` have no live evidence yet (every run since M4 round 2 was rate-limited).
 - Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
 - ~~Apply the M3 migration to the hosted project~~ — done after the M4 merge (Management API SQL endpoint + history row, as in DECISIONS; remote-config now serves `gemini-3.5-flash-lite` and `model_options`, `siwc_enabled` false).
@@ -313,6 +320,8 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 34. M5 review SHOULD-4 (rest): Play billing sheet "Subscribe" / "Start free trial" without a price, "Confirm booking" (ride apps) — decide which become payment.
 35. M5 review SHOULD-8: the per-quick-action kill switch is JS-only (documented in safety.md); push to native if needed.
 36. M5 review SHOULD-9: read the chat header from the raw tree natively (the compactor may merge it into a clickable parent and drop its id); check at checkpoint 3 (item 30).
+37. M5 review round 2 SHOULD-5: the service wiring of `tap()` (clearing in every action, `node.windowId == root.windowId`, re-decision after Undo) has no JVM test; extract the decision flow behind a small interface and test it.
+38. QUESTIONS 13 (group chats ask) and 14 (foreign currencies = money) need the owner's confirmation.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
@@ -393,6 +402,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M4 round 1 (19 Dec): agent core — quick actions, confirmation on the pill (always ask), payment/feed/password guards, versioned prompt, 4k screen cap, result screen + Recent tasks + notification, U1–U7 in the harness and live; phone checkpoint 2 checklist. Waiting for review.
 - M5 round 1 (20 Dec): safety — Ask first / Fully automatic + Undo per kind, named-recipient / several chats / settings limits, payment apps open-only + checkout stop, codes hidden and never typed, blocked apps, app-target kill switch, activity log; every rule also in the native tap path, both layers tested on shared tables. Waiting for review.
 - M5 round 1 review: CHANGES_REQUESTED (5 MUST). Round 2 (20 Dec): Confirm bound to one step natively, fail-closed tap guard, money buttons, codes in sentences / Hindi digits, recipient phrase only, group chats ask, owner answers to QUESTIONS 11–12 (13 provisional). Waiting for review.
+- M5 round 2 review: CHANGES_REQUESTED (2 MUST). Round 3 (20 Dec): amounts without ₹ / Hindi digits / foreign currency are money buttons; recipients from one place in the command, full-name match; narrower number exception, spaced codes, group headers with 3+ names, fresh screen for the gesture after Undo. Waiting for review.
 
 ## Notion
 M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). Notion sync pending for M5 (after its review passes).
