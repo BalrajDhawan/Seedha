@@ -1,13 +1,13 @@
 # Status
 
-**In plain words:** Milestone 0 passed review (round 2) and is ready to merge. The last M0 step — the test on your phone — waits for your Expo token. Meanwhile work moves on to Milestone 1 (accounts & backend). The app, its Android "eyes and hands" part, and the practice app all compile here in the cloud, and all cloud tests pass. What we still don't know — and only your phone can tell us — is whether it really sees and taps on a real phone, and whether it keeps working when you leave the app (the AGT-9 test). For that we need an Expo account to build the phone app (HUMAN-TODO item 1).
+**In plain words:** Milestone 1 (accounts & backend) is built and waiting for review. People can now sign in (Google or an emailed code), must read and accept a clear consent screen before using the app, and can export or delete all their data from Settings. The privacy policy and terms are written as drafts for you to review. The server side (database tables with strict "only your own data" rules, and two small server functions) is written and tested here, but not yet put on your real Supabase project — that needs your Supabase token. Milestone 0 passed review and still waits for its phone test (needs your Expo token).
 
 | | |
 |---|---|
-| Current milestone | M0 — Foundations + proof of the hard part |
-| Review round | M0: PASS in round 2 (`docs/review/M0-round2.md`) · phone checkpoint 1 pending |
-| Working branch | `claude/compassionate-cori-r3wwlb` |
-| Blocked on owner | Expo token (to build APKs), Supabase project (to receive debug reports) — see `docs/HUMAN-TODO.md` |
+| Current milestone | M1 — Accounts & backend |
+| Review round | M1 round 1 (developer done, waiting for reviewer). M0: PASS in round 2 · phone checkpoint 1 pending |
+| Working branch | `m1-accounts` (local, from M0 HEAD; the orchestrator decides where it is pushed) |
+| Blocked on owner | Expo token (APKs), Supabase project + token (deploy, live sign-in), Google OAuth client (Google sign-in), legal review — see `docs/HUMAN-TODO.md` |
 
 ## What works now (tested in the cloud)
 - The app skeleton (home, settings, hidden Debug screen) — also runs in a web browser for tests.
@@ -17,6 +17,13 @@
 - The background test (AGT-9) in both versions (JavaScript loop and native loop), ready to run on your phone.
 - Debug reports: the database table and its security rules are written and tested (only your allow-listed email can send; nobody can read through the app).
 
+### Added in M1 (tested in the cloud)
+- Sign-in screen: "Continue with Google" and "email me a code". Staying signed in after closing the app. Sign out.
+- Consent screen in plain words (what the assistant sees, where it goes, what is stored). It cannot be skipped; your "I agree" is saved with the date and the version of the text.
+- Settings: export my data (a file with everything stored about you), delete my account (deletes everything on the server and on the phone), privacy policy and terms.
+- Database: tables for profiles, devices, consents, tasks, AI calls, remote settings and app versions. Each person can only reach their own rows. What you typed is only stored if you switch on "Help improve" — the database itself enforces that.
+- Remote settings: the app downloads its settings (limits, kill switch, feature flags, …) at start and every 15 minutes, keeps a saved copy for offline use, and ignores bad values.
+
 ## What does not work yet / not tested
 - Nothing has run on a real phone yet.
 - Phone builds (EAS) not started: no `EXPO_TOKEN`. Command to run once it exists:
@@ -25,20 +32,30 @@
 - Debug reports not tested end-to-end: no Supabase project yet.
 - The practice app's EAS build is untested (it's a plain Android project; EAS documents React Native projects — fallback in DECISIONS.md).
 - No AI is connected yet (that's M3); the demo uses a scripted fake AI.
+- M1 server parts are not deployed: no Supabase project/token yet. Real Google and email sign-in can't be tried until then (HUMAN-TODO 9–11).
+- Privacy policy and terms are drafts; they need your review (QUESTIONS 2–4). There is no website copy yet.
 
 ## What you need to do
-See `docs/HUMAN-TODO.md`: items 1 (Expo token), 3 (Supabase), 4 (paste the setup script — ready now), 5–6 (after Supabase). Then phone checkpoint 1: `docs/qa/PHONE-CHECKLIST.md`.
+See `docs/HUMAN-TODO.md`: items 1 (Expo token), 3 (Supabase), 4 (paste the setup script — ready now), 5–6 and 9–11 (after Supabase: email codes, Google sign-in, deploy), 12 (read the legal drafts). Then phone checkpoint 1: `docs/qa/PHONE-CHECKLIST.md`.
 
-## Test results (M0 round 2)
+## Test results (M1 round 1)
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass (0 warnings) |
-| `npm test` (Jest) | 82/82 pass (50 unit, 32 harness) |
-| `npm run test:web` (Playwright, web build) | 3/3 pass |
-| Kotlin JVM tests | 19/19 pass |
-| Gradle: native module compile, full app `assembleDebug`, sandbox `assembleDebug` | pass |
-| `scripts/test-db.sh` (migration + RLS) | 7/7 checks pass |
+| `npm test` (Jest) | 117/117 pass (85 unit, 32 harness) |
+| `npm run test:web` (Playwright, web build + fake backend) | 15/15 pass |
+| `npm run test:db` (migrations + RLS on Postgres 17) | debug_reports 7/7, M1 core 42/42 checks pass |
+| `npm run check:functions` (deno check) | pass |
+| Kotlin JVM tests + module compile (after the two carry-forward fixes) | pass (19/19) |
+
+## M1 plan (round 1, developer)
+Requirement IDs: ONB-1, ONB-3, PRIV-1, PRIV-2, PRIV-3 + M1 backend.
+1. Migration `supabase/migrations/20261217000000_m1_core.sql` (7 tables, RLS, profile trigger, command-text opt-in trigger, `export_my_data`) + `supabase/tests/m1_core_rls.sql`.
+2. Edge Functions `supabase/functions/remote-config`, `delete-account` (handler + Deno entry) + Jest tests.
+3. App: `src/backend/*` (auth, Google, consent, device, account, gate, provider), `src/config/remoteConfig*`, screens `sign-in`, `consent`, `settings`, `delete-account`, `legal/[doc]`.
+4. Legal drafts `docs/legal/*` + `scripts/build-legal.js`.
+5. Playwright with a fake backend (`e2e/web/`), unit tests, `data-model.drawio`, docs.
 
 ## M0 plan (round 1, developer)
 Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-1, AGT-3, AGT-4, AGT-5 (native see/tap primitives, foreground service, STOP pill, compact screen JSON). Full AGT work is M4.
@@ -66,25 +83,28 @@ Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-
 
 - M0 review PASS (16 Dec 2026, round 2). Ready to merge.
 
+- M1 round 1 (17 Dec 2026): everything in the M1 plan above, plus carry-forward items 1 and 6.
+
 ## In progress
 - Phone checkpoint 1 — waiting for `EXPO_TOKEN` (then AGT-9 decision).
-- M1 — Accounts & backend (next).
+- M1 round 1 review.
 
 ## Carried forward (reviewer suggestions from M0 round 2, non-blocking)
-1. `StopSignal.request()` should be synchronised (rare race with `clear()`).
+1. ~~`StopSignal.request()` should be synchronised~~ — done in M1.
 2. Strip control characters from `cls`/`id` in screen text before M4.
 3. Narrow "every TypeError = network error" in M3.
 4. Windows-friendly npm scripts (`cross-env`) — later, optional.
 5. Make the harness "STOP during AI call" test really wait for cancellation.
-6. Fix the comment on `AgentForegroundService.running`.
+6. ~~Fix the comment on `AgentForegroundService.running`~~ — done in M1.
 
 ## Blocked / waiting
 - No `EXPO_TOKEN` yet → can't build phone APKs (needed at end of M0).
 - No `GEMINI_API_KEY` yet → live AI tests skipped until then.
-- No `SUPABASE_ACCESS_TOKEN` / project → debug reports tested on local Supabase only.
+- No `SUPABASE_ACCESS_TOKEN` / project → debug reports and all M1 tables/functions tested locally only; not deployed.
+- No Google OAuth client → "Continue with Google" tested only up to the redirect (fake backend).
 
 ## Note on branches
-CLAUDE.md asks for one branch per milestone (`m<N>-<slug>`). This cloud session may only push to `claude/compassionate-cori-r3wwlb`, so M0 work goes there. The owner merges it to `main`; later milestones can use `m<N>-…` branches once the owner allows it.
+CLAUDE.md asks for one branch per milestone (`m<N>-<slug>`). This cloud session may only push to `claude/compassionate-cori-r3wwlb`, so M0 work goes there. M1 work is on a local `m1-accounts` branch created from M0's HEAD; the orchestrator decides where it is pushed.
 
 ## Notion
 M0 sync: in progress (see end of milestone note).

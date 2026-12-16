@@ -1,19 +1,39 @@
 # Backend (Supabase)
 
-**In short:** In M0 the backend has one table, `debug_reports`, so the owner's phone can send logs and recorded screens back for remote debugging. Only signed-in users whose email is on a private allow-list can write to it, and nobody can read it through the app's public key — the owner reads it in the Supabase dashboard. Accounts, usage and remote config arrive in M1.
+**In short:** Supabase holds accounts, consent records, usage numbers and the app's remote settings. Every table has Row Level Security, so each person can only reach their own rows, even though the app's key is public. Screen contents and AI keys are never stored. Deleting an account deletes every row about that person. Two small server functions exist: `remote-config` (public settings) and `delete-account`.
 
-## Tables (M0)
-| Table | Who can insert | Who can read | Contents |
+Diagram: [`../diagrams/data-model.drawio`](../diagrams/data-model.drawio) ([png](../diagrams/data-model.png)).
+
+## Tables
+| Table | Purpose | Who can do what (RLS) | Notes |
 |---|---|---|---|
-| `public.debug_reports` | Signed-in users whose JWT email is in `private.debug_reporters`, only for their own `user_id`, only `build_profile` development/preview | Nobody via API (no select grant/policy); owner via dashboard / service role | app version, build profile, phone model + Android version, redacted log lines, last 20 compact screens, AGT-9 results, optional note. Max ~3 MB per row |
-| `private.debug_reporters` | Owner by hand (SQL editor) | Nobody via API | Allow-listed emails (lowercase) |
+| `profiles` | One row per user | Own row: read; update only `display_name`, `share_command_text`, `analytics_enabled` | Created by a trigger on `auth.users`. `share_command_text` (default **off**) is the "Help improve" opt-in |
+| `devices` | Phones a user signed in on | Own rows: all | `install_id` is random per install (not a hardware id). Unique per user |
+| `consents` | ONB-3 decisions | Own rows: read, insert. **No update/delete** (append-only log) | `kind`, `version`, `accepted`, `created_at` |
+| `tasks` | One row per command (filled from M4/M7) | Own rows: read, insert, update | `command_text` is set to NULL by a trigger unless the user opted in |
+| `ai_calls` | Per AI call tokens/latency (USE-1, M7) | Own rows: read; insert only for own tasks | |
+| `remote_config` | Key/value settings | Everyone (also signed out): read. Nobody via API: write | Seeded with limits, kill switches, feature flags, version gates, … |
+| `app_versions` | Released builds (UPD-2, OSS-4) | Everyone: read. Nobody via API: write | download URL, SHA-256 |
+| `debug_reports` | M0 debug uploads | Insert only for allow-listed emails; no reads | Dev/preview builds only |
+| `private.debug_reporters` | Debug allow-list | Not reachable via API | Owner fills by hand |
 
-The insert policy calls `private.is_debug_reporter()` (security definer, empty `search_path`) so the allow-list stays private.
+All user tables reference `auth.users(id) on delete cascade`.
 
-**Never stored:** AI keys, password-field text (dropped natively), anything from production builds.
+**Never stored:** screen contents (except owner-only debug reports from test builds), AI keys, passwords, one-time codes, command text without opt-in.
+
+## Functions
+| Name | Kind | What it does |
+|---|---|---|
+| `export_my_data()` | SQL (security invoker, so RLS applies) | Returns the caller's profile, devices, consents, tasks and AI calls as one JSON document (PRIV-2) |
+| `remote-config` | Edge Function, public (`verify_jwt: false`) | `GET` → `{version, etag, config}`; supports `If-None-Match` → 304; `Cache-Control: max-age=60` |
+| `delete-account` | Edge Function, needs sign-in | `POST {"confirm":"DELETE"}` → verifies the caller's token, deletes the auth user with the service role (cascade removes everything) |
+
+Edge Function code: `supabase/functions/<name>/handler.ts` (pure logic, unit-tested with Jest) + `index.ts` (Deno entry, `npm run check:functions` runs `deno check`). The service-role key exists only inside Supabase's function runtime.
 
 ## Client
-`src/backend/supabase.ts` creates the client from `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the only values that may ship in the app). Without them the Debug screen shows "Backend not configured".
+`src/backend/supabase.ts` (see `app.md`). Only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` ship in the app.
 
 ## Tests
-`scripts/test-db.sh` starts the `supabase/postgres` image in Docker, applies `supabase/migrations/*.sql`, and runs `supabase/tests/*.sql` (7 RLS checks: owner insert OK; owner cannot read; stranger, wrong user id, production profile, anon insert/read, allow-list read all refused). The full `supabase start` stack could not be downloaded in the cloud VM (some image hosts are blocked), so this lighter setup is used.
+- `scripts/test-db.sh` (`npm run test:db`) — starts the `supabase/postgres` image, applies all migrations, runs `supabase/tests/*.sql`: debug_reports (7 checks) and M1 core (42 checks: profile trigger, own-row access, cross-user denial, anon denial, append-only consents, command-text opt-in trigger, public config read but no writes, `export_my_data` scoping, RLS on every public table, cascade delete).
+- `tests/unit/edgeFunctions.test.ts` — both function handlers (auth, confirmation, errors, ETag/304, CORS).
+- The full `supabase start` stack and `supabase functions serve` could not run in the cloud VM (some images are blocked), so functions are tested at the handler level; deployment steps are in HUMAN-TODO.

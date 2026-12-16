@@ -6,24 +6,28 @@
 |---|---|
 | `app.config.ts` | Expo app config: name (from `src/brand.ts`), package id, plugins, build profile → `extra.debugTools` (only `development`/`preview`; no profile = production) |
 | `src/brand.ts` | The ONE place for the display name, tagline, scheme, package ids |
-| `src/app/` | Screens (Expo Router): `index.tsx` home + practice demo, `settings.tsx` (version ×7 → Debug), `debug.tsx` |
+| `src/app/` | Screens (Expo Router): `index.tsx` home + practice demo, `sign-in.tsx`, `consent.tsx`, `settings.tsx` (account, privacy, version ×7 → Debug), `delete-account.tsx`, `legal/[doc].tsx`, `debug.tsx`; `_layout.tsx` applies the sign-in/consent gate |
 | `src/agent/` | Agent loop (`loop.ts`), screen format + helpers (`screen.ts`), device interface (`device.ts`), typed errors (`errors.ts`), tool list (`tools.ts`), sandbox demo script (`demo.ts`) |
 | `src/ai/` | AI provider interface (`types.ts`) and `ScriptedProvider` (`scripted.ts`) |
 | `src/native/` | Typed wrapper around the Kotlin module (`agent.ts`), web/test mock (`mock.ts`), notification permission (`permissions.ts`) |
 | `src/debug/` | Log ring buffer, redaction, debug report builder, AGT-9 test logic + persistence |
-| `src/backend/supabase.ts` | Supabase client (null when env vars are missing) |
-| `src/config/build.ts` | Build-time values (version, profile, debug tools on/off) |
+| `src/backend/` | Supabase client, auth (email code + Google), consent, device registration, account export/delete/wipe, route gate, `AuthProvider` |
+| `src/legal/` | Markdown renderer + `texts.generated.ts` (built from `docs/legal/`) |
+| `src/config/` | `build.ts` (version, profile, debug tools), remote config defaults + client + provider |
 | `src/ui/` | Theme, button, hooks |
 | `modules/seedha-agent/` | Local Expo module (Kotlin). `android/src/main/java/dev/balraj/phoneagent/core/`: accessibility service, foreground service, STOP pill, module bridge, native loop test; `screen/` compaction; `guard/` native guards; `debug/` recorder + loop tracker; `StopSignal.kt`; `res/drawable/` notification icon. `plugin/withPhoneAgent.js`: config plugin (manifest, XML, strings). `src/`: JS types |
 | `sandbox-target-app/` | Practice target app (plain Android). `android/` Gradle project, `eas.json` + `app.json` for EAS builds |
 | `tests/unit/` | Jest unit tests |
 | `tests/harness/` | Phone simulator harness: `fixtures/*.json` (screens), `transitions.json`, `simulator.ts`, `runner.ts`, `scenarios/`, `harness.test.ts` |
 | `e2e/web/` | Playwright tests on the web build + tiny static server. (`e2e/` will also hold Maestro flows for the laptop phase.) |
-| `supabase/migrations/` | SQL migrations (M0: `debug_reports`) |
+| `supabase/migrations/` | SQL migrations (M0 `debug_reports`, M1 core tables) |
+| `supabase/functions/` | Edge Functions `remote-config`, `delete-account` (`handler.ts` logic + `index.ts` Deno entry), `_shared/` helpers |
 | `supabase/tests/` | SQL RLS tests, run by `scripts/test-db.sh` |
 | `scripts/cloud-setup.sh` | Installs Android SDK, JDK 17, Maven mirror for cloud sessions |
+| `scripts/build-legal.js` | Copies `docs/legal/*.md` into the app (`npm run legal:build`) |
 | `scripts/test-db.sh` | Runs migrations + RLS tests in a throwaway Postgres container |
 | `scripts/gradle/` | Gradle init script: Maven Central → Google mirror (cloud only) |
 | `eas.json` | EAS build profiles: development, preview (APK), production (AAB), production-apk |
+| `docs/legal/` | Privacy policy + terms (DRAFT for owner review) |
 | `docs/` | PRD, decisions, status, traceability, architecture (this folder), diagrams, QA checklists |
 | `android/` | **Generated** by `npx expo prebuild -p android` — ignored by git |
