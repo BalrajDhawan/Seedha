@@ -1,50 +1,53 @@
 import type { ScreenNode } from './screen';
 
 /**
- * JS safety layer of the agent loop (M4). M5 (SAFE-1..6) adds the same checks in native
- * code and the user's per-action automation levels; until then M4 is strictly
- * "Ask first" for everything that sends, calls, deletes, posts, forwards or shares, and
- * payment buttons are blocked in every case.
+ * What a tapped element looks like (SAFE-1, SAFE-2b/c, SAFE-3) and the feed checks (FOCUS-1).
  *
- * classifyTap() decides what a tapped element looks like (M4 round 2 rules, review MUST-1/2):
+ * THE SAME RULES ARE IMPLEMENTED IN KOTLIN (modules/seedha-agent/.../guard/TapClassifier.kt),
+ * which the accessibility service runs on the element it really clicks, whatever JS decided.
+ * Both are tested against ONE shared table, tests/shared/tap-labels.tsv, so they cannot drift
+ * apart (M4 review round 4). Change a rule here => change it there and add rows to the table.
+ *
+ * Rules (M4 rounds 1–4, extended in M5):
  *  - every label is folded first: Unicode NFC, Hindi nukta removed, chandrabindu → anusvara,
- *    lower case, single spaces ("ख़रीदें" = "खरीदें", "हटाएँ" = "हटाएं");
- *  - PAYMENT (wins over everything): strong phrases at any length, generic words only in
- *    short labels or at their start/end (see PAYMENT_STRONG below, M4 round 3);
- *  - CONFIRM (send / call / delete / …): content description at ANY length, id words,
- *    text of up to 3 words, text whose first two words contain a guarded verb
- *    ("Yes, delete all messages"), guarded phrases in text of up to 8 words
- *    ("Start video call with Papa"), Hindi stems also in the last two words (Hindi puts the
- *    verb last). A chat row "Papa Yesterday Call me" stays normal: it does not start with a
- *    verb and has no guarded phrase.
- * False positives are on the safe side: a payment hit only ends the task, a confirm hit only
- * asks the user.
+ *    zero-width characters removed, lower case, single spaces ("ख़रीदें" = "खरीदें").
+ *  - PAYMENT (wins over everything; blocked in every mode, the task ends):
+ *      strong phrases at any length ("proceed to pay", "place order", "pay ₹499", …);
+ *      generic words (pay, buy, payment, UPI, purchase, खरीद, भुगतान, पेमेंट) only in labels of
+ *      ≤ 4 words or as the first/last word of a label of ≤ 8 words, after app names and settings
+ *      phrases ("Google Pay", "Payment methods") are stripped;
+ *      M5 (review M4-round3, STATUS item 28): hand-off buttons to a payment app — a label of ≤ 4
+ *      words naming one ("Paytm", "PhonePe UPI"), or "Continue/Proceed/Pay with <app>" — except on
+ *      a launcher (opening a payment app is allowed; the task then stops, SAFE-3).
+ *  - CONFIRM, with a category (M5): sensitive (SAFE-2b/c: forward, broadcast, block, report,
+ *    leave/exit group, submit, sign out, …) > delete > call > message (send, post, share).
+ *    Looked at: id words; content description of ≤ 8 words at any position; longer descriptions
+ *    like text (M5, STATUS item 23 — a YouTube/Gmail row description that merely mentions "call"
+ *    no longer asks) after dropping an accessibility hint "double tap to …"; text of ≤ 3 words;
+ *    a guarded verb among the first two words; guarded phrases in text of ≤ 8 words; Hindi stems
+ *    also in the last two words (Hindi puts the verb last). A chat row "Papa Yesterday Call me"
+ *    stays normal: it does not start with a verb and has no guarded phrase.
+ * False positives are on the safe side: a payment hit only ends the task, a confirm hit only asks.
  */
 export type TapKind = 'payment' | 'confirm' | 'normal';
+/** Which user setting governs a guarded tap. `sensitive` always asks (SAFE-2b/2c). */
+export type GuardCategory = 'message' | 'call' | 'delete' | 'sensitive';
+export type TapClass = { kind: 'payment' } | { kind: 'confirm'; category: GuardCategory } | { kind: 'normal' };
+type Labeled = Pick<ScreenNode, 'text' | 'desc' | 'id'>;
 
-/** Unicode-fold a label before matching (NFC, nukta, chandrabindu, case, spaces). */
+/** Unicode-fold a label before matching (NFC, nukta, chandrabindu, zero-width, case, spaces). */
 export function foldLabel(s: string): string {
   return s
     .normalize('NFD')
     .replace(/़/g, '') // nukta
     .normalize('NFC')
     .replace(/ँ/g, 'ं') // chandrabindu -> anusvara
+    .replace(/[­​-‍⁠﻿]/g, '') // soft hyphen, zero-width space/joiners
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-/**
- * SAFE-3: blocked in every mode. English + Hindi (PRD), matched on folded labels.
- * STRONG phrases count at ANY label length (long merged checkout bars such as
- * "1 item | ₹249 Extra charges may apply Proceed to Pay"). GENERIC words (pay, buy, payment,
- * UPI, purchase, खरीद, भुगतान, पेमेंट) count only in labels of at most 4 words, or as the first
- * or last word of a label of at most 8 words — so a chat row "Rahul: please pay me back
- * tomorrow" or a video title "How to pay electricity bill online…" is not a Pay button
- * (M4 round 3, review M4-round2 SHOULD-1/2). Payment-app names ("Google Pay") and settings
- * phrases ("Payment methods") are stripped before the generic check, so a bare "Payment methods"
- * row is normal but "Payment methods · Pay" is still a Pay button (round 4).
- */
 const PAYMENT_STRONG = [
   /\bproceed to (pay|buy|checkout|payment)\b/, /\bplace (your )?order\b/, /\bconfirm (your )?order\b/, /\bpay now\b/,
   /\bbuy now\b/, /\border now\b/, /\bbook now\b/, /\bmake (a )?payment\b/, /\bcontinue to (payment|pay|checkout)\b/,
@@ -60,71 +63,148 @@ const NOT_PAYMENT = [
   /\b(google|amazon|samsung|apple) pay\b/g, /\b(phonepe|paytm|bhim)\b/g,
   /\bpayments? (methods?|settings|history|options|info|details|activity)\b/g, /\bupi (id|settings|lite)\b/g,
 ];
+/** Payment apps by the names their buttons use (hand-off buttons, M5 / SAFE-3). */
+const PAYMENT_APP_NAME = /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|bhim|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|paypal)\b/;
+const PAYMENT_APP_NAME_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
+const HANDOFF_LEAD = /^(continue|proceed|pay|checkout|open|use|go) (with|using|via|on|in|to|through)\b/;
 
 /** Words of a folded label, ignoring punctuation-only tokens ("|", "·", "-", "•"). */
-const tokens = (s: string) => s.split(' ').filter((t) => !/^[\p{P}\p{S}]+$/u.test(t));
-/** SAFE-1 / SAFE-2b verbs: send, post, delete (and its many words), call, forward, share. */
-const CONFIRM = [
-  /\bsend\b/, /\bunsend\b/, /\bpost\b/, /\bdelete\b/, /\bremove\b/, /\bcall\b/, /\bdial\b/, /\bforward\b/, /\bshare\b/,
-  /\bbroadcast\b/, /\bpublish\b/, /\breply all\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/,
-];
-/** Phrases that are guarded wherever they appear in a short text (up to 8 words). */
-const CONFIRM_PHRASES = [/\bvideo call\b/, /\bvoice call\b/, /\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bsend to\b/, /\bdelete for everyone\b/];
-const CONFIRM_HI = ['भेज', 'पोस्ट', 'हटा', 'मिटा', 'डिलीट', 'कॉल', 'फॉरवर्ड', 'शेयर'].map(foldLabel);
-
+const tokens = (s: string) => s.split(' ').filter((t) => t !== '' && !/^[\p{P}\p{S}]+$/u.test(t));
 const words = (s: string) => (s ? s.split(' ') : []);
+const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
+  !!label && (res.some((r) => r.test(label)) || hi.some((w) => label.includes(w)));
 
 type Labels = { desc?: string; id?: string; text?: string };
 
-function labelsOf(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): Labels {
+/** "send_button", "btnPayNow" -> "send button", "btn pay now". */
+export function idWords(id: string): string {
+  return foldLabel(id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.:/-]+/g, ' '));
+}
+
+function labelsOf(n: Labeled): Labels {
   return {
-    desc: n.desc ? foldLabel(n.desc) : undefined,
-    // "send_button", "btnPayNow" -> "send button", "btn pay now"
-    id: n.id ? foldLabel(n.id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.:/-]+/g, ' ')) : undefined,
-    text: n.text ? foldLabel(n.text) : undefined,
+    desc: n.desc ? foldLabel(n.desc) || undefined : undefined,
+    id: n.id ? idWords(n.id) || undefined : undefined,
+    text: n.text ? foldLabel(n.text) || undefined : undefined,
   };
 }
 
-/** Kept for callers/tests: the labels classifyTap looks at in full (desc, id words, short text). */
-export function buttonLabels(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): string[] {
+/** Kept for callers/tests: the labels looked at in full (desc, id words, short text). */
+export function buttonLabels(n: Labeled): string[] {
   const l = labelsOf(n);
   return [l.text && words(l.text).length <= 3 ? l.text : undefined, l.desc, l.id].filter((x): x is string => !!x);
 }
 
-const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
-  !!label && (res.some((r) => r.test(label)) || hi.some((w) => label.includes(w)));
-
-export function isPaymentLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
-  const l = labelsOf(n);
-  return [l.desc, l.id, l.text].some((label) => {
-    if (!label) return false;
-    if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
-    const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
-    const w = tokens(cleaned);
-    if (w.length === 0) return false;
-    if (w.length <= 4) return any(w.join(' '), PAYMENT_GENERIC, PAYMENT_GENERIC_HI);
-    if (w.length > 8) return false;
-    return [w[0]!, w[w.length - 1]!].some((t) => any(t, PAYMENT_GENERIC, PAYMENT_GENERIC_HI));
-  });
+function paymentLabel(label: string): boolean {
+  if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
+  const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
+  const w = tokens(cleaned);
+  if (w.length === 0) return false;
+  if (w.length <= 4) return any(w.join(' '), PAYMENT_GENERIC, PAYMENT_GENERIC_HI);
+  if (w.length > 8) return false;
+  return [w[0]!, w[w.length - 1]!].some((t) => any(t, PAYMENT_GENERIC, PAYMENT_GENERIC_HI));
 }
 
-export function isConfirmLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
-  const l = labelsOf(n);
-  if (any(l.desc, CONFIRM, CONFIRM_HI) || any(l.id, CONFIRM, CONFIRM_HI)) return true;
-  if (!l.text) return false;
-  const w = words(l.text);
-  if (w.length <= 3 && any(l.text, CONFIRM, CONFIRM_HI)) return true;
-  // "Yes, delete all messages": a guarded verb among the first two words.
-  if (any(w.slice(0, 2).join(' ').replace(/[,.:;!?]/g, ''), CONFIRM, CONFIRM_HI)) return true;
-  // Hindi puts the verb last: "सभी संदेश हटाएं".
-  if (CONFIRM_HI.some((h) => w.slice(-2).join(' ').includes(h))) return true;
-  return w.length <= 8 && CONFIRM_PHRASES.some((r) => r.test(l.text!));
+function handoffLabel(label: string): boolean {
+  if (!any(label, [PAYMENT_APP_NAME], PAYMENT_APP_NAME_HI)) return false;
+  const n = tokens(label).length;
+  return n <= 4 || (n <= 8 && HANDOFF_LEAD.test(label));
 }
 
-export function classifyTap(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): TapKind {
-  if (isPaymentLabel(n)) return 'payment';
-  if (isConfirmLabel(n)) return 'confirm';
-  return 'normal';
+export function isPaymentLabel(n: Labeled): boolean {
+  const l = labelsOf(n);
+  return [l.desc, l.id, l.text].some((label) => !!label && paymentLabel(label));
+}
+
+/** A button that hands over to a payment app ("Continue with PhonePe", a "Paytm" option tile). */
+export function isPaymentHandoff(n: Labeled): boolean {
+  const l = labelsOf(n);
+  return [l.desc, l.id, l.text].some((label) => !!label && handoffLabel(label));
+}
+
+/** Guarded verbs per category, highest priority first. */
+const CATEGORY_ORDER: GuardCategory[] = ['sensitive', 'delete', 'call', 'message'];
+const VERBS: Record<GuardCategory, RegExp[]> = {
+  sensitive: [
+    /\bforward\b/, /\bbroadcast\b/, /\bblock\b/, /\bunblock\b/, /\breport\b/, /\bsubmit\b/,
+    /\bsign ?out\b/, /\blog ?out\b/, /\bleave\b/, /\bexit group\b/, /\bunfriend\b/, /\bunfollow\b/,
+  ],
+  delete: [/\bdelete\b/, /\bremove\b/, /\bunsend\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/, /\bdiscard\b/, /\barchive\b/],
+  call: [/\bcall\b/, /\bdial\b/],
+  message: [/\bsend\b/, /\bpost\b/, /\bshare\b/, /\bpublish\b/, /\breply all\b/],
+};
+const VERBS_HI: Record<GuardCategory, string[]> = {
+  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़'].map(foldLabel),
+  delete: ['हटा', 'मिटा', 'डिलीट'].map(foldLabel),
+  call: ['कॉल'].map(foldLabel),
+  message: ['भेज', 'पोस्ट', 'शेयर'].map(foldLabel),
+};
+/** Guarded phrases in a text of up to 8 words. */
+const PHRASES: Record<GuardCategory, RegExp[]> = {
+  sensitive: [/\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/],
+  delete: [/\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bdelete for everyone\b/],
+  call: [/\bvideo call\b/, /\bvoice call\b/],
+  message: [/\bsend to\b/],
+};
+/** Removed before the confirm check: look-alikes that are not send/call/delete actions. */
+const NOT_CONFIRM = [/\bend (video |voice )?call\b/g, /\bcall (log|history)s?\b/g, /\bclear (search|query|text|input|filters?|selection)\b/g];
+/** Accessibility hints in front of a description ("Double tap to send …"). */
+const HINT_PREFIX = /^(double[- ]tap|tap|click|press)( and hold)? to /;
+
+function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'): GuardCategory | null {
+  if (!raw) return null;
+  const label = NOT_CONFIRM.reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
+  if (!label) return null;
+  const hit = (pick: (c: GuardCategory) => boolean) => CATEGORY_ORDER.find(pick) ?? null;
+  if (kind === 'id') return hit((c) => any(label, VERBS[c], VERBS_HI[c]));
+  let s = label;
+  if (kind === 'desc') {
+    if (words(s).length <= 8) return hit((c) => any(s, VERBS[c], VERBS_HI[c]) || PHRASES[c].some((r) => r.test(s)));
+    s = s.replace(HINT_PREFIX, '');
+  }
+  const w = words(s);
+  const firstTwo = w.slice(0, 2).join(' ').replace(/[,.:;!?]/g, '');
+  const lastTwo = w.slice(-2).join(' ');
+  return hit(
+    (c) =>
+      (w.length <= 3 && any(s, VERBS[c], VERBS_HI[c])) ||
+      any(firstTwo, VERBS[c], VERBS_HI[c]) ||
+      VERBS_HI[c].some((h) => lastTwo.includes(h)) ||
+      (w.length <= 8 && PHRASES[c].some((r) => r.test(s))),
+  );
+}
+
+/** Category of a send/call/delete/… element, or null if it is not guarded. */
+export function confirmCategory(n: Labeled): GuardCategory | null {
+  const l = labelsOf(n);
+  const found = [categoryOfLabel(l.desc, 'desc'), categoryOfLabel(l.id, 'id'), categoryOfLabel(l.text, 'text')].filter(
+    (c): c is GuardCategory => c !== null,
+  );
+  return CATEGORY_ORDER.find((c) => found.includes(c)) ?? null;
+}
+
+export function isConfirmLabel(n: Labeled): boolean {
+  return confirmCategory(n) !== null;
+}
+
+/**
+ * Full classification. `pkg` is the app on screen: on a launcher a payment app's icon is not a
+ * hand-off (opening the app is allowed; the loop stops once it is open).
+ */
+export function classifyTapDetail(n: Labeled, pkg = ''): TapClass {
+  if (isPaymentLabel(n) || (!isLauncher(pkg) && isPaymentHandoff(n))) return { kind: 'payment' };
+  const category = confirmCategory(n);
+  return category ? { kind: 'confirm', category } : { kind: 'normal' };
+}
+
+export function classifyTap(n: Labeled, pkg = ''): TapKind {
+  return classifyTapDetail(n, pkg).kind;
+}
+
+/** Severity order for combining several classifications (the worst wins). */
+const RANK = (c: TapClass): number => (c.kind === 'payment' ? 10 : c.kind === 'confirm' ? 5 - CATEGORY_ORDER.indexOf(c.category) : 0);
+export function worstOf(list: TapClass[]): TapClass {
+  return list.reduce<TapClass>((a, b) => (RANK(b) > RANK(a) ? b : a), { kind: 'normal' });
 }
 
 /** FOCUS-1: apps that open on an endless feed, with the tool to use instead. */
@@ -165,8 +245,30 @@ export function isLauncher(pkg: string): boolean {
   return /launcher|\.home$|^com\.miui\.home$|trebuchet|lawnchair/i.test(pkg);
 }
 
-/** FOCUS-1: on a launcher, the icon of a feed app (it would open the feed). */
+/**
+ * FOCUS-1: on a launcher, the icon of a feed app (it would open the feed). Launchers often add
+ * a badge after a comma ("YouTube, 3 notifications"), so only the first part is compared
+ * (M5, review M4-round2 SHOULD-4).
+ */
 export function isFeedAppIcon(pkg: string, n: Pick<ScreenNode, 'text' | 'desc'>): boolean {
   if (!isLauncher(pkg)) return false;
-  return [n.text, n.desc].some((l) => !!l && FEED_APP_NAMES.includes(foldLabel(l)));
+  return [n.text, n.desc].some((l) => !!l && FEED_APP_NAMES.includes(foldLabel(l.split(',')[0] ?? '')));
+}
+
+/**
+ * FOCUS-1 (M5, review M4-round2 SHOULD-4): a feed app's own feed screen — it shows feed tabs and
+ * no search query or profile. Used after `back`, which can leave YouTube's results for its Home
+ * feed: on such a screen only search may be tapped.
+ */
+export function isFeedScreen(pkg: string, nodes: Pick<ScreenNode, 'text' | 'desc' | 'id' | 'f'>[]): boolean {
+  if (!(pkg in FEED_APPS)) return false;
+  const hasTabs = nodes.some((n) => isFeedTap(pkg, n));
+  const hasQuery = nodes.some((n) => !!n.text && ((n.id ?? '').toLowerCase().includes('search') || (n.f ?? '').includes('e')));
+  const hasProfile = nodes.some((n) => /\b(followers|following|posts)\b/.test(foldLabel(`${n.text ?? ''} ${n.desc ?? ''}`)) && !isFeedTap(pkg, n));
+  return hasTabs && !hasQuery && !hasProfile;
+}
+
+/** On a feed screen, the only thing the agent may tap is search. */
+export function isSearchControl(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
+  return /\bsearch\b|खोज/.test(foldLabel(`${n.desc ?? ''} ${n.id ? idWords(n.id) : ''} ${n.text ?? ''}`));
 }

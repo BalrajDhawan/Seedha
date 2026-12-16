@@ -18,6 +18,8 @@ function fakeUi(answer: 'confirm' | 'cancel' | 'timeout' | 'unavailable' = 'conf
     hidePill: () => calls.push('pill-hide'),
     askConfirmation: async (q) => (calls.push(`ask:${q}`), answer),
     notifyResult: (title, text) => calls.push(`notify:${title}|${text}`),
+    setSafetyPolicy: (p) => calls.push(`policy:${JSON.stringify(p.levels)}:${p.agentDisabled}`),
+    setTaskCommand: (c) => calls.push(`command:${c}`),
   };
   return { ui, calls };
 }
@@ -33,12 +35,12 @@ const u3: ScriptStep[] = [
   { name: 'done', args: { summary: "Sent 'I'll be late' to Mom." } },
 ];
 
-async function run(script: ScriptStep[], config = cfg(), answer?: 'confirm' | 'cancel') {
+async function run(script: ScriptStep[], config = cfg(), answer?: 'confirm' | 'cancel', command = "WhatsApp Mom: I'll be late") {
   const phone = new SimulatedPhone();
   const tapped = withScreenTap(phone);
   const { ui, calls } = fakeUi(answer);
   const result = await runTask({
-    command: 'x',
+    command,
     device: tapped.device,
     ai: { provider: new ScriptedProvider(script, tapped.latest), model: 'm' },
     config: () => config,
@@ -54,7 +56,8 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
     expect(calls[0]).toBe('clearStop');
     expect(calls).toContain('fg:Working on your task…');
     expect(calls).toContain('pill-update:Step 1/25 · Opening whatsapp');
-    expect(calls).toContain('ask:About to: Send \'I\'ll be late\' to Mom on WhatsApp\nButton: "Send" in whatsapp');
+    // SAFE-1: what / whom / where from the screen, and the real button.
+    expect(calls).toContain('ask:About to: send "I\'ll be late" to Mom on WhatsApp\nButton: "Send"');
     // Pill and service go away, THEN the result is posted; nothing brings the app back.
     expect(calls.slice(-3)).toEqual(['pill-hide', 'fg-stop', "notify:Done|Sent 'I'll be late' to Mom."]);
     expect(phone.current).toBe('whatsapp_chat_mom_sent');

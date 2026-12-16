@@ -1,3 +1,5 @@
+import { redactCodes } from './safety/secrets';
+
 /**
  * Compact screen format v1 — exactly what the Kotlin ScreenCompactor emits
  * (modules/seedha-agent/.../screen/CompactScreen.kt) and what harness fixtures use.
@@ -27,6 +29,12 @@ export type ScreenSnapshot = {
   h: number;
   truncated: boolean;
   nodes: ScreenNode[];
+  /**
+   * M5: set by the native reader when the app on screen is off-limits and its contents were
+   * withheld (no nodes): `payment` (SAFE-3 payment/banking app), `secret` (SAFE-4 password
+   * manager / authenticator), `disabled` (SAFE-5 app target switched off remotely).
+   */
+  blocked?: 'payment' | 'secret' | 'disabled';
 };
 
 export const hasFlag = (n: ScreenNode, flag: 'c' | 'e' | 's' | 'p' | 'k'): boolean =>
@@ -56,8 +64,16 @@ export function findNode(screen: ScreenSnapshot, m: NodeMatch): ScreenNode | und
   );
 }
 
-/** Rough token estimate (~4 chars per token), same rule as the Kotlin side. */
-export const estimateTokens = (json: string): number => Math.ceil(json.length / 4);
+/**
+ * Rough token estimate, same rule as the Kotlin side: ~4 characters per token for ASCII, but
+ * ~2 per token for everything else (Devanagari, emoji), which tokenizers split much finer
+ * (M5, review M4-round1 SHOULD-7). The provider's real count is logged next to it every step.
+ */
+export const estimateTokens = (text: string): number => {
+  let other = 0;
+  for (let i = 0; i < text.length; i += 1) if (text.charCodeAt(i) > 127) other += 1;
+  return Math.ceil((text.length - other) / 4 + other / 2);
+};
 
 /** AGT-5 target: one screen should cost the AI less than this many tokens. */
 export const SCREEN_TOKEN_BUDGET = 4000;
@@ -88,8 +104,9 @@ const bare = (value: string): string => escapeUntrusted(stripControl(value)).rep
 export function formatNode(n: ScreenNode): string {
   const parts = [`[${n.i}]`];
   if (n.cls) parts.push(bare(n.cls));
-  if (n.text) parts.push(JSON.stringify(escapeUntrusted(n.text)));
-  if (n.desc) parts.push(`desc=${JSON.stringify(escapeUntrusted(n.desc))}`);
+  // SAFE-4: one-time codes never reach the AI (the native reader hides them first).
+  if (n.text) parts.push(JSON.stringify(escapeUntrusted(redactCodes(n.text))));
+  if (n.desc) parts.push(`desc=${JSON.stringify(escapeUntrusted(redactCodes(n.desc)))}`);
   if (n.id) parts.push(`id=${bare(n.id)}`);
   const flags = n.f ? bare(n.f).replace(/[^cesp]/g, '') : '';
   if (flags) parts.push(`{${flags}}`);

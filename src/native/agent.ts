@@ -32,7 +32,7 @@ export function createNativeDevice(mod: PhoneAgentCoreNative = nativeAgent): Age
       log(`readScreen ~${r.tokenEstimate} tokens`);
       return JSON.parse(r.json) as ScreenSnapshot;
     },
-    tap: async (sid, i) => toResult(await mod.tap(sid, i)),
+    tap: async (sid, i, note) => toResult(await mod.tap(sid, i, note ?? null)),
     typeText: async (sid, i, text) => toResult(await mod.typeText(sid, i, text)),
     scroll: async (sid, i, dir) => toResult(await mod.scroll(sid, i, dir === 'forward')),
     back: async () => toResult(await mod.back()),

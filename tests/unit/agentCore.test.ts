@@ -5,7 +5,7 @@ import { elementLabel, singleLine } from '../../src/agent/loop';
 import { confirmationText } from '../../src/agent/task';
 import { capScreen, formatNode, formatScreenForModel, stripControl, type ScreenSnapshot } from '../../src/agent/screen';
 import { AGENT_TOOLS, buildTools, CONTROL_TOOLS, PRACTICE_TOOLS, QUICK_ACTION_TOOLS, SCREEN_TOOLS } from '../../src/agent/tools';
-import { M4_AUTOMATION_LEVEL, neverConfirm } from '../../src/agent/confirm';
+import { neverConfirm } from '../../src/agent/confirm';
 import { brand } from '../../src/brand';
 
 const spec = (name: string, args: Record<string, unknown>): IntentSpec => {
@@ -196,8 +196,7 @@ describe('tools', () => {
   it('practice runs get no quick actions except open_app', () => {
     expect(PRACTICE_TOOLS.map((t) => t.name).filter((n) => (QUICK_ACTION_NAMES as readonly string[]).includes(n))).toEqual(['open_app']);
   });
-  it('M4 is always "ask first" and the default confirm hook never confirms', async () => {
-    expect(M4_AUTOMATION_LEVEL).toBe('ask_first');
+  it('the default confirm hook never confirms (fail closed)', async () => {
     await expect(neverConfirm({ action: 'x', pkg: 'p', step: 1, target: 'Send' })).resolves.toBe('unavailable');
   });
 });
@@ -320,7 +319,10 @@ describe('M4 round 2 (review MUST-1/2): payment and confirm labels', () => {
   it('typed text and confirmation labels', () => {
     expect(singleLine('a\nb\r\nc d\n\n')).toBe('a b c d');
     expect(elementLabel({ i: 2, id: 'send', desc: 'Send\nnow', b: [0, 0, 1, 1] })).toBe('Send now');
-    expect(confirmationText({ action: 'Send hi to Mom', pkg: 'com.whatsapp', step: 3, target: 'Send' })).toBe('About to: Send hi to Mom\nButton: "Send" in whatsapp');
+    expect(confirmationText({ action: 'Send hi to Mom', pkg: 'com.whatsapp', step: 3, target: 'Send' })).toBe('About to: Send hi to Mom (in WhatsApp)\nButton: "Send"');
+    expect(
+      confirmationText({ action: 'x', pkg: 'com.whatsapp', step: 3, target: 'Send', summary: 'send "hi" to Rahul on WhatsApp', note: 'Rahul is not someone you named in your command.' }),
+    ).toBe('About to: send "hi" to Rahul on WhatsApp\nButton: "Send"\nRahul is not someone you named in your command.');
   });
 });
 
@@ -377,11 +379,16 @@ describe('M4 round 3 (review M4-round2 SHOULD-1/2): payment phrases vs. ordinary
     [{ text: 'Payment methods' }],
     [{ text: 'Subscribe' }],
     [{ text: 'Transfer files' }],
-    [{ text: 'Google Pay' }],
-    [{ desc: 'Google Pay' }],
-    [{ text: 'PhonePe' }],
   ])('not payment: %j', (node) => {
     expect(classifyTap(node)).not.toBe('payment');
+  });
+
+  it('M5 (STATUS item 28): a payment-app tile is a hand-off (payment), except as an icon on a launcher', () => {
+    expect(classifyTap({ text: 'Google Pay' })).toBe('payment');
+    expect(classifyTap({ desc: 'Google Pay' })).toBe('payment');
+    expect(classifyTap({ text: 'PhonePe' })).toBe('payment');
+    expect(classifyTap({ text: 'Continue with PhonePe' })).toBe('payment');
+    expect(classifyTap({ text: 'Google Pay' }, 'com.google.android.apps.nexuslauncher')).toBe('normal');
   });
 
   it('ids keep working', () => {

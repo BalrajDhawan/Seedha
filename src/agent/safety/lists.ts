@@ -1,0 +1,98 @@
+/**
+ * Built-in app lists (SAFE-3, SAFE-4, SAFE-5; STATUS carried-forward 7).
+ *
+ * Only well-known package names are built in; remote config `payment_apps` / `blocked_apps` adds
+ * more (other banks, new wallets) without an app update, and users can add their own.
+ *
+ * The effective list = built-in minimum ∪ remote config ∪ the user's own additions. Remote
+ * config can ADD apps but never remove a built-in one. The same built-in lists are compiled
+ * into the native module (modules/seedha-agent/.../guard/SafetyLists.kt), which enforces them
+ * even if this JavaScript were wrong; a unit test checks the two copies are identical.
+ *
+ *  - PAYMENT apps (UPI, wallets, banks): the agent may only OPEN them; then the task stops with
+ *    "Payments aren't automated — please finish this yourself." Nothing inside is read or tapped.
+ *  - BLOCKED apps (password managers, authenticators): never opened, never read, never touched.
+ *  - Remote `kill_switches.app_targets_disabled`: switched off for everyone, like a blocked app.
+ */
+export const BUILTIN_PAYMENT_APPS: readonly string[] = [
+  // UPI apps and wallets
+  'com.google.android.apps.nbu.paisa.user', // Google Pay (India)
+  'com.google.android.apps.walletnfcrel', // Google Wallet
+  'com.phonepe.app',
+  'net.one97.paytm',
+  'in.org.npci.upiapp', // BHIM
+  'com.mobikwik_new',
+  'com.freecharge.android',
+  'com.dreamplug.androidapp', // CRED
+  'com.samsung.android.spay', // Samsung Wallet / Pay
+  'com.paypal.android.p2pmobile',
+  // Banks
+  'com.sbi.lotusintouch', // SBI YONO
+  'com.sbi.SBIFreedomPlus',
+  'com.snapwork.hdfc', // HDFC Bank
+  'com.hdfcbank.payzapp',
+  'com.csam.icici.bank.imobile', // ICICI iMobile
+  'com.axis.mobile', // Axis Bank
+  'com.msf.kbank.mobile', // Kotak
+  'com.bankofbaroda.mconnect',
+  // Brokers / investing
+  'com.zerodha.kite3',
+  'com.nextbillion.groww',
+];
+
+export const BUILTIN_BLOCKED_APPS: readonly string[] = [
+  // Authenticators
+  'com.google.android.apps.authenticator2',
+  'com.azure.authenticator',
+  'com.authy.authy',
+  'com.duosecurity.duomobile',
+  'com.okta.android.auth',
+  'com.beemdevelopment.aegis',
+  'com.twofasapp',
+  'org.fedorahosted.freeotp',
+  'org.shadowice.flocke.andotp',
+  'com.lastpass.authenticator',
+  // Password managers
+  'com.x8bit.bitwarden',
+  'com.onepassword.android',
+  'com.agilebits.onepassword',
+  'com.lastpass.lpandroid',
+  'com.dashlane',
+  'com.kunzisoft.keepass.free',
+  'com.kunzisoft.keepass.libre',
+  'keepass2android.keepass2android',
+  'keepass2android.keepass2android_nonet',
+  'proton.android.pass',
+  'com.nordpass.android.app',
+  'io.enpass.app',
+  'com.samsung.android.samsungpass',
+  'com.keepersecurity',
+];
+
+const PACKAGE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
+
+/** Accepts a package name or a Play Store link (`…?id=com.example.app`); returns the package or null. */
+export function parsePackage(input: string): string | null {
+  const s = input.trim();
+  const fromLink = /[?&]id=([A-Za-z0-9_.]+)/.exec(s)?.[1];
+  const pkg = fromLink ?? s;
+  return PACKAGE.test(pkg) && pkg.length <= 150 ? pkg : null;
+}
+
+const clean = (list: readonly unknown[] | undefined): string[] =>
+  (list ?? []).filter((p): p is string => typeof p === 'string' && PACKAGE.test(p));
+
+export type AppLists = { payment: string[]; blocked: string[]; disabled: string[] };
+
+/** Built-in ∪ remote ∪ user. Remote/user values can only add (malformed entries are ignored). */
+export function effectiveAppLists(
+  remote: { payment_apps?: readonly unknown[]; blocked_apps?: readonly unknown[]; app_targets_disabled?: readonly unknown[] },
+  user: { payment?: readonly unknown[]; blocked?: readonly unknown[] } = {},
+): AppLists {
+  const merge = (...lists: (readonly unknown[] | undefined)[]) => [...new Set(lists.flatMap((l) => clean(l)))];
+  return {
+    payment: merge(BUILTIN_PAYMENT_APPS, remote.payment_apps, user.payment),
+    blocked: merge(BUILTIN_BLOCKED_APPS, remote.blocked_apps, user.blocked),
+    disabled: merge(remote.app_targets_disabled),
+  };
+}

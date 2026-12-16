@@ -1,11 +1,15 @@
 import { isNetworkFailure } from '../ai/errors';
 import type { AIProvider, ChatMessage, ProviderResponse, ToolCall, ToolSpec, Usage } from '../ai/types';
-import { neverConfirm, type ConfirmFn, type ConfirmationAnswer } from './confirm';
+import { NATIVE_CONFIRM_MARKER, neverConfirm, type ConfirmFn, type ConfirmationAnswer } from './confirm';
 import type { ActionResult, AgentDevice } from './device';
 import { abortError, AgentError, type ErrorCategory } from './errors';
-import { classifyTap, feedAppRefusal, isFeedAppIcon, isFeedTap } from './guards';
+import { feedAppRefusal, isFeedAppIcon, isFeedScreen, isFeedTap, isSearchControl } from './guards';
 import { buildSystemPrompt, SYSTEM_PROMPT_VERSION } from './prompts/system';
-import { buildQuickAction, checkIntentSpec, isQuickAction } from './quickActions';
+import { buildQuickAction, checkIntentSpec, intentTargetPackages, isQuickAction } from './quickActions';
+import { appName, decideTap, describeGuardedAction, isCheckoutScreen } from './safety/decide';
+import { effectiveAppLists, type AppLists } from './safety/lists';
+import { typingRefusal } from './safety/secrets';
+import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './safety/settings';
 import { estimateTokens, formatScreenForModel, hasFlag, stripControl, type ScreenNode, type ScreenSnapshot } from './screen';
 import { AGENT_TOOLS } from './tools';
 
@@ -18,13 +22,17 @@ import { AGENT_TOOLS } from './tools';
  * through `AgentDevice`, so the same loop drives the real phone, the pretend phone in
  * tests/harness, and could be swapped for a native loop without changing callers.
  *
- * Safety in this layer (M4; M5 adds native enforcement and user settings):
- *  - send/call/delete/post/forward/share taps need request_confirmation on the step
- *    right before (always "Ask first" in M4); payment taps end the task (SAFE-3);
- *  - password fields are never typed into (also refused natively);
- *  - FOCUS-1: feed apps are not opened directly and feed tabs are not tapped;
- *  - quick actions only open/pre-fill (src/agent/quickActions.ts);
- *  - remote kill switch checked before every step.
+ * Safety in this layer (the native module checks the same things again, see docs/architecture/safety.md):
+ *  - SAFE-1/2: send/call/delete taps follow the user's level (Ask first: request_confirmation on the
+ *    step right before, bound to that element; Fully automatic: native Undo countdown); people not
+ *    named in the command, several chats, and account/privacy/security settings always ask;
+ *  - SAFE-3: payment buttons and checkout screens end the task; payment apps may only be opened;
+ *  - SAFE-4: password / code / card / UPI / bank fields and values are never typed; blocked apps
+ *    (password managers, authenticators) are never opened or read; codes are hidden from the AI;
+ *  - SAFE-5: remote kill switch, quick action and app-target switches checked before every step;
+ *  - FOCUS-1: feed apps are not opened directly, feed tabs are not tapped, the feed after `back`
+ *    only allows search;
+ *  - quick actions only open/pre-fill (src/agent/quickActions.ts).
  */
 export type StepRecord = {
   step: number;
@@ -33,6 +41,8 @@ export type StepRecord = {
   result: ActionResult | { ok: true; final: true };
   screenPkg: string;
   screenTokens: number;
+  /** M5 activity log (SAFE-6): the element's own label and how the tap was allowed or refused. */
+  detail?: string;
 };
 
 export type TaskStatus = 'done' | 'failed' | 'cancelled' | 'needs_user';
@@ -81,6 +91,12 @@ export type RunOptions = {
   allowOpenFeedApps?: boolean;
   /** Asks the user before a send/call/delete-like tap. Default: never confirms (fail closed). */
   confirm?: ConfirmFn;
+  /** SAFE-1: the user's automation levels (default: Ask first for everything). */
+  safety?: SafetySettings;
+  /** SAFE-3/4/5: payment, blocked and switched-off apps (a getter, so a remote change is seen at once). Default: built-in lists. */
+  appLists?: () => AppLists;
+  /** Called before every step (the task runner pushes the current safety policy to the native guard). */
+  beforeStep?: () => void;
   onStep?: (record: StepRecord, total: number) => void;
   log?: (line: string) => void;
   now?: () => number;
@@ -93,6 +109,10 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const blocked = (message: string): ActionResult => ({ ok: false, error: 'BLOCKED_ACTION', message });
 
 export const PAYMENT_MESSAGE = "Payments aren't automated — please finish this yourself.";
+export const BLOCKED_APP_MESSAGE = 'This app holds passwords or security codes, so the assistant never opens or reads it.';
+export const DISABLED_APP_MESSAGE = 'The assistant is switched off for this app for now. Please try again later.';
+export const UNDONE_MESSAGE = 'Undone — nothing was sent, called or deleted.';
+const BUILTIN_LISTS = effectiveAppLists({});
 
 /** The user is asked at most this many times per task; a confused AI cannot keep asking. */
 export const MAX_CONFIRMATIONS_PER_TASK = 5;
@@ -109,6 +129,9 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
     disabledQuickActions = [],
     isKilled = () => false,
     confirm = neverConfirm,
+    safety = DEFAULT_SAFETY_SETTINGS,
+    appLists = () => BUILTIN_LISTS,
+    beforeStep = () => {},
     onStep,
     log = () => {},
     now = Date.now,
@@ -162,6 +185,13 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
     /** The element the user confirmed (app + index + its labels); the next tap must hit exactly it. */
     let confirmedTarget = '';
     let confirmationsAsked = 0;
+    /** Elements the native guard said need the user's confirmation (fully automatic not possible there). */
+    const mustAsk = new Set<string>();
+    /** FOCUS-1: `back` landed on a feed app's feed; only search may be tapped there. */
+    let onFeedAfterBack = false;
+    let lastTool = '';
+    /** Detail for the activity log of the current step (SAFE-6). */
+    let stepDetail: string | undefined;
 
     for (let step = 1; ; step += 1) {
       // Checked before every step: STOP pill, notification Stop, remote kill switch.
@@ -169,6 +199,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       if (isKilled()) return finish('failed', 'The assistant is switched off for now. Please try again later.', 'BLOCKED_ACTION');
       if (step > maxSteps) return finish('failed', `Gave up after ${maxSteps} steps.`, 'STEP_LIMIT');
       if (now() - started > maxDurationMs) return finish('failed', 'Took too long.', 'TIMEOUT');
+      beforeStep();
+      stepDetail = undefined;
 
       let screen: ScreenSnapshot;
       try {
@@ -178,6 +210,16 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         return finish('failed', `Could not read the screen: ${(e as Error).message}`, category);
       }
       lastPkg = screen.pkg;
+      // SAFE-3/4/5: some apps are off-limits; their screens never reach the AI.
+      const lists = appLists();
+      if (lists.blocked.includes(screen.pkg) || screen.blocked === 'secret') return finish('failed', BLOCKED_APP_MESSAGE, 'BLOCKED_APP');
+      if (lists.disabled.includes(screen.pkg) || screen.blocked === 'disabled') return finish('failed', DISABLED_APP_MESSAGE, 'BLOCKED_APP');
+      // SAFE-3: a payment app may only be opened; a checkout screen is where the agent stops.
+      if (lists.payment.includes(screen.pkg) || screen.blocked === 'payment') return finish('failed', PAYMENT_MESSAGE, 'BLOCKED_APP');
+      if (isCheckoutScreen(screen)) return finish('failed', PAYMENT_MESSAGE, 'BLOCKED_ACTION');
+      // FOCUS-1: did `back` leave the results for the feed?
+      const feedScreen = isFeedScreen(screen.pkg, screen.nodes);
+      onFeedAfterBack = feedScreen && (onFeedAfterBack || lastTool === 'back');
       if (opts.ownPackage && screen.pkg === opts.ownPackage) screen = { ...screen, nodes: [], truncated: false };
       const screenText = formatScreenForModel(screen);
       const screenTokens = estimateTokens(screenText);
@@ -205,16 +247,19 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       }
       usage.inputTokens += response.usage.inputTokens;
       usage.outputTokens += response.usage.outputTokens;
+      // AGT-5 / review M4-round1 SHOULD-7: the provider's real count next to our estimate.
+      log(`step ${step}: AI usage in=${response.usage.inputTokens} out=${response.usage.outputTokens} (screen estimate ~${screenTokens})`);
 
       const call: ToolCall | undefined = response.toolCall;
       if (!call) return finish('failed', 'The AI did not choose an action.', 'UNKNOWN');
+      lastTool = call.name;
       // Keep the provider's own turn data (thought signatures, reasoning) for the next request.
       messages.push({ role: 'assistant', content: response.text ?? '', toolCall: call, raw: response.raw });
 
       if (isStopped()) return finish('cancelled', 'Stopped by you.', 'USER_CANCELLED');
 
       const record = (result: StepRecord['result']): StepRecord => {
-        const r: StepRecord = { step, tool: call.name, args: call.args, result, screenPkg: screen.pkg, screenTokens };
+        const r: StepRecord = { step, tool: call.name, args: call.args, result, screenPkg: screen.pkg, screenTokens, detail: stepDetail };
         steps.push(r);
         onStep?.(r, maxSteps);
         log(`step ${step}: ${call.name} ${JSON.stringify(redactArgs(call))} -> ${JSON.stringify(result)}`);
@@ -256,9 +301,40 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify(r) });
             continue;
           }
+          const d = decideTap(screen, target, command, safety);
+          stepDetail = `"${elementLabel(target)}"`;
+          if (d.action === 'payment') {
+            // SAFE-3: a payment button is never pressed, so there is nothing to confirm.
+            record(blocked(PAYMENT_MESSAGE));
+            return finish('failed', PAYMENT_MESSAGE, 'BLOCKED_ACTION');
+          }
+          if (d.action === 'guarded' && !d.needsConfirm && !mustAsk.has(targetKey)) {
+            // SAFE-1 Fully automatic: the user chose not to be asked for this kind of action.
+            confirmedAtStep = step;
+            confirmedAction = action;
+            confirmedTarget = targetKey;
+            stepDetail += ' — automatic (your setting)';
+            record({ ok: true });
+            messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Fully automatic for this action: tap it now.' }) });
+            continue;
+          }
+          const summary =
+            d.action === 'guarded' ? describeGuardedAction(screen, target, d.category, d.recipient, action) : `${action} (in ${screen.pkg})`;
           let answer: ConfirmationAnswer | undefined;
           try {
-            answer = await waitOrStop(confirm({ action, pkg: screen.pkg, step, target: elementLabel(target) }));
+            answer = await waitOrStop(
+              confirm({
+                action,
+                pkg: screen.pkg,
+                step,
+                target: elementLabel(target),
+                summary,
+                note: d.action === 'guarded' ? d.note : undefined,
+                category: d.action === 'guarded' ? d.category : undefined,
+                sid: screen.sid,
+                index: target.i,
+              }),
+            );
           } catch {
             answer = 'unavailable';
           }
@@ -267,6 +343,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             confirmedAtStep = step;
             confirmedAction = action;
             confirmedTarget = targetKey;
+            stepDetail += ' — you confirmed';
             record({ ok: true });
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Do that one tap now.' }) });
             continue;
@@ -275,6 +352,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             record(blocked('Could not ask for confirmation.'));
             return finish('failed', `I could not ask you to confirm: ${action}. Nothing was sent.`, 'BLOCKED_ACTION');
           }
+          stepDetail += answer === 'timeout' ? ' — no answer' : ' — you cancelled';
           record({ ok: false, error: 'USER_CANCELLED', message: answer });
           return finish('cancelled', `Not done — you did not confirm: ${action}`, 'USER_CANCELLED');
         }
@@ -318,8 +396,13 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           return { result: { ok: true } };
         case 'open_app': {
           const pkg = str(call.args.package);
+          const lists = appLists();
+          // SAFE-4 / SAFE-5: never open a blocked or switched-off app. Payment apps may be opened (SAFE-3).
+          if (lists.blocked.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE } };
+          if (lists.disabled.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
           const refusal = opts.allowOpenFeedApps ? null : feedAppRefusal(pkg);
           if (refusal) return { result: blocked(refusal) };
+          stepDetail = appName(pkg);
           return { result: await device.openApp(pkg) };
         }
         case 'tap': {
@@ -327,36 +410,83 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           const n = node(index);
           // Fail closed: an index that is not on the screen we checked could be anything.
           if (!n) return { result: notOnScreen };
+          stepDetail = `"${elementLabel(n)}"`;
           if (isFeedTap(screen.pkg, n) || (!opts.allowOpenFeedApps && isFeedAppIcon(screen.pkg, n))) {
             return { result: blocked('That opens a feed. Go straight to the item (search or profile) instead.') };
           }
-          const kind = classifyTap(n);
-          if (kind === 'payment') {
+          if (onFeedAfterBack && !isSearchControl(n)) {
+            return { result: blocked('Going back landed on the feed, which this assistant avoids. Use youtube_search / instagram_profile, or tap search.') };
+          }
+          const d = decideTap(screen, n, command, safety);
+          if (d.action === 'payment') {
             // SAFE-3: payment buttons are never pressed, in any mode. The task ends here.
+            stepDetail += ' — refused: payment';
             return { result: blocked(PAYMENT_MESSAGE), end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' } };
           }
-          if (kind === 'confirm') {
-            if (confirmedAtStep !== step - 1) {
-              return {
-                result: blocked(
-                  'This tap sends, calls, deletes, posts, forwards or shares. Call request_confirmation with its index first, then tap on the next step.',
-                ),
-              };
-            }
-            if (elementKey(screen.pkg, n) !== confirmedTarget) {
-              confirmedAtStep = -1;
-              return { result: blocked('That is not the button the user confirmed. Nothing was tapped.') };
+          let note: string | undefined;
+          if (d.action === 'guarded') {
+            const key = elementKey(screen.pkg, n);
+            const automatic = !d.needsConfirm && !mustAsk.has(key);
+            if (!automatic) {
+              if (confirmedAtStep !== step - 1) {
+                stepDetail += ' — refused: not confirmed';
+                return {
+                  result: blocked(
+                    'This tap sends, calls, deletes, posts, forwards, shares or changes a setting. Call request_confirmation with its index first, then tap on the next step.',
+                  ),
+                };
+              }
+              if (key !== confirmedTarget) {
+                confirmedAtStep = -1;
+                stepDetail += ' — refused: not the confirmed button';
+                return { result: blocked('That is not the button the user confirmed. Nothing was tapped.') };
+              }
             }
             confirmedAtStep = -1; // one confirmed tap only
+            note = describeGuardedAction(screen, n, d.category, d.recipient, '');
+            stepDetail += automatic ? ' — automatic (your setting)' : ' — confirmed by you';
+            const r = await device.tap(screen.sid, index, note);
+            if (!r.ok && r.error === 'USER_CANCELLED') {
+              stepDetail += ', then you pressed Undo';
+              return { result: r, end: { status: 'cancelled', summary: UNDONE_MESSAGE, error: 'USER_CANCELLED' } };
+            }
+            if (!r.ok && r.error === 'BLOCKED_ACTION' && (r.message ?? '').startsWith(NATIVE_CONFIRM_MARKER)) {
+              // The native guard wants a real confirmation for this element: ask next time.
+              mustAsk.add(key);
+              stepDetail += ' — the phone asked for your confirmation';
+              return { result: blocked('This needs the user\'s confirmation. Call request_confirmation with its index first.') };
+            }
+            if (!r.ok && r.error === 'BLOCKED_ACTION' && (r.message ?? '') === PAYMENT_MESSAGE) {
+              return { result: r, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' } };
+            }
+            return { result: r };
           }
-          return { result: await device.tap(screen.sid, index) };
+          const r = await device.tap(screen.sid, index);
+          // The native guard classifies the element it really clicks; it may see a payment button JS did not.
+          if (!r.ok && r.error === 'BLOCKED_ACTION' && (r.message ?? '') === PAYMENT_MESSAGE) {
+            stepDetail += ' — refused by the phone: payment';
+            return { result: r, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' } };
+          }
+          if (!r.ok && r.error === 'BLOCKED_ACTION' && (r.message ?? '').startsWith(NATIVE_CONFIRM_MARKER)) {
+            mustAsk.add(elementKey(screen.pkg, n));
+            stepDetail += ' — the phone asked for your confirmation';
+            return { result: blocked('This needs the user\'s confirmation. Call request_confirmation with its index first.') };
+          }
+          return { result: r };
         }
         case 'type_text': {
           const index = num(call.args.index, -1);
           const n = node(index);
           if (!n) return { result: notOnScreen };
+          stepDetail = `"${elementLabel(n)}"`;
           // SAFE-4: never type into a password field (the native guard refuses too).
           if (hasFlag(n, 'p')) return { result: blocked('Refusing to type into a password field.') };
+          // SAFE-4: never type codes, card / UPI / bank details, or into fields for them (also native).
+          const secret = typingRefusal(`${n.id ?? ''} ${n.desc ?? ''} ${n.text ?? ''}`, str(call.args.text));
+          if (secret) {
+            stepDetail += ' — refused: secret';
+            return { result: blocked(secret) };
+          }
           // SAFE-1: no line breaks, so typing can never press "Enter to send".
           return { result: await device.typeText(screen.sid, index, singleLine(str(call.args.text))) };
         }
@@ -379,6 +509,12 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         if (!built.ok) return { result: { ok: false, error: 'ELEMENT_NOT_FOUND', message: built.message } };
         const problem = checkIntentSpec(built.spec);
         if (problem) return { result: blocked(problem) };
+        // SAFE-5: a quick action into an app switched off remotely (or blocked) is refused.
+        const lists = appLists();
+        if (intentTargetPackages(built.spec).some((p) => lists.disabled.includes(p) || lists.blocked.includes(p))) {
+          return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
+        }
+        stepDetail = built.describe;
         const r = await device.openIntent(built.spec);
         return { result: r.ok ? { ok: true } : r };
       }

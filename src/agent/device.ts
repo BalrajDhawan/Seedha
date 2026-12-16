@@ -10,7 +10,13 @@ export type ActionResult = { ok: true } | { ok: false; error: ErrorCategory; mes
  */
 export interface AgentDevice {
   readScreen(): Promise<ScreenSnapshot>;
-  tap(sid: number, index: number): Promise<ActionResult>;
+  /**
+   * [note] (M5): for a send/call/delete tap, what it will do ("send 'hi' to Mom on WhatsApp"); the
+   * native guard shows it during the Undo countdown in Fully automatic mode. The native side may
+   * refuse with BLOCKED_ACTION (payment, not confirmed — message starts with "[confirm]") or answer
+   * USER_CANCELLED when the user pressed Undo.
+   */
+  tap(sid: number, index: number, note?: string): Promise<ActionResult>;
   typeText(sid: number, index: number, text: string): Promise<ActionResult>;
   scroll(sid: number, index: number, direction: 'forward' | 'backward'): Promise<ActionResult>;
   back(): Promise<ActionResult>;
