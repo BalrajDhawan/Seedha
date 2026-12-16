@@ -1,6 +1,6 @@
 # Tech stack
 
-**In short:** Expo (React Native) with TypeScript for the app, one Kotlin module for the Android-only parts, Supabase for the backend, and Jest / Playwright / Gradle / Postgres for tests. Everything is free at our scale. Versions below are what M0 installed (16 Dec 2026).
+**In short:** Expo (React Native) with TypeScript for the app, one Kotlin module for the Android-only parts, Supabase for the backend, and Jest / Playwright / Gradle / Postgres for tests. Everything is free at our scale. Versions below are what M0 installed (16 Dec 2026). M2 added no new libraries (permission checks use Android's own APIs and React Native's `PermissionsAndroid`).
 
 ## App
 | Library / tool | Version | Why | Cost |
@@ -16,7 +16,7 @@
 | expo-web-browser | 58.1 | "Continue with Google" in a Custom Tab (Supabase OAuth, PKCE) | Free |
 | expo-constants, expo-application, expo-device | 58 | Build profile, version, phone model for debug reports | Free |
 | @supabase/supabase-js | 2.120 | Backend client | Free |
-| @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results. **Never** AI keys (those go to expo-secure-store in M3) | Free |
+| @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results; first-run setup flag and display preferences (M2). **Never** AI keys (those go to expo-secure-store in M3) | Free |
 | react-native-web, react-dom | 0.21 / 19.3 | Web build for UI tests | Free |
 
 ## Native

@@ -74,3 +74,52 @@ Short steps to follow on your own Android phone. Each checkpoint ends with "send
 | 14–15 | Debug report reaches Supabase with logs + last 20 screens | Debug tooling |
 
 **Pass rule (P1):** steps 3b, 3c, 3d, 6, 8, 9, 13 (at least one loop SURVIVED) and 15 all behave as expected. Step 3e (email link) is P2 until custom SMTP is set up.
+
+---
+
+## M2 screens — phone setup, sample commands, text and display (run with the first build made after M2 is merged)
+
+**Needs a new APK** (M2 added native code). Not part of checkpoint 1; it is folded into the next phone checkpoint. Best done on a phone where the app was **freshly installed** (or after Settings → Delete my account), so you see first-run setup.
+
+**You need:** about 15 minutes. If you can, note your phone maker and Android version (Settings → About phone).
+
+### F. First-run setup (ONB-2)
+17. Sign in and agree to the consent screen. Expected: **Set up your phone** opens (not the home screen), saying **0 of 5 ready** or similar, with five cards: Allow restricted settings, Screen access (required), Microphone, Notifications, Battery.
+    - Each card shows **✓ Done**, **✗ Not yet**, **✓ Not needed on this phone**, or **?**. Write down what each shows before you change anything.
+18. **Allow restricted settings** card (Android 13+): tap **Open App info** → ⋮ (top right) → **Allow restricted settings** → confirm. Press Back to return.
+    - Expected: the card turns **✓ Done** by itself within a second or two of coming back. If the ⋮ menu has no such option, first do step 19 once (Android will say "Restricted setting"), then try again.
+19. **Screen access** card: tap **Open Accessibility settings** → the app → On → Allow. Come back.
+    - Expected: **✓ Done** without pressing anything. The bottom button changes from **Skip for now** to **Continue**.
+20. **Microphone**: tap **Allow microphone** → choose "While using the app". Expected: **✓ Done**.
+21. **Notifications**: tap **Allow notifications** → Allow. Expected: **✓ Done**.
+22. **Battery**: tap **Allow background use** → Allow. Expected: **✓ Done**.
+    - Under it, check the heading **Extra steps for …** matches your phone maker (Pixel → "Your phone"; Samsung → "Samsung phones"; Xiaomi/Redmi/POCO, Oppo/Realme, Vivo/iQOO, OnePlus likewise). Tap **Open the phone maker's settings** and note which screen opens (or "App info").
+23. Now go to Android Settings → Accessibility and turn the app **off**. Come back. Expected: Screen access shows **✗ Not yet** again.
+
+### G. Tasks blocked without screen access (ONB-2)
+24. With screen access still off, tap **Continue / Skip for now** → **Try one of these first** → **Go to the home screen**.
+    - Expected: a red **Screen access is off** banner. **Run practice demo** is greyed out. Typing a command and tapping **Start** says "Turn on screen access (Accessibility) first".
+25. Tap **Finish phone setup** on the banner → turn screen access on again → back on home the banner is gone and the status says **ON ✓**.
+
+### H. Sample commands (ONB-4)
+26. Settings → **Sample commands**. Expected: three cards — meditation video on YouTube, alarm 6:30 am, what's in my email. Tap **Try this** on the alarm → home opens with the command already in the box. (Running it needs the AI, M3/M4.)
+27. Close the app fully and reopen: it goes straight to home (setup is remembered).
+
+### I. Text and display (PRIV-4)
+28. Settings → **Text and display** → turn on **Large text**: text and buttons get bigger at once. Turn on **High contrast**: black text, dark buttons, black borders. Turn on **Voice-first home screen**, go home: a big **Tap to speak** button comes first (tapping it says voice is coming in a later update).
+29. Close and reopen the app: the three settings are kept. Turn them off again if you prefer.
+
+### J. Send the debug report
+30. Debug screen (Settings → Version ×7) → write your phone maker/model, Android version, and anything that showed the wrong ✓/✗ → **Send debug report**.
+
+| Step | Proves | Requirement |
+|---|---|---|
+| 17–22 | Each permission's real state is detected and re-checked on return | ONB-2 |
+| 18 | Restricted-settings detection on Android 13+ (AppOps) | ONB-2 (b) |
+| 22 | Battery exemption + phone-maker tips/screens | ONB-2 (e) |
+| 23 | No stale ✓ after a permission is turned off | ONB-2 |
+| 24–25 | Tasks can't start until Accessibility is on | ONB-2 AC |
+| 26–27 | Three safe sample commands; setup remembered | ONB-4 |
+| 28–29 | Large text, high contrast, voice-first home | PRIV-4 |
+
+**Pass rule (P1):** 17, 19, 23, 24, 26, 28 as expected. 18 and 22 (phone-specific) are P2 — report what happened.

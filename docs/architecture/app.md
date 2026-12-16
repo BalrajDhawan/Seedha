@@ -1,6 +1,6 @@
 # The app (Expo)
 
-**In short:** The app is built with Expo (React Native) and TypeScript. Screens live in `src/app/` (one file per screen). When it opens, it loads settings from the server (remote config) and checks whether you are signed in and have agreed to the consent screen; until both are true, only the sign-in, consent, settings and legal pages can be reached. Everything here is JavaScript, so it can be updated over the air later (M8).
+**In short:** The app is built with Expo (React Native) and TypeScript. Screens live in `src/app/` (one file per screen). When it opens, it loads settings from the server (remote config) and checks whether you are signed in and have agreed to the consent screen; until both are true, only the sign-in, consent, settings and legal pages can be reached. A new user then goes through phone setup (permission checklist) and three sample commands before reaching home (M2). Text size, contrast and a voice-first home are the app's own accessibility settings. Everything here is JavaScript, so it can be updated over the air later (M8).
 
 ## Screens (`src/app/`)
 | Route | Screen | Requirement |
@@ -8,8 +8,11 @@
 | `/sign-in` | Continue with Google, or email me a code → enter code | ONB-1 |
 | `/auth-callback` | Landing page for Google and emailed sign-in links (`phoneagent://auth-callback?code=…`): finishes the PKCE exchange, shows an error instead of spinning if the link is bad | ONB-1 |
 | `/consent` | What the agent sees, where it goes, what is stored; "I understand and agree" (cannot skip) | ONB-3 |
-| `/` | Home: accessibility status + practice demo (M0). The chat home comes in M6 | AGT groundwork |
-| `/settings` | Account (email, sign out), Privacy (export, delete, policy, terms), version line (7 taps → Debug in dev/preview) | PRIV-1..3 |
+| `/permissions` | Phone setup: five steps with live ✓/✗ (restricted settings, Accessibility, microphone, notifications, battery + phone-maker tips). First-run: "Continue"/"Skip for now" → `/tutorial`. Later: Settings → Phone setup | ONB-2 |
+| `/tutorial` | Three safe sample commands (U1, U6, U4); "Try this" finishes setup and fills the home command box | ONB-4 |
+| `/` | Home: setup banner while Accessibility is off, command box + mic button (text-first or voice-first layout), sample commands link, accessibility status, practice demo (M0). AI arrives in M3/M4, voice and chat history in M6 | ONB-2, PRIV-4, AGT groundwork |
+| `/display` | Text and display: large text, high contrast, voice-first home (saved on the phone) | PRIV-4 |
+| `/settings` | Account (email, sign out), Phone and display (phone setup, sample commands, text and display), Privacy (export, delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4 |
 | `/delete-account` | Explains what is deleted, type DELETE, deletes server + phone data | PRIV-1 |
 | `/legal/privacy`, `/legal/terms` | Policy and terms from `docs/legal/*.md` | PRIV-3 |
 | `/debug` | Hidden Debug screen (dev/preview builds only) | M0 tooling |
@@ -21,9 +24,26 @@
 | Signed out | sign-in, auth-callback, settings, debug, legal | → `/sign-in` |
 | Signed in, consent unknown (loading) | consent, legal, settings, debug, delete-account | loading cover |
 | Signed in, consent needed / check failed | same as above | → `/consent` |
-| Signed in + consent given | everything | sign-in / consent / auth-callback → `/` |
+| Signed in + consent given, setup flag loading | permissions, tutorial, display, settings, legal, debug, delete-account | loading cover |
+| Signed in + consent given, setup not finished | same as above (home is NOT reachable) | → `/permissions` |
+| Signed in + consent given + setup finished | everything | sign-in / consent / auth-callback → `/` |
 
 Settings stays reachable while signed out so the Debug screen (phone checkpoints) works before sign-in.
+
+"Setup finished" (`src/onboarding/SetupProvider.tsx`, AsyncStorage key `onboarding.setup.v1`) only means the user has seen the checklist and the sample commands; it does **not** unlock tasks. Tasks are blocked by the agent loop itself until Accessibility is on (below). Deleting the account resets it.
+
+## Permission setup (ONB-2, `src/permissions/`)
+- **Real state, not a guess:** `usePermissionStates()` reads `getPermissionStates()` from the native module on open, every time the app returns to the foreground (the user just changed something in Android Settings), when the accessibility service connects/disconnects, and on "Check again".
+- `checklist.ts` (pure, unit-tested) turns the raw state into five steps (`done` ✓, `todo` ✗, `not_needed` ✓ "not needed on this phone", `unknown` ?). Accessibility counts only if it is switched on **and** Android has started it. Restricted settings is "not needed" before Android 13 and "done" once Accessibility is on. `canStartAgentTask()` = Accessibility on.
+- `copy.ts` — plain-language title, reason, steps and button per step (app name from `src/brand.ts`). The restricted-settings step explains App info → ⋮ → Allow restricted settings, and the Android 15 order (try Accessibility once first).
+- `oem.ts` — phone-maker battery tips keyed by `Build.MANUFACTURER` / `Build.BRAND`: Xiaomi/Redmi/POCO, Oppo/Realme, Vivo/iQOO, Samsung, OnePlus, and a general fallback; plus a list of the maker's own settings screens to try ("Open the phone maker's settings"), falling back to App info.
+- `actions.ts` — what each button does: Accessibility settings, App info, microphone and notification runtime dialogs (falling back to the settings page after "Don't ask again"), the system "run in background" dialog.
+- **Tasks blocked in code:** `runAgent` asks the device `isReady()` before the first step; the native device answers `isServiceEnabled()`. If false the task ends at once with `PERMISSION_MISSING` — no screen read, no AI call. The home screen also checks and shows a banner, but the loop check is the one that counts.
+
+## Text and display (PRIV-4, `src/ui/`)
+- `theme.ts` — `makeTheme({largeText, highContrast, voiceFirst})` builds colours and styles. Large text ×1.3 on every font and taller buttons (min 60 dp, normal 48 dp). High contrast: black on white, dark blue buttons, 2 px borders, underlined links — every pair ≥ 7:1 (WCAG AAA, unit-tested).
+- `AppearanceProvider.tsx` — loads/saves the choices (AsyncStorage `prefs.appearance.v1`); screens call `useTheme()`. The phone's own font size still applies on top.
+- Voice-first home: the big "Tap to speak" button comes first and the text box second. Voice recognition itself is CMD-2 (M6); until then the button says voice is coming.
 
 ## Accounts (`src/backend/`)
 - `supabase.ts` — one client from `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`, **PKCE flow** (`flowType: 'pkce'`). The session is stored in AsyncStorage, so it **survives app restarts**. Without these env vars the sign-in screen says the build has no account server.
