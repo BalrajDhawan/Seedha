@@ -27,6 +27,11 @@ export type NativePermissionStates = {
   batteryUnrestricted: boolean;
 };
 
+/** Result of a one-shot loopback callback listener (AI-5 browser sign-in). */
+export type NativeLoopbackResult =
+  | { ok: true; query: Record<string, string> }
+  | { ok: false; error: 'TIMEOUT' | 'CANCELLED' | 'PORT_BUSY' | 'IO' | string };
+
 export type PhoneAgentCoreEvents = {
   onStop: (e: { at: number }) => void;
   onNativeLoopFinished: (e: { result: string }) => void;
@@ -71,6 +76,12 @@ export interface PhoneAgentCoreNative {
   clearLocalData(): void;
   startNativeLoopTest(durationMs: number, intervalMs: number): void;
   getNativeLoopResult(): string | null;
+  /**
+   * Listens once on 127.0.0.1:[port] for a browser redirect to [path] carrying [state];
+   * serves a small "go back to the app" page linking to [returnUrl]. AI-5.
+   */
+  awaitLoopbackCallback(port: number, path: string, state: string, timeoutMs: number, returnUrl: string): Promise<NativeLoopbackResult>;
+  cancelLoopbackCallback(): void;
   addListener<K extends keyof PhoneAgentCoreEvents>(
     event: K,
     listener: PhoneAgentCoreEvents[K],

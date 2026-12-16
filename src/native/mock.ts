@@ -21,7 +21,17 @@ export const MOCK_DEFAULT_PERMISSIONS: NativePermissionStates = {
  * `globalThis.__PHONE_AGENT_MOCK__ = { permissions: {...} }` to pretend permissions are on,
  * and read `opened` to see which system screens the app tried to open.
  */
-export type MockControl = { permissions?: Partial<NativePermissionStates>; opened?: string[] };
+export type MockControl = {
+  permissions?: Partial<NativePermissionStates>;
+  opened?: string[];
+  /**
+   * Browser sign-in callback (AI-5): 'approve' answers with a code, the expected state and
+   * an issued client id; 'deny' with error=access_denied; 'timeout' fails. Missing = never answers.
+   */
+  loopback?: 'approve' | 'deny' | 'timeout' | 'busy';
+  /** Last loopback request (port, path) the app made, for assertions. */
+  loopbackRequests?: { port: number; path: string }[];
+};
 
 function control(): MockControl & { opened: string[] } {
   const g = globalThis as { __PHONE_AGENT_MOCK__?: MockControl };
@@ -45,6 +55,7 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
   let stop = false;
   const stopListeners = new Set<(e: { at: number }) => void>();
   const sleepers = new Set<() => void>();
+  let loopbackCancelled = false;
   const refused = async () => ({ ok: false, error: 'PERMISSION_MISSING', message: 'Not on an Android phone' });
   return {
     isServiceEnabled: () => {
@@ -102,6 +113,31 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
     clearLocalData: () => {},
     startNativeLoopTest: () => {},
     getNativeLoopResult: () => null,
+    awaitLoopbackCallback: (port, path, state) =>
+      new Promise((resolve) => {
+        const c = control();
+        (c.loopbackRequests ??= []).push({ port, path });
+        const answer = () => {
+          const mode = control().loopback;
+          if (!mode) return false;
+          if (mode === 'approve') resolve({ ok: true, query: { code: 'mock-code', state, client_id: 'app_mock_issued' } });
+          else if (mode === 'deny') resolve({ ok: true, query: { error: 'access_denied', state } });
+          else resolve({ ok: false, error: mode === 'busy' ? 'PORT_BUSY' : 'TIMEOUT' });
+          return true;
+        };
+        if (answer()) return;
+        // Poll so a UI test can decide after the browser opened.
+        const timer = setInterval(() => {
+          if (answer() || loopbackCancelled) {
+            clearInterval(timer);
+            if (loopbackCancelled) resolve({ ok: false, error: 'CANCELLED' });
+          }
+        }, 100);
+        loopbackCancelled = false;
+      }),
+    cancelLoopbackCallback: () => {
+      loopbackCancelled = true;
+    },
     addListener: ((event: string, listener: (e: { at: number }) => void) => {
       if (event !== 'onStop') return { remove: () => {} };
       stopListeners.add(listener);
