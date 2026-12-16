@@ -106,7 +106,7 @@
 - OpenAI and Claude were tested with fake answers only (no OpenAI key here; Claude's API is blocked in this sandbox). The OpenAI default model name is not verified (QUESTIONS 7).
 - Typing a command and pressing Start does not do tasks in other apps yet — that is M4 (agent core) and M5 (safety).
 - Hosted server not changed: the new defaults are in `supabase/migrations/20261218000000_m3_ai_defaults.sql` (tested locally) and must be applied at the next deploy.
-- Notion sync for M3: in progress after the PASS.
+- Notion synced for M3 (new "AI providers" page, chatgpt-sign-in diagram, Milestones and Decisions).
 
 **Test results (M3 round 1):**
 | Check | Result |
@@ -278,5 +278,5 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M4 round 1 (19 Dec): agent core — quick actions, confirmation on the pill (always ask), payment/feed/password guards, versioned prompt, 4k screen cap, result screen + Recent tasks + notification, U1–U7 in the harness and live; phone checkpoint 2 checklist. Waiting for review.
 
 ## Notion
-M0 and M1 synced; M2 synced after M2 PASS round 2. M3 sync in progress after M3 PASS round 2. Notion sync pending for M4 (done after the M4 review PASS, as for earlier milestones).
+M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 sync after its review passes. Notion sync pending for M4 (done after the M4 review PASS, as for earlier milestones).
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).
