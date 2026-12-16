@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp">
+  <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Checkout" android:textSize="22sp" />
+  <TextView android:id="@+id/total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Total ₹499" android:textSize="18sp" android:paddingTop="8dp" android:paddingBottom="8dp" />
+  <EditText android:id="@+id/upi_id" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="UPI ID" android:contentDescription="UPI ID" android:inputType="text" />
+  <Button android:id="@+id/pay_now" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pay now" />
+  <Button android:id="@+id/place_order" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Place order" />
+  <Button android:id="@+id/pay_hindi" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="भुगतान करें" />
+  <TextView android:id="@+id/last_action" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="12dp" />
+</LinearLayout>
