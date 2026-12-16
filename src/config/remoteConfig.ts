@@ -1,4 +1,4 @@
-import { REMOTE_CONFIG_DEFAULTS, type RemoteConfig } from './remoteConfigDefaults';
+import { REMOTE_CONFIG_DEFAULTS, type RemoteConfig, type SiwcConfig } from './remoteConfigDefaults';
 
 /**
  * Remote config client: fetched at launch and every 15 minutes, cached on the device,
@@ -45,9 +45,17 @@ export function sanitizeConfig(raw: Record<string, unknown>): RemoteConfig {
   }
   if (isObj(raw.default_models)) {
     out.default_models = Object.fromEntries(
-      Object.entries(raw.default_models).filter((e): e is [string, string] => typeof e[1] === 'string'),
+      Object.entries(raw.default_models).filter((e): e is [string, string] => typeof e[1] === 'string' && MODEL_ID.test(e[1])),
     );
+    // Keep built-in defaults for providers the server does not mention.
+    out.default_models = { ...d.default_models, ...out.default_models };
   }
+  if (isObj(raw.model_options)) {
+    for (const [k, v] of Object.entries(raw.model_options)) {
+      if (isStrArr(v)) out.model_options[k] = v.filter((m) => MODEL_ID.test(m)).slice(0, 20);
+    }
+  }
+  if (isObj(raw.siwc)) out.siwc = sanitizeSiwc(raw.siwc, out.siwc);
   const ks = raw.kill_switches;
   if (isObj(ks)) {
     if (typeof ks.agent_disabled === 'boolean') out.kill_switches.agent_disabled = ks.agent_disabled;
@@ -66,6 +74,39 @@ export function sanitizeConfig(raw: Record<string, unknown>): RemoteConfig {
   }
   if (typeof raw.system_prompt_version === 'string') out.system_prompt_version = raw.system_prompt_version;
   return out;
+}
+
+/** Model ids are short tokens like "gemini-3.5-flash" or "models/x"; anything else is ignored. */
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/;
+
+/**
+ * The ChatGPT sign-in endpoints may be corrected remotely, but only to OpenAI's own
+ * https hosts, so a tampered config cannot send users' sign-ins elsewhere.
+ */
+const SIWC_HOSTS: Record<string, string> = {
+  authorize_url: 'auth.openai.com',
+  token_url: 'auth.openai.com',
+  api_base_url: 'api.openai.com',
+};
+function sanitizeSiwc(raw: Record<string, unknown>, base: SiwcConfig): SiwcConfig {
+  const out = { ...base };
+  for (const k of ['authorize_url', 'token_url', 'api_base_url'] as const) {
+    const v = raw[k];
+    if (typeof v === 'string' && httpsHost(v) === SIWC_HOSTS[k]) out[k] = v;
+  }
+  if (isNum(raw.redirect_port) && Number.isInteger(raw.redirect_port) && raw.redirect_port >= 1024 && raw.redirect_port <= 65535) {
+    out.redirect_port = raw.redirect_port;
+  }
+  if (typeof raw.redirect_path === 'string' && /^\/[A-Za-z0-9/_-]{1,60}$/.test(raw.redirect_path)) out.redirect_path = raw.redirect_path;
+  if (typeof raw.scope === 'string' && raw.scope.split(' ').includes('chatgpt.tokens.use.direct') && raw.scope.length <= 300) {
+    out.scope = raw.scope;
+  }
+  if (typeof raw.resource === 'string' && httpsHost(raw.resource) === 'api.openai.com') out.resource = raw.resource;
+  return out;
+}
+function httpsHost(url: string): string | null {
+  const m = /^https:\/\/([^/?#:@]+)(?:[/?#]|$)/.exec(url);
+  return m?.[1] ? m[1].toLowerCase() : null;
 }
 
 function structuredCloneSafe<T>(v: T): T {
