@@ -58,6 +58,22 @@ object IntentGuard {
   )
 
   private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
+
+  /**
+   * https hosts quick actions may open (value = required path prefix, or null for any path),
+   * and the only apps a quick action may target. Mirrors src/agent/quickActions.ts; refusing
+   * everything else means an update bug cannot open, say, a payment link (M4 review SHOULD-4).
+   */
+  private val HTTPS_HOSTS: Map<String, String?> = mapOf(
+    "www.youtube.com" to null, "m.youtube.com" to null, "youtube.com" to null,
+    "www.instagram.com" to null, "instagram.com" to null,
+    "wa.me" to null,
+    "www.google.com" to "/maps", "maps.google.com" to null,
+  )
+  private val PACKAGES = setOf("com.google.android.youtube", "com.instagram.android", "com.whatsapp", "com.google.android.apps.maps")
+  private val HTTPS = Regex("^https://([^/?#:@]+)(?=[/?#]|$)(/[^?#]*)?", RegexOption.IGNORE_CASE)
+  /** tel:/sms:/smsto: carry only a plain number (no * or #: no USSD codes, review SHOULD-5). */
+  private val PHONE_URI = Regex("^(tel|smsto|sms):(\\+|%2B)?[0-9]{3,20}$", RegexOption.IGNORE_CASE)
   private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9.+-]*):")
   private const val MAX_URI = 4000
 
@@ -76,10 +92,18 @@ object IntentGuard {
       if (data.any { it.isISOControl() }) return Result.Rejected("Control characters in URI")
       val scheme = SCHEME.find(data)?.groupValues?.get(1)?.lowercase()
       if (scheme == null || scheme !in schemes) return Result.Rejected("URI scheme not allowed for $name")
+      if (scheme == "https") {
+        val m = HTTPS.find(data) ?: return Result.Rejected("Bad https URI")
+        val host = m.groupValues[1].lowercase()
+        if (!HTTPS_HOSTS.containsKey(host)) return Result.Rejected("Host $host is not allowed")
+        val path = HTTPS_HOSTS[host]
+        if (path != null && !m.groupValues[2].startsWith(path)) return Result.Rejected("Host $host is only allowed for $path")
+      }
+      if (scheme in setOf("tel", "smsto", "sms") && !PHONE_URI.matches(data)) return Result.Rejected("Only a plain phone number is allowed")
     }
 
     val pkg = spec["package"] as? String
-    if (pkg != null && !PACKAGE.matches(pkg)) return Result.Rejected("Bad package name")
+    if (pkg != null && (!PACKAGE.matches(pkg) || pkg !in PACKAGES)) return Result.Rejected("Package not allowed")
 
     val extras = LinkedHashMap<String, Any>()
     @Suppress("UNCHECKED_CAST")

@@ -53,4 +53,10 @@ class GuardsAndDebugTest {
   fun jsonQuoteEscapesControlCharacters() {
     assertEquals("\"a\\\"b\\\\c\\nd\\u0001\"", Json.quote("a\"b\\c\nd\u0001"))
   }
+
+  @org.junit.Test
+  fun typedTextIsOneLine() {
+    org.junit.Assert.assertEquals("I'll be late see you", dev.balraj.phoneagent.core.guard.ActionGuard.singleLine("I'll be late\nsee you\r\n"))
+    org.junit.Assert.assertEquals("a b", dev.balraj.phoneagent.core.guard.ActionGuard.singleLine("a\u2028b\u2029"))
+  }
 }

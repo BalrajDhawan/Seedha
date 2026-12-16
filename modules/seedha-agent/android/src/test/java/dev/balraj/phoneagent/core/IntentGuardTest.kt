@@ -86,7 +86,26 @@ class IntentGuardTest {
   @Test fun badPackageOrFallbackIsRefused() {
     rejected(mapOf("action" to "VIEW", "data" to "https://x.y", "package" to "not a package"))
     rejected(mapOf("action" to "VIEW", "data" to "https://x.y", "fallback" to mapOf("action" to "VIEW", "data" to "upi://pay")))
-    val deep = mapOf("action" to "VIEW", "data" to "https://x.y")
-    rejected(mapOf("action" to "VIEW", "data" to "https://x.y", "fallback" to mapOf("action" to "VIEW", "data" to "https://x.y", "fallback" to mapOf("action" to "VIEW", "data" to "https://x.y", "fallback" to deep))))
+    val u = "https://wa.me/919876543210"
+    ok(mapOf("action" to "VIEW", "data" to u, "fallback" to mapOf("action" to "VIEW", "data" to u)))
+    val deep = mapOf("action" to "VIEW", "data" to u)
+    rejected(mapOf("action" to "VIEW", "data" to u, "fallback" to mapOf("action" to "VIEW", "data" to u, "fallback" to mapOf("action" to "VIEW", "data" to u, "fallback" to deep))))
+  }
+
+  @Test fun httpsOnlyToQuickActionHostsAndApps() {
+    ok(mapOf("action" to "VIEW", "data" to "https://www.instagram.com/some.creator/", "package" to "com.instagram.android"))
+    ok(mapOf("action" to "VIEW", "data" to "https://www.google.com/maps/dir/?api=1&destination=x"))
+    rejected(mapOf("action" to "VIEW", "data" to "https://pay.example.com/checkout"))
+    rejected(mapOf("action" to "VIEW", "data" to "https://www.google.com/search?q=x"))
+    rejected(mapOf("action" to "VIEW", "data" to "https://wa.me@evil.example/x"))
+    rejected(mapOf("action" to "VIEW", "data" to "https://wa.me/1", "package" to "com.google.android.apps.nbu.paisa.user"))
+  }
+
+  @Test fun noUssdCodes() {
+    for (uri in listOf("tel:*99%23", "tel:%2A99%23", "tel:*#06#", "tel:12*3", "smsto:*99#")) {
+      val action = if (uri.startsWith("tel")) "DIAL" else "SENDTO"
+      rejected(mapOf("action" to action, "data" to uri))
+    }
+    ok(mapOf("action" to "DIAL", "data" to "tel:+919876543210"))
   }
 }

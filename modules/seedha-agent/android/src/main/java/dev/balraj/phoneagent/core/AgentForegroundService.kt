@@ -151,11 +151,19 @@ class AgentForegroundService : Service() {
         val contentIntent = launch?.let {
           PendingIntent.getActivity(context, 2, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
+        // The summary can contain private things (an email summary, U4): on the lock screen
+        // only the public version "Task finished" is shown (review SHOULD-8).
+        val public = Notification.Builder(context, RESULT_CHANNEL_ID)
+          .setContentTitle("Task finished")
+          .setSmallIcon(R.drawable.phone_agent_notification)
+          .build()
         val n = Notification.Builder(context, RESULT_CHANNEL_ID)
           .setContentTitle(title.take(80))
           .setContentText(text.take(300))
           .setStyle(Notification.BigTextStyle().bigText(text.take(1000)))
           .setSmallIcon(R.drawable.phone_agent_notification)
+          .setVisibility(Notification.VISIBILITY_PRIVATE)
+          .setPublicVersion(public)
           .setAutoCancel(true)
           .setContentIntent(contentIntent)
           .build()

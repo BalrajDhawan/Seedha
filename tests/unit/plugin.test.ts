@@ -26,6 +26,9 @@ describe('config plugin (modules/seedha-agent)', () => {
     // Quick actions only open / pre-fill: the app never asks to place calls or send SMS itself (AGT-6).
     expect(perms).not.toContain('android.permission.CALL_PHONE');
     expect(perms).not.toContain('android.permission.SEND_SMS');
+    // QUESTIONS 10 (owner): no contacts access; calls by number only.
+    expect(perms).not.toContain('android.permission.READ_CONTACTS');
+    expect(perms).not.toContain('android.permission.WRITE_CONTACTS');
     const app = m.application[0];
     const a11y = app.service.find((s: any) => s.$['android:name'].endsWith('AgentAccessibilityService'));  
     expect(a11y.$['android:permission']).toBe('android.permission.BIND_ACCESSIBILITY_SERVICE');

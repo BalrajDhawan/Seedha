@@ -115,7 +115,7 @@ class AgentAccessibilityService : AccessibilityService() {
     if (!node.isEditable) return ActionResult(false, "ELEMENT_NOT_FOUND", "Element $index is not a text field")
     node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
     val args = Bundle().apply {
-      putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+      putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, ActionGuard.singleLine(text))
     }
     return if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
       ActionResult(true)
