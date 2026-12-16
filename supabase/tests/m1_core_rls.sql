@@ -7,7 +7,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object(
     'sub', uid, 'role', 'authenticated',
     'email', case when uid::text like 'aaaa%' then 'a@example.com' else 'b@example.com' end,
-    'app_metadata', json_build_object('provider', 'email', 'providers', json_build_array('email', 'google'))
+    'app_metadata', json_build_object('provider', 'email', 'providers', json_build_array('email', 'google')),
+    'user_metadata', json_build_object('full_name', 'Test Person', 'avatar_url', 'https://example.com/p.png')
   )::text, true);
   perform set_config('request.jwt.claim.sub', uid::text, true);
   execute 'set local role authenticated';
@@ -59,6 +60,8 @@ select pg_temp.check((select public.export_my_data()->'profile'->>'id') = 'aaaaa
 select pg_temp.check((select public.export_my_data()->'account'->>'email') = 'a@example.com', 'export includes email');
 select pg_temp.check((select public.export_my_data()->'account'->>'sign_in_method') = 'email', 'export includes sign-in method');
 select pg_temp.check((select public.export_my_data()->'account'->'sign_in_methods') = '["email", "google"]'::jsonb, 'export includes all sign-in methods');
+select pg_temp.check((select public.export_my_data()->'account'->>'name') = 'Test Person', 'export includes name shared by Google');
+select pg_temp.check((select public.export_my_data()->'account'->>'picture_url') = 'https://example.com/p.png', 'export includes picture shared by Google');
 -- extra cross-user attempts
 select pg_temp.expect_denied($$insert into public.consents (user_id, kind, version, accepted) values ('bbbbbbbb-0000-0000-0000-000000000002', 'agent_data', 'x', true)$$, 'A inserting a consent for B');
 update public.profiles set display_name = 'hacked by A' where id = 'bbbbbbbb-0000-0000-0000-000000000002';

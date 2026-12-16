@@ -5,7 +5,7 @@ DRAFT for owner review (version 2026-12-17). Not legal advice. Must be reviewed 
 ## In short
 
 - {{APP_NAME}} is an assistant that operates other apps on your Android phone when you ask it to.
-- While a task you started is running, it reads the text on your screen and sends it to the AI provider **you chose** (for example Google Gemini or OpenAI), using **your own** key or account. We never see that screen text and never store it.
+- While a task you started is running, it reads the text on your screen and sends it to the AI provider **you chose** (for example Google Gemini or OpenAI), using **your own** key or account. In the public app we never see that screen text and never store it. (Test builds used by the developer can send debug reports that include screen text — see below.)
 - Our server stores only your account, your consent choices, and usage numbers (how many tasks, how long, how many AI tokens). It does not store what was on your screen.
 - What you typed as a command is stored **only if you switch on** "Help improve".
 - You can export your data or delete your account at any time from Settings.
@@ -28,7 +28,7 @@ Screen text and your command are sent **directly from your phone** to the AI pro
 
 | Data | Why | How long |
 |---|---|---|
-| Account: email address, sign-in method (Google or email code) | To log you in | Until you delete your account |
+| Account: email address, sign-in method (Google or email code). If you sign in with Google, Google shares your name, email address and profile picture with us | To log you in | Until you delete your account |
 | Consent records: what you agreed to, which version, when | To prove you agreed (required by law) | Until you delete your account |
 | Device: a random install id, phone model, Android version, app version | To support the app on your phone | Until you delete your account |
 | Usage numbers per task: started/finished, success or failure type, number of steps, duration, AI tokens, AI provider and model, which apps were opened | To improve the app and keep costs visible | Until you delete your account |
@@ -55,7 +55,7 @@ You may also contact us ({{CONTACT_EMAIL}}) to correct data, ask questions, or c
 
 ## Where data is stored
 
-Our server runs on Supabase. Data may be stored outside your country. We use providers that offer standard contractual protections.
+Our server runs on Supabase, in Mumbai, India (AWS region ap-south-1). If you live outside India, your data is stored outside your country. We use providers that offer standard contractual protections.
 
 ## Children
 

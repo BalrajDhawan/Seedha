@@ -24,6 +24,10 @@ The app's code is licensed under the Apache License 2.0. The name and logo are r
 
 The app is provided "as is", without warranties of any kind. To the extent the law allows, the publisher is not liable for losses caused by using the app, including actions the agent took on your behalf. Nothing in these terms limits rights you have under consumer law that cannot be limited.
 
+## Governing law
+
+These terms are governed by the laws of India. The courts at Bengaluru, Karnataka, have jurisdiction over any dispute about them. This does not take away any right you have under the consumer law of the country where you live to bring a claim in your local courts, or any protection that law gives you that cannot be excluded.
+
 ## Ending
 
 You can stop using the app and delete your account at any time (Settings → Delete my account). We may suspend accounts that abuse the service.
