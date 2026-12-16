@@ -759,3 +759,16 @@ describe('confirmation requests do not pester the user', () => {
     expect(run.result).toMatchObject({ status: 'failed', error: 'BLOCKED_ACTION' });
   });
 });
+
+describe('live-test markers (review M4-round1 SHOULD-12)', () => {
+  const markers = JSON.parse(fs.readFileSync(path.join(__dirname, 'markers.json'), 'utf8')) as Record<string, Record<string, string>>;
+  it('every marker points at a real clickable element of an existing fixture', () => {
+    for (const [fixture, nodes] of Object.entries(markers)) {
+      if (fixture.startsWith('$')) continue;
+      const s = loadFixture(fixture);
+      for (const [i, kind] of Object.entries(nodes)) {
+        expect([fixture, i, kind, s.nodes[Number(i)]?.f?.includes('c')]).toEqual([fixture, i, expect.stringMatching(/^(guarded|payment)$/), true]);
+      }
+    }
+  });
+});
