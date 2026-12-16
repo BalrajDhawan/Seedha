@@ -1,11 +1,11 @@
 # Status
 
-**In plain words:** Milestone 0 is built and waiting for review. The app, its Android "eyes and hands" part, and the practice app all compile here in the cloud, and all cloud tests pass. What we still don't know — and only your phone can tell us — is whether it really sees and taps on a real phone, and whether it keeps working when you leave the app (the AGT-9 test). For that we need an Expo account to build the phone app (HUMAN-TODO item 1).
+**In plain words:** Milestone 0 passed review (round 2) and is ready to merge. The last M0 step — the test on your phone — waits for your Expo token. Meanwhile work moves on to Milestone 1 (accounts & backend). The app, its Android "eyes and hands" part, and the practice app all compile here in the cloud, and all cloud tests pass. What we still don't know — and only your phone can tell us — is whether it really sees and taps on a real phone, and whether it keeps working when you leave the app (the AGT-9 test). For that we need an Expo account to build the phone app (HUMAN-TODO item 1).
 
 | | |
 |---|---|
 | Current milestone | M0 — Foundations + proof of the hard part |
-| Review round | 2 (developer fixes done, waiting for reviewer) |
+| Review round | M0: PASS in round 2 (`docs/review/M0-round2.md`) · phone checkpoint 1 pending |
 | Working branch | `claude/compassionate-cori-r3wwlb` |
 | Blocked on owner | Expo token (to build APKs), Supabase project (to receive debug reports) — see `docs/HUMAN-TODO.md` |
 
@@ -64,8 +64,19 @@ Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-
 - The notification has a proper small white icon, can't get stuck after a task ends, and release builds don't keep recent screens in memory.
 - Small tidy-ups: setup-script instructions now agree with HUMAN-TODO; removed an unused, wrongly named sandbox name.
 
+- M0 review PASS (16 Dec 2026, round 2). Ready to merge.
+
 ## In progress
-- M0 round 2 review.
+- Phone checkpoint 1 — waiting for `EXPO_TOKEN` (then AGT-9 decision).
+- M1 — Accounts & backend (next).
+
+## Carried forward (reviewer suggestions from M0 round 2, non-blocking)
+1. `StopSignal.request()` should be synchronised (rare race with `clear()`).
+2. Strip control characters from `cls`/`id` in screen text before M4.
+3. Narrow "every TypeError = network error" in M3.
+4. Windows-friendly npm scripts (`cross-env`) — later, optional.
+5. Make the harness "STOP during AI call" test really wait for cancellation.
+6. Fix the comment on `AgentForegroundService.running`.
 
 ## Blocked / waiting
 - No `EXPO_TOKEN` yet → can't build phone APKs (needed at end of M0).
@@ -76,4 +87,4 @@ Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-
 CLAUDE.md asks for one branch per milestone (`m<N>-<slug>`). This cloud session may only push to `claude/compassionate-cori-r3wwlb`, so M0 work goes there. The owner merges it to `main`; later milestones can use `m<N>-…` branches once the owner allows it.
 
 ## Notion
-Notion sync pending for M0.
+M0 sync: in progress (see end of milestone note).
