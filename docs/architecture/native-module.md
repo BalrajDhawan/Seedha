@@ -8,10 +8,11 @@
 | `AgentAccessibilityService` | Reads the active window, converts it to `RawNode`s, compacts it, remembers which node each index points to (per snapshot id `sid`), performs actions. Tap = `ACTION_CLICK` on the node or nearest clickable parent, fallback to a gesture tap at its centre. Type = `ACTION_SET_TEXT` (refused on password fields by `ActionGuard`). |
 | `ScreenCompactor` (pure Kotlin) | Builds the compact screen JSON (below). Unit-tested on the JVM. |
 | `ActionGuard` (pure) | Native safety checks before actions. M0: never type into password fields (SAFE-4 groundwork). M5 adds send/call/delete, payment, recipient, blocked apps. |
-| `StopPill` | `TYPE_ACCESSIBILITY_OVERLAY` window (no "draw over other apps" permission) with status text + STOP. STOP sets `AgentRuntime.stopRequested` at once and emits `onStop`. |
-| `AgentForegroundService` | Foreground service, type `specialUse`, notification channel `agent_task`, "Stop" action (`StopReceiver`), partial wake lock capped at 10 min. Keeps the process alive while a task runs (AGT-3). |
+| `StopPill` | `TYPE_ACCESSIBILITY_OVERLAY` window (no "draw over other apps" permission) with status text + STOP. STOP calls `AgentRuntime.requestStop()`: sets the flag, wakes any `sleep`/`waitForChange` at once, and emits `onStop` (JS then aborts the in-flight AI call). |
+| `StopSignal` (pure) | STOP flag + a signal that wakes sleeping coroutines; `sleep(ms)` returns false when woken by STOP. JVM-tested (STOP wakes a 10 s sleep in well under 1 s). |
+| `AgentForegroundService` | Foreground service, type `specialUse`, notification channel `agent_task`, monochrome status-bar icon (`res/drawable/phone_agent_notification.xml`), "Stop" action (`StopReceiver`), partial wake lock capped at 10 min. Keeps the process alive while a task runs (AGT-3). Notification updates are ignored once the task stopped, so a late update cannot leave an orphan notification. |
 | `NativeLoopTest` + `LoopSurvivalTracker` | AGT-9 option A: a dummy loop in Kotlin that reads the screen every 2 s for 3 min and saves the result in SharedPreferences. |
-| `ScreenRecorder` | In-memory ring buffer of the last 20 screens read (for debug reports). Never written to disk. |
+| `ScreenRecorder` | In-memory ring buffer of the last 20 screens read (for debug reports). Never written to disk. **Off by default**; JS turns it on (`setRecordingEnabled`) only in development/preview builds, so release builds keep no screen text in memory. |
 | `PhoneAgentModule` | The Expo module (`PhoneAgentCore`) exposing all of the above to JS. |
 
 ## Compact screen JSON (format v1)
@@ -27,7 +28,7 @@
 - Harness fixtures in `tests/harness/fixtures/` use exactly this format; recorded screens from debug reports can be dropped in as new fixtures.
 
 ## JS API (`src/native/agent.ts`, types in `modules/seedha-agent/src/PhoneAgentCore.types.ts`)
-`isServiceEnabled`, `openAccessibilitySettings`, `readScreen`, `tap(sid,i)`, `typeText(sid,i,text)`, `scroll(sid,i,forward)`, `back`, `home`, `openApp(pkg)`, `waitForChange(ms)`, `sleep(ms)` (native timer for background loops), `startForeground/updateForeground/stopForeground`, `showPill/updatePill/hidePill`, `isStopRequested/requestStop/clearStop`, `getRecordedScreens`, `startNativeLoopTest/getNativeLoopResult`. Events: `onStop`, `onNativeLoopFinished`, `onServiceStateChanged`. Action results: `{ok:true}` or `{ok:false,error:<category>,message}`.
+`isServiceEnabled`, `openAccessibilitySettings`, `readScreen`, `tap(sid,i)`, `typeText(sid,i,text)`, `scroll(sid,i,forward)`, `back`, `home`, `openApp(pkg)`, `waitForChange(ms)`, `sleep(ms)` (native timer for background loops), `startForeground/updateForeground/stopForeground`, `showPill/updatePill/hidePill`, `isStopRequested/requestStop/clearStop`, `getRecordedScreens`, `setRecordingEnabled`, `startNativeLoopTest/getNativeLoopResult`. `sleep` resolves `false` if STOP woke it. Events: `onStop`, `onNativeLoopFinished`, `onServiceStateChanged`. Action results: `{ok:true}` or `{ok:false,error:<category>,message}`.
 
 On web and in Jest the module is absent; `src/native/mock.ts` stands in (service OFF, actions return `PERMISSION_MISSING`).
 

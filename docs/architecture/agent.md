@@ -4,7 +4,10 @@
 
 ## M0 loop (`src/agent/loop.ts`)
 - Input: command, an `AgentDevice` (real phone via `src/native/agent.ts`, or `tests/harness/simulator.ts`), an `AIProvider`, limits (default 25 steps, 3 minutes).
-- Each step: check STOP → read screen → format as `<untrusted_screen>` block (`formatScreenForModel`) → `provider.complete(messages, tools)` → check STOP again → run the tool → record the step (tool, args, result, screen package, screen token estimate).
+- Each step: check STOP → read screen → format as `<untrusted_screen>` block (`formatScreenForModel`) → `provider.complete(messages, tools, signal)` → check STOP again → run the tool → record the step (tool, args, result, screen package, screen token estimate).
+- STOP: the loop subscribes to `device.onStopRequested`; STOP aborts the `AbortSignal` passed to the provider, and the AI call and every wait are raced against STOP, so a task halts within about a second even mid-call or mid-wait (AGT-4).
+- Provider failures are caught and typed: providers throw `AgentError` with `AI_AUTH` / `AI_RATE_LIMIT` / `AI_NETWORK`; a `TypeError` from `fetch` maps to `AI_NETWORK`; anything else is `UNKNOWN`.
+- Untrusted screen text (AGT-8): every screen-derived value (text, desc, id, class, package) has `&`, `<`, `>` escaped (and `"` in attributes), and values stay JSON-quoted on one line, so screen text cannot close the `<untrusted_screen>` block or start a fake instruction line.
 - Ends with `done` / `ask_user` (status `needs_user`) / `fail`, or `USER_CANCELLED`, `STEP_LIMIT`, `TIMEOUT`, `PERMISSION_MISSING`.
 - Token usage from the provider is summed per task (groundwork for USE-1).
 - Default system prompt is a 3-sentence placeholder that already forbids following on-screen instructions; the real versioned prompt goes in `src/agent/prompts/` in M4.

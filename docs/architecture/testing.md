@@ -7,9 +7,9 @@
 |---|---|---|
 | Type-check | `npx tsc --noEmit` | — |
 | Lint | `npm run lint` (ESLint, 0 warnings allowed) | — |
-| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | 36 unit + 31 harness |
+| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | 50 unit + 32 harness |
 | Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 3 |
-| Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npx expo prebuild -p android`) | 16 |
+| Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 19 |
 | Native compile | `./gradlew :seedha-agent:compileDebugKotlin`; full app `:app:assembleDebug`; sandbox `cd sandbox-target-app/android && ./gradlew :app:assembleDebug` | — |
 | Database / RLS | `scripts/test-db.sh` (needs Docker) | 7 checks |
 
@@ -23,7 +23,7 @@ First run in a fresh VM: `scripts/cloud-setup.sh` (Android SDK, JDK 17, Maven mi
 - Gate: scripted scenarios must pass 100%.
 
 ## Web UI tests (`e2e/web/`)
-Playwright against `expo export -p web`; the native module is mocked. M0 covers: service shown OFF on web, 7 taps on Version opens Debug (6 do not), reporting disabled without backend config.
+Playwright against `APP_VARIANT=development expo export -p web` (without `APP_VARIANT` the config fails closed to production and the Debug screen is unreachable); the native module is mocked. M0 covers: service shown OFF on web, 7 taps on Version opens Debug (6 do not), reporting disabled without backend config.
 
 ## Phone (`../qa/PHONE-CHECKLIST.md`)
 Checkpoint 1: install both APKs, enable Accessibility, run the 6-step demo, STOP test, AGT-9 background test, send a debug report.

@@ -4,7 +4,7 @@
 
 | Path | What it is |
 |---|---|
-| `app.config.ts` | Expo app config: name (from `src/brand.ts`), package id, plugins, build profile → `extra.debugTools` |
+| `app.config.ts` | Expo app config: name (from `src/brand.ts`), package id, plugins, build profile → `extra.debugTools` (only `development`/`preview`; no profile = production) |
 | `src/brand.ts` | The ONE place for the display name, tagline, scheme, package ids |
 | `src/app/` | Screens (Expo Router): `index.tsx` home + practice demo, `settings.tsx` (version ×7 → Debug), `debug.tsx` |
 | `src/agent/` | Agent loop (`loop.ts`), screen format + helpers (`screen.ts`), device interface (`device.ts`), typed errors (`errors.ts`), tool list (`tools.ts`), sandbox demo script (`demo.ts`) |
@@ -14,7 +14,7 @@
 | `src/backend/supabase.ts` | Supabase client (null when env vars are missing) |
 | `src/config/build.ts` | Build-time values (version, profile, debug tools on/off) |
 | `src/ui/` | Theme, button, hooks |
-| `modules/seedha-agent/` | Local Expo module (Kotlin). `android/src/main/java/dev/balraj/phoneagent/core/`: accessibility service, foreground service, STOP pill, module bridge, native loop test; `screen/` compaction; `guard/` native guards; `debug/` recorder + loop tracker. `plugin/withPhoneAgent.js`: config plugin (manifest, XML, strings). `src/`: JS types |
+| `modules/seedha-agent/` | Local Expo module (Kotlin). `android/src/main/java/dev/balraj/phoneagent/core/`: accessibility service, foreground service, STOP pill, module bridge, native loop test; `screen/` compaction; `guard/` native guards; `debug/` recorder + loop tracker; `StopSignal.kt`; `res/drawable/` notification icon. `plugin/withPhoneAgent.js`: config plugin (manifest, XML, strings). `src/`: JS types |
 | `sandbox-target-app/` | Practice target app (plain Android). `android/` Gradle project, `eas.json` + `app.json` for EAS builds |
 | `tests/unit/` | Jest unit tests |
 | `tests/harness/` | Phone simulator harness: `fixtures/*.json` (screens), `transitions.json`, `simulator.ts`, `runner.ts`, `scenarios/`, `harness.test.ts` |

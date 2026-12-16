@@ -23,13 +23,13 @@ Status values: not started · in progress · done · partial · blocked · defer
 | CMD-4 | M6 | — | — | not started |
 | CMD-5 | M6 | — | — | not started |
 | AGT-1 | M4 (M0 groundwork) | `.../AgentAccessibilityService.kt`, `PhoneAgentModule.kt`, `src/native/agent.ts`, `plugin/withPhoneAgent.js` | `tests/harness/harness.test.ts`; `tests/unit/plugin.test.ts`; Gradle compile; phone checklist CP1 B–C | partial (read/tap/type/scroll/back/home/open app/wait done; open link/intent in M4) |
-| AGT-2 | M4 (M0 groundwork) | `src/agent/loop.ts`, `src/agent/tools.ts` | `tests/harness/harness.test.ts`, `tests/unit/scripted.test.ts` | partial (minimal loop; limits hard-coded, remote config in M1/M4) |
+| AGT-2 | M4 (M0 groundwork) | `src/agent/loop.ts`, `src/agent/tools.ts`, `src/ai/types.ts` | `tests/harness/harness.test.ts`, `tests/unit/scripted.test.ts` (incl. typed provider errors) | partial (minimal loop; limits hard-coded, remote config in M1/M4) |
 | AGT-3 | M4 (M0 groundwork) | `.../AgentForegroundService.kt`, `src/native/permissions.ts` | phone checklist CP1 D | partial (service built; 3-min proof pending phone) |
-| AGT-4 | M4 (M0 groundwork) | `.../StopPill.kt`, `.../StopReceiver.kt`, `AgentRuntime.kt`, loop STOP checks | `tests/harness/harness.test.ts` (STOP), `tests/unit/scripted.test.ts` (STOP before acting); phone CP1 step 9 | partial |
+| AGT-4 | M4 (M0 groundwork) | `.../StopPill.kt`, `.../StopReceiver.kt`, `AgentRuntime.kt`, `StopSignal.kt`, STOP subscription + AbortSignal in `src/agent/loop.ts` | Kotlin `StopSignalTest` (3); `tests/unit/scripted.test.ts` (STOP aborts AI call, deaf provider, wakes wait, before acting); harness STOP tests (2); `tests/unit/agt9.test.ts` (mock sleep woken); phone CP1 step 9 | partial (pill + < 1 s halt in code; phone proof pending) |
 | AGT-5 | M4 (M0 groundwork) | `.../screen/ScreenCompactor.kt`, `CompactScreen.kt`, `src/agent/screen.ts` | Kotlin `ScreenCompactorTest` (11); harness fixture format tests | partial (compaction + token estimate done; < 4k tokens to verify on real apps) |
 | AGT-6 | M4 | — | — | not started |
 | AGT-7 | M4 | — | — | not started |
-| AGT-8 | M4 (M0 groundwork) | `src/agent/screen.ts` (`formatScreenForModel`), default prompt in `src/agent/loop.ts` | `tests/unit/screen.test.ts`, harness "untrusted" test | partial |
+| AGT-8 | M4 (M0 groundwork) | `src/agent/screen.ts` (`formatScreenForModel`, `escapeUntrusted`), default prompt in `src/agent/loop.ts` | `tests/unit/screen.test.ts` (wrapper-breakout attack), harness "untrusted" test | partial (wrapper cannot be forged; versioned prompt in M4) |
 | AGT-9 | M0 | `src/debug/agt9.ts`, `src/debug/agt9Store.ts`, `src/app/debug.tsx`, `modules/seedha-agent/android/.../NativeLoopTest.kt`, `.../debug/LoopSurvivalTracker.kt`, `.../AgentForegroundService.kt` | `tests/unit/agt9.test.ts`; Kotlin `GuardsAndDebugTest` (tracker); phone checklist CP1 D | in progress — both modes built; decision pending phone result |
 | SAFE-1 | M5 | — | — | not started |
 | SAFE-2 | M5 | — | — | not started |
@@ -66,5 +66,5 @@ Status values: not started · in progress · done · partial · blocked · defer
 | Expo app skeleton | `app.config.ts`, `src/brand.ts`, `src/app/*` | `tests/unit/appConfig.test.ts`, `tests/unit/brand.test.ts`, `e2e/web/*` | done |
 | Sandbox practice app | `sandbox-target-app/` | Gradle `assembleDebug` | done (EAS build untested — no token) |
 | Phone simulator harness | `tests/harness/*` | `npm test` (31) | done |
-| Debug screen + reports | `src/app/debug.tsx`, `src/debug/*`, `supabase/migrations/20261216000000_debug_reports.sql` | `tests/unit/report.test.ts`, `tests/unit/redact.test.ts`, `supabase/tests/debug_reports_rls.sql`, `e2e/web/settings-debug.spec.ts` | done (live upload untested — no Supabase project) |
+| Debug screen + reports | `src/app/debug.tsx`, `src/debug/*`, `supabase/migrations/20261216000000_debug_reports.sql`; fail-closed gate in `app.config.ts`; recorder gate `AgentRuntime.recordingEnabled` | `tests/unit/report.test.ts`, `tests/unit/redact.test.ts`, `tests/unit/appConfig.test.ts` (no env / unknown profile → off), `supabase/tests/debug_reports_rls.sql`, `e2e/web/settings-debug.spec.ts` | done (live upload untested — no Supabase project) |
 | EAS config | `eas.json`, `sandbox-target-app/eas.json` | `npx expo config` per profile | done (build not run — no token) |

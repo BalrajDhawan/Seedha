@@ -45,3 +45,10 @@ Format: date · decision · why · alternatives considered. Never edit old entri
 ## 2026-12-16 · Cloud build environment workarounds
 - **Decision:** `scripts/cloud-setup.sh` also installs JDK 17 (React Native's Gradle plugin asks for a JDK 17 toolchain and Gradle cannot download one: `api.foojay.io` is blocked) and a Gradle init script that sends Maven Central requests to Google's Maven Central mirror (`maven-central.storage-download.googleapis.com`), because `repo.maven.apache.org` answered HTTP 429 to the shared cloud egress.
 - **Decision:** database tests run on the plain `supabase/postgres` image (`scripts/test-db.sh`) because `supabase start` could not pull its other images here (Kong image blob host blocked, Docker Hub 429).
+
+## 2026-12-16 · M0 round 2 review fixes
+- **Decision:** the build profile fails closed. `app.config.ts` treats a missing or unknown profile as `production` (debug tools off). Development commands set `APP_VARIANT=development` explicitly (npm `start`/`android`/`web`/`prebuild:android`, Playwright web export). EAS sets `EAS_BUILD_PROFILE`; `eas.json` also sets `APP_VARIANT` per profile.
+- **Why:** `expo export`, local release builds and (from M8) `eas update` evaluate the config without `EAS_BUILD_PROFILE`; the old default (`development`) would have shipped the Debug screen.
+- **Decision:** STOP is a `StopSignal` that wakes native sleeps and `waitForChange`; the JS loop also aborts the provider's `AbortSignal` and races the AI call and waits against STOP. `AIProvider.complete` takes an optional `signal` (M3 providers must pass it to `fetch`).
+- **Decision:** the native screen recorder is off by default and enabled from JS only when `debugTools` is true.
+- **Decision:** the monochrome notification icon lives in the module's own `res/drawable` (merged into the app by Gradle, compile-checked via `R.drawable`), not written by the config plugin — simpler and type-safe. The plugin still owns manifest entries, the accessibility XML and strings.

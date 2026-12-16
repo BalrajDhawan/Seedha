@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Current milestone | M0 — Foundations + proof of the hard part |
-| Review round | 1 (developer done, waiting for reviewer) |
+| Review round | 2 (developer fixes done, waiting for reviewer) |
 | Working branch | `claude/compassionate-cori-r3wwlb` |
 | Blocked on owner | Expo token (to build APKs), Supabase project (to receive debug reports) — see `docs/HUMAN-TODO.md` |
 
@@ -29,14 +29,14 @@
 ## What you need to do
 See `docs/HUMAN-TODO.md`: items 1 (Expo token), 3 (Supabase), 4 (paste the setup script — ready now), 5–6 (after Supabase). Then phone checkpoint 1: `docs/qa/PHONE-CHECKLIST.md`.
 
-## Test results (M0 round 1)
+## Test results (M0 round 2)
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | pass |
 | `npm run lint` | pass (0 warnings) |
-| `npm test` (Jest) | 67/67 pass (36 unit, 31 harness) |
+| `npm test` (Jest) | 82/82 pass (50 unit, 32 harness) |
 | `npm run test:web` (Playwright, web build) | 3/3 pass |
-| Kotlin JVM tests | 16/16 pass |
+| Kotlin JVM tests | 19/19 pass |
 | Gradle: native module compile, full app `assembleDebug`, sandbox `assembleDebug` | pass |
 | `scripts/test-db.sh` (migration + RLS) | 7/7 checks pass |
 
@@ -54,8 +54,18 @@ Requirement IDs: AGT-9 (decide where the loop lives) plus M0 groundwork for AGT-
 
 - M0 round 1 (16 Dec 2026): everything in the plan above, except the EAS builds and live debug-report upload (need owner accounts).
 
+- M0 round 2 (16 Dec 2026): fixed the reviewer's two must-fix items and seven suggestions (see below).
+
+## Round 2 fixes in plain words
+- The hidden Debug screen can no longer slip into a public release by accident: if a build doesn't say which kind it is, it is treated as a public release (Debug off).
+- Text on another app's screen can no longer pretend to be the end of the "untrusted" box and sneak instructions to the AI.
+- STOP now cuts through waits and cancels a pending AI request, so it stops within about a second.
+- AI errors are sorted into clear categories (bad key, rate limit, network, unknown).
+- The notification has a proper small white icon, can't get stuck after a task ends, and release builds don't keep recent screens in memory.
+- Small tidy-ups: setup-script instructions now agree with HUMAN-TODO; removed an unused, wrongly named sandbox name.
+
 ## In progress
-- M0 round 1 review.
+- M0 round 2 review.
 
 ## Blocked / waiting
 - No `EXPO_TOKEN` yet → can't build phone APKs (needed at end of M0).
