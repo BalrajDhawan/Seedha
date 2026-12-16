@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { buildInfo } from '../config/build';
 import { clearLog } from '../debug/log';
 import { nativeAgent } from '../native/agent';
 
@@ -33,9 +32,8 @@ export async function wipeLocalData(): Promise<void> {
   await AsyncStorage.clear();
   for (const w of extraWipers) await w();
   clearLog();
-  // Turning recording off clears the native screen buffer; then restore the build's setting.
-  nativeAgent.setRecordingEnabled(false);
-  nativeAgent.setRecordingEnabled(buildInfo.debugTools);
+  // Native data: the screen buffer and saved AGT-9 results (SharedPreferences "agent_debug").
+  nativeAgent.clearLocalData();
 }
 
 /**

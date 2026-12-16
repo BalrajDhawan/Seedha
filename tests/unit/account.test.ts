@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { exportFileName, registerLocalWiper, summarizeExport, wipeLocalData } from '../../src/backend/account';
 import { getLogLines, log } from '../../src/debug/log';
+import { nativeAgent } from '../../src/native/agent';
 
 jest.mock('@react-native-async-storage/async-storage', () => {
   const m = new Map<string, string>();
@@ -26,11 +27,13 @@ describe('account helpers (PRIV-1, PRIV-2)', () => {
   it('wipes local storage, registered wipers and the log', async () => {
     await AsyncStorage.setItem('install_id.v1', 'abc');
     log('something');
+    const clearNative = jest.spyOn(nativeAgent, 'clearLocalData');
     const wiper = jest.fn();
     registerLocalWiper(wiper);
     await wipeLocalData();
     expect(await AsyncStorage.getItem('install_id.v1')).toBeNull();
     expect(wiper).toHaveBeenCalled();
     expect(getLogLines()).toEqual([]);
+    expect(clearNative).toHaveBeenCalled();
   });
 });

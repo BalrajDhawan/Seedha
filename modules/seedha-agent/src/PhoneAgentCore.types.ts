@@ -41,6 +41,8 @@ export interface PhoneAgentCoreNative {
   getRecordedScreens(): string[];
   /** Keep the last 20 screens in memory (debug reports). Off by default; JS enables it only in dev/preview builds. */
   setRecordingEnabled(enabled: boolean): void;
+  /** Deletes everything the native part stores on the phone (screen buffer, AGT-9 results). PRIV-1. */
+  clearLocalData(): void;
   startNativeLoopTest(durationMs: number, intervalMs: number): void;
   getNativeLoopResult(): string | null;
   addListener<K extends keyof PhoneAgentCoreEvents>(

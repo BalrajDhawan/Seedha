@@ -66,5 +66,11 @@ object NativeLoopTest {
     return "{\"mode\":\"native\",\"startedAt\":$started,\"completed\":false,\"survived\":false,\"running\":$running}"
   }
 
+  /** Deletes the saved AGT-9 result (it lists package names of apps the user opened). PRIV-1. */
+  fun clear(context: Context) {
+    job?.cancel()
+    prefs(context.applicationContext).edit().clear().apply()
+  }
+
   private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

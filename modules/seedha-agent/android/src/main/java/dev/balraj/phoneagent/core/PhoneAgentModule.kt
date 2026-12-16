@@ -152,6 +152,12 @@ class PhoneAgentModule : Module() {
       AgentRuntime.recordingEnabled = enabled
     }
 
+    /** PRIV-1 device wipe: everything the native part keeps (screen buffer, saved test results). */
+    Function("clearLocalData") {
+      AgentRuntime.recorder.clear()
+      NativeLoopTest.clear(context)
+    }
+
     Function("startNativeLoopTest") { durationMs: Double, intervalMs: Double ->
       NativeLoopTest.start(context, durationMs.toLong(), intervalMs.toLong())
     }

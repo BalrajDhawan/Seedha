@@ -53,6 +53,7 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
     },
     getRecordedScreens: () => [],
     setRecordingEnabled: () => {},
+    clearLocalData: () => {},
     startNativeLoopTest: () => {},
     getNativeLoopResult: () => null,
     addListener: ((event: string, listener: (e: { at: number }) => void) => {
