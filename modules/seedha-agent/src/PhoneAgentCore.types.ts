@@ -27,6 +27,7 @@ export interface PhoneAgentCoreNative {
   home(): Promise<NativeActionResult>;
   openApp(pkg: string): Promise<NativeActionResult>;
   waitForChange(timeoutMs: number): Promise<boolean>;
+  /** Native timer that keeps running in the background. Resolves false if STOP woke it early. */
   sleep(ms: number): Promise<boolean>;
   startForeground(text: string): void;
   updateForeground(text: string): void;
@@ -38,6 +39,8 @@ export interface PhoneAgentCoreNative {
   requestStop(): void;
   clearStop(): void;
   getRecordedScreens(): string[];
+  /** Keep the last 20 screens in memory (debug reports). Off by default; JS enables it only in dev/preview builds. */
+  setRecordingEnabled(enabled: boolean): void;
   startNativeLoopTest(durationMs: number, intervalMs: number): void;
   getNativeLoopResult(): string | null;
   addListener<K extends keyof PhoneAgentCoreEvents>(

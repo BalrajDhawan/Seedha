@@ -10,7 +10,6 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import kotlinx.coroutines.delay
 
 /**
  * JS bridge. Exposes primitives only; every decision lives in TypeScript (src/agent).
@@ -65,7 +64,7 @@ class PhoneAgentModule : Module() {
       val s = service() ?: return@AsyncFunction mapOf("ok" to false, "error" to "PERMISSION_MISSING")
       val screen = s.readScreen()
       val json = screen.toJson()
-      AgentRuntime.recorder.record(json)
+      AgentRuntime.record(json)
       mapOf("ok" to true, "json" to json, "tokenEstimate" to ScreenCompactor.estimateTokens(json))
     }
 
@@ -98,16 +97,16 @@ class PhoneAgentModule : Module() {
     }
 
     /**
-     * Native-timed sleep. JS timers (setTimeout) can pause while the app is in the
+     * Native-timed sleep, woken early by STOP. JS timers (setTimeout) can pause while the app is in the
      * background on Android; awaiting this keeps the JS loop moving (AGT-9 option B).
      */
     AsyncFunction("sleep") Coroutine { ms: Double ->
-      delay(ms.toLong())
-      true
+      // Returns false when STOP cut the sleep short.
+      AgentRuntime.stop.sleep(ms.toLong())
     }
 
     Function("startForeground") { text: String ->
-      AgentRuntime.stopRequested.set(false)
+      AgentRuntime.stop.clear()
       AgentForegroundService.start(context, text)
     }
 
@@ -132,7 +131,7 @@ class PhoneAgentModule : Module() {
     }
 
     Function("isStopRequested") {
-      AgentRuntime.stopRequested.get()
+      AgentRuntime.stop.isRequested
     }
 
     Function("requestStop") {
@@ -140,12 +139,17 @@ class PhoneAgentModule : Module() {
     }
 
     Function("clearStop") {
-      AgentRuntime.stopRequested.set(false)
+      AgentRuntime.stop.clear()
     }
 
     /** Last 20 screens read (compact JSON strings), oldest first. For debug reports. */
     Function("getRecordedScreens") {
       AgentRuntime.recorder.snapshot()
+    }
+
+    /** JS enables this only in development/preview builds. Disabling also clears the buffer. */
+    Function("setRecordingEnabled") { enabled: Boolean ->
+      AgentRuntime.recordingEnabled = enabled
     }
 
     Function("startNativeLoopTest") { durationMs: Double, intervalMs: Double ->

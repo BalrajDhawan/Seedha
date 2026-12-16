@@ -154,13 +154,19 @@ class AgentAccessibilityService : AccessibilityService() {
     }
   }
 
-  /** Suspends until another app's window changes or [timeoutMs] passes. True if it changed. */
+  /** Called on STOP so a pending waitForChange returns at once. */
+  fun wakeWaiters() {
+    changeWaiter?.complete(Unit)
+  }
+
+  /** Suspends until another app's window changes, STOP is pressed, or [timeoutMs] passes. True if it changed. */
   suspend fun waitForChange(timeoutMs: Long): Boolean {
+    if (AgentRuntime.stop.isRequested) return false
     val waiter = CompletableDeferred<Unit>()
     changeWaiter = waiter
     val changed = withTimeoutOrNull(timeoutMs) { waiter.await() } != null
     if (changeWaiter === waiter) changeWaiter = null
-    return changed
+    return changed && !AgentRuntime.stop.isRequested
   }
 
   private fun global(action: Int): ActionResult =

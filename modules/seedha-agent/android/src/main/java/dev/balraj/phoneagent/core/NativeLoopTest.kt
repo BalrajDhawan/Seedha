@@ -6,7 +6,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -29,17 +28,16 @@ object NativeLoopTest {
     val app = context.applicationContext
     val started = System.currentTimeMillis()
     prefs(app).edit().putLong(KEY_STARTED, started).remove(KEY_RESULT).apply()
-    AgentRuntime.stopRequested.set(false)
+    AgentRuntime.stop.clear()
     AgentForegroundService.start(app, "Background test (native loop) running…")
     job = scope.launch {
       val tracker = LoopSurvivalTracker(started, durationMs, intervalMs)
       var completed = true
       while (isActive && !tracker.isFinished(System.currentTimeMillis())) {
-        if (AgentRuntime.stopRequested.get()) {
+        if (AgentRuntime.stop.isRequested || !AgentRuntime.stop.sleep(intervalMs)) {
           completed = false
           break
         }
-        delay(intervalMs)
         val pkg = try {
           AgentAccessibilityService.instance?.readScreen()?.pkg
         } catch (_: Exception) {

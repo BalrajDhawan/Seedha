@@ -20,11 +20,19 @@ import android.os.PowerManager
 class AgentForegroundService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null
 
+  /** True once this instance called startForeground. */
+  private var inForeground = false
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
       ACTION_UPDATE -> {
+        // A late update after stop must not leave an orphan ongoing notification.
+        if (!running || !inForeground) {
+          stopSelf()
+          return START_NOT_STICKY
+        }
         notificationManager().notify(NOTIFICATION_ID, build(intent.getStringExtra(EXTRA_TEXT) ?: ""))
         return START_NOT_STICKY
       }
@@ -35,11 +43,13 @@ class AgentForegroundService : Service() {
     } else {
       startForeground(NOTIFICATION_ID, notification)
     }
+    inForeground = true
     acquireWakeLock()
     return START_NOT_STICKY
   }
 
   override fun onDestroy() {
+    inForeground = false
     releaseWakeLock()
     super.onDestroy()
   }
@@ -80,7 +90,7 @@ class AgentForegroundService : Service() {
     return Notification.Builder(this, CHANNEL_ID)
       .setContentTitle(applicationInfo.loadLabel(packageManager))
       .setContentText(text)
-      .setSmallIcon(applicationInfo.icon)
+      .setSmallIcon(R.drawable.phone_agent_notification)
       .setOngoing(true)
       .setContentIntent(contentIntent)
       .addAction(Notification.Action.Builder(null, "Stop", stopIntent).build())
@@ -94,13 +104,19 @@ class AgentForegroundService : Service() {
     const val EXTRA_TEXT = "text"
     const val MAX_TASK_MS = 10 * 60 * 1000L
 
+    /** True between start() and stop()/onDestroy. Updates are ignored when false. */
+    @Volatile var running = false
+      private set
+
     fun start(context: Context, text: String) {
+      running = true
       val intent = Intent(context, AgentForegroundService::class.java).putExtra(EXTRA_TEXT, text)
       context.startForegroundService(intent)
     }
 
     /** Best effort: a failed notification update must never break the running task. */
     fun update(context: Context, text: String) {
+      if (!running) return
       try {
         context.startService(
           Intent(context, AgentForegroundService::class.java).setAction(ACTION_UPDATE).putExtra(EXTRA_TEXT, text),
@@ -112,6 +128,7 @@ class AgentForegroundService : Service() {
 
     /** stopService is allowed from the background, unlike startService. */
     fun stop(context: Context) {
+      running = false
       context.stopService(Intent(context, AgentForegroundService::class.java))
     }
   }

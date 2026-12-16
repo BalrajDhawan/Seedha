@@ -15,7 +15,7 @@ import android.widget.TextView
 /**
  * Floating status pill with a STOP button (AGT-4), drawn by the accessibility service
  * as TYPE_ACCESSIBILITY_OVERLAY, so no "draw over other apps" permission is needed.
- * STOP sets AgentRuntime.stopRequested immediately and notifies JS.
+ * STOP sets AgentRuntime.stop immediately, wakes any waits and notifies JS.
  */
 class StopPill(private val service: AgentAccessibilityService) {
   private val main = Handler(Looper.getMainLooper())
