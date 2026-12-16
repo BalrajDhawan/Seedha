@@ -3,6 +3,7 @@ package dev.balraj.phoneagent.core
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.loopback.LoopbackServer
 import dev.balraj.phoneagent.core.permissions.PermissionProbe
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
@@ -10,7 +11,9 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
 /**
@@ -28,6 +31,19 @@ class PhoneAgentModule : Module() {
     "error" to "PERMISSION_MISSING",
     "message" to "Accessibility service is not turned on",
   )
+
+  private suspend fun askConfirmation(question: String, timeoutMs: Long): String {
+    val s = service() ?: return "unavailable"
+    if (AgentRuntime.stop.isRequested) return "cancel"
+    AgentRuntime.pendingConfirmation?.complete("cancel")
+    val pending = CompletableDeferred<String>()
+    AgentRuntime.pendingConfirmation = pending
+    s.pill.showConfirmation(question.take(300))
+    val answer = withTimeoutOrNull(timeoutMs.coerceIn(1_000L, 5 * 60_000L)) { pending.await() } ?: "timeout"
+    if (AgentRuntime.pendingConfirmation === pending) AgentRuntime.pendingConfirmation = null
+    s.pill.hideConfirmation()
+    return answer
+  }
 
   override fun definition() = ModuleDefinition {
     Name("PhoneAgentCore")
@@ -114,6 +130,31 @@ class PhoneAgentModule : Module() {
 
     AsyncFunction("openApp") { pkg: String ->
       service()?.openApp(pkg)?.toMap() ?: notConnected()
+    }
+
+    /**
+     * Quick-action link / intent (AGT-6). [spec] is the JS IntentSpec; IntentGuard allows only
+     * VIEW / DIAL / SENDTO / SET_ALARM / SET_TIMER with fixed schemes and extras. Never CALL or SEND.
+     */
+    AsyncFunction("openIntent") { spec: Map<String, Any?> ->
+      val s = service() ?: return@AsyncFunction notConnected()
+      when (val r = IntentGuard.check(spec)) {
+        is IntentGuard.Result.Rejected -> mapOf("ok" to false, "error" to "BLOCKED_ACTION", "message" to r.reason)
+        is IntentGuard.Result.Ok -> s.openIntent(r.plan).toMap()
+      }
+    }
+
+    /**
+     * Shows [question] with Confirm / Cancel on the floating pill and waits (SAFE-1 groundwork).
+     * Returns "confirm", "cancel" (also on STOP), "timeout", or "unavailable" (no accessibility service).
+     */
+    AsyncFunction("askConfirmation") Coroutine { question: String, timeoutMs: Double ->
+      askConfirmation(question, timeoutMs.toLong())
+    }
+
+    /** AGT-7: posts the task result as a dismissable notification. */
+    Function("notifyResult") { title: String, text: String ->
+      AgentForegroundService.notifyResult(context, title, text)
     }
 
     AsyncFunction("waitForChange") Coroutine { timeoutMs: Double ->

@@ -1,6 +1,7 @@
 package dev.balraj.phoneagent.core
 
 import dev.balraj.phoneagent.core.debug.ScreenRecorder
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Process-wide state shared by the accessibility service, the foreground service and
@@ -27,8 +28,19 @@ object AgentRuntime {
   @Volatile var onNativeLoopFinished: ((String) -> Unit)? = null
   @Volatile var onServiceStateChanged: ((Boolean) -> Unit)? = null
 
+  /**
+   * The confirmation currently shown on the pill (SAFE-1 groundwork): "confirm" or "cancel".
+   * STOP answers it with "cancel".
+   */
+  @Volatile var pendingConfirmation: CompletableDeferred<String>? = null
+
+  fun answerConfirmation(answer: String) {
+    pendingConfirmation?.complete(answer)
+  }
+
   fun requestStop() {
     stop.request()
+    answerConfirmation("cancel")
     AgentAccessibilityService.instance?.wakeWaiters()
     onStopPressed?.invoke()
   }

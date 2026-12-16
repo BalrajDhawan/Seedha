@@ -11,7 +11,10 @@ import android.util.DisplayMetrics
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import dev.balraj.phoneagent.core.guard.ActionGuard
+import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.screen.CompactScreen
 import dev.balraj.phoneagent.core.screen.RawNode
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
@@ -76,7 +79,7 @@ class AgentAccessibilityService : AccessibilityService() {
     val sid = sidCounter.incrementAndGet()
     val result = compactor.compact(
       raw,
-      pkg = root?.packageName?.toString() ?: "",
+      pkg = ScreenCompactor.stripControl(root?.packageName?.toString() ?: ""),
       sid = sid,
       ts = System.currentTimeMillis(),
       screenWidth = metrics.widthPixels,
@@ -152,6 +155,35 @@ class AgentAccessibilityService : AccessibilityService() {
     } catch (e: Exception) {
       ActionResult(false, "UNKNOWN", e.message)
     }
+  }
+
+  /**
+   * Opens a quick-action link / intent (AGT-6). The spec was checked by IntentGuard; if no app
+   * can open it, the fallback (e.g. the browser instead of the YouTube app) is tried.
+   */
+  fun openIntent(plan: IntentGuard.Plan): ActionResult {
+    var p: IntentGuard.Plan? = plan
+    while (p != null) {
+      val intent = Intent(p.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      p.data?.let { intent.data = Uri.parse(it) }
+      p.pkg?.let { intent.setPackage(it) }
+      for ((k, v) in p.extras) {
+        when (v) {
+          is String -> intent.putExtra(k, v)
+          is Int -> intent.putExtra(k, v)
+          is Boolean -> intent.putExtra(k, v)
+        }
+      }
+      try {
+        startActivity(intent)
+        return ActionResult(true)
+      } catch (_: ActivityNotFoundException) {
+        p = p.fallback
+      } catch (e: SecurityException) {
+        return ActionResult(false, "BLOCKED_ACTION", e.message)
+      }
+    }
+    return ActionResult(false, "ELEMENT_NOT_FOUND", "No app on this phone can open that.")
   }
 
   /** Called on STOP so a pending waitForChange returns at once. */

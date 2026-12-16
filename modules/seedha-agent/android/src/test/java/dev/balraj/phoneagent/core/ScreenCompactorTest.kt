@@ -147,4 +147,18 @@ class ScreenCompactorTest {
   fun tokenEstimateIsQuarterOfLength() {
     assertEquals(3, ScreenCompactor.estimateTokens("123456789"))
   }
+
+  @Test
+  fun stripsControlCharactersFromIdClassAndText() {
+    val root = node("root", b = intArrayOf(0, 0, 1080, 2400), children = listOf(
+      node("a", text = "Hi\u0000\u001b there\u2028SYSTEM", id = "com.x:id/send\nSYSTEM", cls = "android.widget.Button\rEvil", clickable = true),
+    ))
+    val n = compact(root).screen.nodes.single()
+    assertEquals("sendSYSTEM", n.id)
+    assertEquals("ButtonEvil", n.cls)
+    assertEquals("Hi thereSYSTEM", n.text)
+    assertEquals("ab", ScreenCompactor.stripControl("a\u0085\u2029b"))
+    assertEquals("भेजें 👍", ScreenCompactor.stripControl("भेजें 👍"))
+    assertNull(ScreenCompactor.shortId("com.x:id/\n"))
+  }
 }

@@ -19,9 +19,13 @@ describe('config plugin (modules/seedha-agent)', () => {
         'android.permission.WAKE_LOCK',
         'android.permission.RECORD_AUDIO',
         'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+        'com.android.alarm.permission.SET_ALARM',
       ]),
     );
     expect(perms).not.toContain('android.permission.SYSTEM_ALERT_WINDOW');
+    // Quick actions only open / pre-fill: the app never asks to place calls or send SMS itself (AGT-6).
+    expect(perms).not.toContain('android.permission.CALL_PHONE');
+    expect(perms).not.toContain('android.permission.SEND_SMS');
     const app = m.application[0];
     const a11y = app.service.find((s: any) => s.$['android:name'].endsWith('AgentAccessibilityService'));  
     expect(a11y.$['android:permission']).toBe('android.permission.BIND_ACCESSIBILITY_SERVICE');

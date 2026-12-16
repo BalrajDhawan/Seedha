@@ -100,22 +100,32 @@ class ScreenCompactor(
 
   private fun clean(s: String?): String? {
     if (s == null) return null
-    val t = s.replace(Regex("\\s+"), " ").trim()
+    val t = stripControl(s.replace(Regex("\\s+"), " ")).trim()
     if (t.isEmpty()) return null
     return if (t.length > maxTextLength) t.substring(0, maxTextLength) + "…" else t
   }
 
   companion object {
+    /**
+     * Removes control characters (C0, DEL, C1) and line/paragraph separators. Ids, class names
+     * and package names are not quoted in the text sent to the AI, so a raw newline there could
+     * start a fake instruction line (AGT-8; the JS formatter strips them as well).
+     */
+    fun stripControl(s: String): String =
+      s.filterNot { it.isISOControl() || it == '\u2028' || it == '\u2029' }
+
     fun shortId(viewId: String?): String? {
       if (viewId.isNullOrBlank()) return null
       val slash = viewId.lastIndexOf('/')
-      return if (slash >= 0) viewId.substring(slash + 1) else viewId
+      val id = stripControl(if (slash >= 0) viewId.substring(slash + 1) else viewId)
+      return id.ifBlank { null }
     }
 
     fun shortClass(className: String?): String? {
       if (className.isNullOrBlank()) return null
       val dot = className.lastIndexOf('.')
-      return if (dot >= 0) className.substring(dot + 1) else className
+      val cls = stripControl(if (dot >= 0) className.substring(dot + 1) else className)
+      return cls.ifBlank { null }
     }
 
     /** Rough token estimate (~4 characters per token), logged for cost tracking (AGT-5). */
