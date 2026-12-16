@@ -1,15 +1,56 @@
 # Status
 
-**In plain words:** Milestones 0, 1 and 2 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) is in progress on `m3-ai`.
+**In plain words:** Milestones 0, 1 and 2 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) round 1 is finished on `m3-ai` and waits for review: you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone.
 
 | | |
 |---|---|
-| Current milestone | M3 — AI connection: round 1 in progress on `m3-ai` |
+| Current milestone | M3 — AI connection: round 1 done on `m3-ai`, waiting for review |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). M3 on `m3-ai`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
-| Next | Phone checkpoint 1 (owner); M3 — AI connection |
+| M3 | Round 1 built and tested in the cloud (below). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
+| Next | M3 review; phone checkpoint 1 (owner); then M4 — agent core |
+
+## M3 — AI connection (round 1)
+**Plan (requirements → files):**
+- AI-6 one interface: `src/ai/types.ts` (+ provider "raw" turn data for replay), shared tool/message conversion `src/ai/convert.ts`, typed provider errors `src/ai/errors.ts`, HTTP + SSE helpers `src/ai/http.ts`, `src/ai/sse.ts`.
+- Providers: `src/ai/gemini.ts`, `src/ai/openai.ts` (Responses API, also used by the ChatGPT plan), `src/ai/anthropic.ts`, `src/ai/chatgpt.ts`; factory `src/ai/registry.ts`.
+- AI-2 keys: `src/ai/secrets.ts` (expo-secure-store, chunked; memory-only on web), wiped on account deletion; masked in UI.
+- AI-3 test connection + plain messages: `src/ai/connection.ts`.
+- AI-4 model picker: remote config `default_models` + new `model_options`, `src/ai/settings.ts`; migration `supabase/migrations/20261218000000_m3_ai_defaults.sql`.
+- AI-1 screens: `src/app/ai.tsx` (choose provider, key, model, test), `src/app/ai-help/[provider].tsx` (how to get a key: steps + official links).
+- AI-5 ChatGPT plan: PKCE + loopback (`src/ai/siwc/*`), native loopback listener `modules/seedha-agent/.../loopback/*` (new native code), behind `siwc_enabled` (off).
+- Carried forward 3: only real network failures count as `AI_NETWORK` (`src/ai/errors.ts`, `src/agent/loop.ts`).
+
+**Round 1 — in plain words, what works now (cloud-tested):**
+- **Settings → AI connection**: choose Google Gemini, OpenAI or Anthropic Claude. Each has **How to get a key** with simple numbered steps and buttons to the providers' own websites.
+- **Keys are safe**: the key box hides what you type; once saved you only see dots and the last 4 characters. Keys are kept only on the phone in encrypted storage, never in logs, never sent to our server (a test checks this), and deleted with your account.
+- **Model**: a recommended model is pre-selected (set from the server, so it can change without an app update); you can pick another or type a model name.
+- **Test connection** says in plain words what happened: connected (and how fast), key not accepted, no credit / billing not set up, too many requests / free daily limit, no internet, model not available, or provider having problems.
+- **Practice with your AI** (home): the practice task (open the practice app → Mom → type "I'll be late", never Send) done by your real AI. It can only use the practice app and can never press Send or Pay. Real Gemini did it on the pretend phone in 5 steps.
+- **Continue with ChatGPT**: the full sign-in (secure browser page from OpenAI, a tiny listener inside the app that catches the answer, token refresh, sign-out) is built and tested with fakes, but **switched off** (`siwc_enabled`) because OpenAI's official pages could not be opened from here and the details are educated guesses (QUESTIONS 6). It needs your ChatGPT Plus account on the phone to prove it (checklist section N).
+- Fixed from the carried-forward list: item 3 — only real internet problems are reported as "no internet"; other errors are not mislabelled.
+
+**Not yet / not tested:**
+- Nothing of M3 has run on a real phone. It needs a **new APK** (new native parts: encrypted storage and the sign-in listener). Phone steps: `docs/qa/PHONE-CHECKLIST.md` section "M3".
+- OpenAI and Claude were tested with fake answers only (no OpenAI key here; Claude's API is blocked in this sandbox). The OpenAI default model name is not verified (QUESTIONS 7).
+- Typing a command and pressing Start does not do tasks in other apps yet — that is M4 (agent core) and M5 (safety).
+- Hosted server not changed: the new defaults are in `supabase/migrations/20261218000000_m3_ai_defaults.sql` (tested locally) and must be applied at the next deploy.
+- Notion sync pending for M3 (after review).
+
+**Test results (M3 round 1):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` (Jest) | 245 pass (212 unit, 33 harness); 3 live Gemini tests skipped without a key |
+| Live Gemini (`GEMINI_API_KEY`, opt-in) | `gemini-3.5-flash-lite`: 3/3 pass. Default `gemini-3.5-flash`: test connection ✓ and wrong-key ✓ every run; the practice task passed in a full run (5 steps, never touched Send) but failed in 3 later runs because Gemini answered "model is experiencing high demand" (503) or took over 90 s — a provider-side problem, not ours. One automatic retry for "busy" answers was added. |
+| `npm run test:web` (Playwright) | 49/49 pass (38 earlier + 11 M3) |
+| Kotlin module compile + JVM tests | pass (38/38: 27 earlier + 11 M3 loopback) |
+| `npm run test:db` (migrations incl. M3 + RLS) | pass (7 + all M1 checks) |
+| Full app `:app:assembleDebug` (with expo-secure-store + loopback listener) | pass |
+
 
 ## Phone checkpoint 1
 Preview builds (open on the phone, install both):
@@ -69,7 +110,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 ### Carried forward (non-blocking reviewer suggestions)
 1. ~~Synchronise `StopSignal.request()`~~ — done (M1).
 2. Strip control characters from `cls`/`id` in screen text — before M4.
-3. Narrow "every TypeError = network error" — in M3.
+3. ~~Narrow "every TypeError = network error"~~ — done (M3).
 4. Windows-friendly npm scripts (`cross-env`) — optional, before M9.
 5. Make the harness "STOP during AI call" test really wait for cancellation.
 6. ~~Fix the comment on `AgentForegroundService.running`~~ — done (M1).
@@ -154,6 +195,8 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - After M1 merge: hosted backend deployed, EAS projects linked, first preview builds of both apps started; M2 started.
 - M2 round 1: phone setup checklist with real permission state (ONB-2), sample commands (ONB-4), text and display settings (PRIV-4); agent loop refuses to start without Accessibility.
 - M2 round 2: review fixes (no false ✓ for restricted settings on Android 15+, required readiness check, AA contrast, wording, battery note); voice-first offered during setup, off by default (QUESTIONS 5). **PASS.**
+- M3 round 1 (18 Dec): AI providers (Gemini, OpenAI, Claude, ChatGPT plan behind a switch), keys in encrypted storage, test connection, model picker, practice with your AI.
 
 ## Notion
+Notion sync pending for M3 (after review).
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).

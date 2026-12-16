@@ -1,6 +1,6 @@
 # Tech stack
 
-**In short:** Expo (React Native) with TypeScript for the app, one Kotlin module for the Android-only parts, Supabase for the backend, and Jest / Playwright / Gradle / Postgres for tests. Everything is free at our scale. Versions below are what M0 installed (16 Dec 2026). M2 added no new libraries (permission checks use Android's own APIs and React Native's `PermissionsAndroid`).
+**In short:** Expo (React Native) with TypeScript for the app, one Kotlin module for the Android-only parts, Supabase for the backend, and Jest / Playwright / Gradle / Postgres for tests. Everything is free at our scale. Versions below are what M0 installed (16 Dec 2026). M2 added no new libraries (permission checks use Android's own APIs and React Native's `PermissionsAndroid`). M3 added `expo-secure-store` (AI keys and ChatGPT tokens); the AI providers are called with plain `fetch` (no SDKs: smaller app, one code path for four providers).
 
 ## App
 | Library / tool | Version | Why | Cost |
@@ -13,11 +13,20 @@
 | expo-dev-client | 58.0 | Development builds (not Expo Go) | Free |
 | expo-build-properties | 58 | Sets `minSdkVersion` 28 | Free |
 | expo-crypto | 58.0 | `getRandomValues` + SHA-256 for PKCE on Hermes | Free |
-| expo-web-browser | 58.1 | "Continue with Google" in a Custom Tab (Supabase OAuth, PKCE) | Free |
+| expo-web-browser | 58.1 | "Continue with Google" and "Continue with ChatGPT" in a Custom Tab (PKCE) | Free |
+| expo-secure-store | 58.0 | AI keys + ChatGPT tokens, encrypted with an Android Keystore key (AI-2). Native module → new APK | Free |
 | expo-constants, expo-application, expo-device | 58 | Build profile, version, phone model for debug reports | Free |
 | @supabase/supabase-js | 2.120 | Backend client | Free |
-| @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results; first-run setup flag and display preferences (M2). **Never** AI keys (those go to expo-secure-store in M3) | Free |
+| @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results; first-run setup flag and display preferences (M2). **Never** AI keys or tokens (those are in expo-secure-store) | Free |
 | react-native-web, react-dom | 0.21 / 19.3 | Web build for UI tests | Free |
+
+## AI services (called from the phone, paid by the user)
+| Service | API | Cost to us |
+|---|---|---|
+| Google Gemini | `generateContent` v1beta, user's key (free tier available) | none |
+| OpenAI | Responses API, user's key | none |
+| Anthropic Claude | Messages API, user's key | none |
+| ChatGPT plan | Responses API with the user's ChatGPT sign-in ("Sign in with ChatGPT" for open-source apps), off until proven | none |
 
 ## Native
 | Piece | Version | Why |

@@ -33,6 +33,15 @@ Your edits are in (`docs/legal/`). The texts stay marked **DRAFT** until a lawye
 2. Follow `docs/qa/PHONE-CHECKLIST.md` (covers Google and email sign-in).
 3. At the end, send a debug report from the hidden Debug screen, then tell Claude.
 
+### 15. Allow OpenAI's developer docs in the cloud environment (M3)
+Add `developers.openai.com` (and `cdn.openai.com`) to the cloud environment's **allowed domains**. The "Continue with ChatGPT" sign-in was built from third-party summaries because the official pages could not be opened from the build sandbox. With access, Claude will check the endpoints and parameter names against OpenAI's docs (QUESTIONS 6) and correct them through remote config if needed.
+
+### 16. ChatGPT Plus test account for "Continue with ChatGPT" (M3, AI-5)
+The PRD's test for AI-5 needs a ChatGPT **Plus or Pro** account on your phone. When the M3 build is on your phone, tell Claude; it will switch `siwc_enabled` on for testing (server setting) and you follow PHONE-CHECKLIST section N. Until then the button stays hidden and keys work as before.
+
+### 17. AI keys for your own phone test (M3)
+Create a free Gemini key (the app's "How to get a key" explains it) and, if you like, OpenAI / Claude keys with a little credit. Paste them **only in the app** (Settings → AI connection) — never in chat, GitHub or a document.
+
 ## Optional
 ### 8. Full local Supabase stack in cloud sessions
 Not needed. `supabase start` could not download some images (blocked host `pkg-containers.githubusercontent.com`, Docker Hub rate limits); tests use a lighter setup. To enable it, add `pkg-containers.githubusercontent.com` to the allowed domains.

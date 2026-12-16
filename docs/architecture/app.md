@@ -57,9 +57,15 @@ Settings stays reachable while signed out so the Debug screen (phone checkpoints
 - `account.ts` — export (`export_my_data` RPC), delete (`delete-account` function, then local sign-out and `wipeLocalData`: AsyncStorage, registered wipers such as secure-store keys from M3, the log, and native data via `clearLocalData()` — screen buffer and saved AGT-9 results).
 - `shareExport.ts` — web: file download; Android: share sheet with the JSON.
 
+## AI connection (M3, `src/ai/`, `src/app/ai.tsx`)
+- `AiConnectionProvider.tsx` (inside the root layout): chosen provider, model per provider, which keys are saved (as masks only), ChatGPT sign-in state; actions save/remove key, pick model, test, sign in/out; `active()` gives the provider + model for a run.
+- Screens: `ai.tsx` (Settings → AI connection, and the "Connect an AI" link on home), `ai-help/[provider].tsx` (walkthrough). Both reachable during first-run setup too.
+- Home: Start says whether an AI is connected (real tasks in other apps come in M4); "Practice with your AI" runs the practice task with the real AI, fenced to the practice app.
+- Details: `ai-providers.md`.
+
 ## Remote config (`src/config/`)
 - `remoteConfigDefaults.ts` — built-in values (same as the database seed).
-- `remoteConfig.ts` — `RemoteConfigClient`: loads the cached copy, fetches `GET /functions/v1/remote-config` at launch and every **15 minutes** (plus when the app returns after 15+ minutes), sends `If-None-Match` so unchanged config costs a 304, caches in AsyncStorage, validates every key (bad values fall back to defaults; limits are clamped so they can be changed but never removed). Network errors keep the current config.
+- `remoteConfig.ts` — `RemoteConfigClient`: loads the cached copy, fetches `GET /functions/v1/remote-config` at launch and every **15 minutes** (plus when the app returns after 15+ minutes), sends `If-None-Match` so unchanged config costs a 304, caches in AsyncStorage, validates every key (bad values fall back to defaults; limits are clamped so they can be changed but never removed). M3 keys: `default_models`, `model_options` (model ids validated), `siwc` (ChatGPT sign-in endpoints — accepted only on `auth.openai.com` / `api.openai.com` over https). Network errors keep the current config.
 - `RemoteConfigProvider.tsx` — React context; `useRemoteConfig()`. Settings shows the version in use.
 
 ## Legal texts
