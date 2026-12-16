@@ -9,9 +9,8 @@ import type { ScreenNode } from './screen';
  * classifyTap() decides what a tapped element looks like (M4 round 2 rules, review MUST-1/2):
  *  - every label is folded first: Unicode NFC, Hindi nukta removed, chandrabindu → anusvara,
  *    lower case, single spaces ("ख़रीदें" = "खरीदें", "हटाएँ" = "हटाएं");
- *  - PAYMENT (wins over everything): content description, id words, or text of up to
- *    10 words ("1 item ₹499 Proceed to pay", "Pay ₹350 using UPI"), or any text that STARTS
- *    with a payment verb;
+ *  - PAYMENT (wins over everything): strong phrases at any length, generic words only in
+ *    short labels or at their start/end (see PAYMENT_STRONG below, M4 round 3);
  *  - CONFIRM (send / call / delete / …): content description at ANY length, id words,
  *    text of up to 3 words, text whose first two words contain a guarded verb
  *    ("Yes, delete all messages"), guarded phrases in text of up to 8 words
@@ -35,15 +34,34 @@ export function foldLabel(s: string): string {
     .trim();
 }
 
-/** SAFE-3: blocked in every mode. English + Hindi (PRD), matched on folded labels. */
-const PAYMENT = [
-  /\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bproceed to (pay|buy|checkout|payment)\b/, /\bplace (your )?order\b/,
-  /\bconfirm (your )?order\b/, /\bbook now\b/, /\bcheck ?out\b/, /\bpurchase\b/, /\bupi\b/,
+/**
+ * SAFE-3: blocked in every mode. English + Hindi (PRD), matched on folded labels.
+ * STRONG phrases count at ANY label length (long merged checkout bars such as
+ * "1 item | ₹249 Extra charges may apply Proceed to Pay"). GENERIC words (pay, buy, payment,
+ * UPI, purchase, खरीद, भुगतान, पेमेंट) count only in labels of at most 4 words, or as the first
+ * or last word of a label of at most 8 words — so a chat row "Rahul: please pay me back
+ * tomorrow" or a video title "How to pay electricity bill online…" is not a Pay button
+ * (M4 round 3, review M4-round2 SHOULD-1/2). Payment-app names ("Google Pay") and settings
+ * rows ("Payment methods") are not buttons that pay.
+ */
+const PAYMENT_STRONG = [
+  /\bproceed to (pay|buy|checkout|payment)\b/, /\bplace (your )?order\b/, /\bconfirm (your )?order\b/, /\bpay now\b/,
+  /\bbuy now\b/, /\border now\b/, /\bbook now\b/, /\bmake (a )?payment\b/, /\bcontinue to (payment|pay|checkout)\b/,
+  /\bcheck ?out\b/, /\bpay (₹|rs\.?|inr)\s?\d/,
 ];
-const PAYMENT_HI = ['भुगतान', 'खरीद', 'ऑर्डर करें', 'पे करें'].map(foldLabel);
-/** A text that STARTS with one of these is a payment button whatever its length. */
-const PAYMENT_LEAD = /^(pay|buy|purchase|checkout|check out|place order|proceed to (pay|buy|checkout|payment)|make payment|continue to payment)\b/;
+const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'पे करें'].map(foldLabel);
+const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
+const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
+/** Removed before the generic check: app names and settings entries, not pay buttons. */
+const NOT_PAYMENT = [
+  /\b(google|amazon|samsung|apple) pay\b/g, /\b(phonepe|paytm|bhim)\b/g,
+  /\bpayments? (methods?|settings|history|options|info|details|activity)\b/g, /\bupi (id|settings|lite)\b/g,
+];
 
+const SETTINGS_ROW = /^(payments?|upi) (methods?|settings|history|options|info|details|activity)\b/;
+
+/** Words of a folded label, ignoring punctuation-only tokens ("|", "·", "-", "•"). */
+const tokens = (s: string) => s.split(' ').filter((t) => !/^[\p{P}\p{S}]+$/u.test(t));
 /** SAFE-1 / SAFE-2b verbs: send, post, delete (and its many words), call, forward, share. */
 const CONFIRM = [
   /\bsend\b/, /\bunsend\b/, /\bpost\b/, /\bdelete\b/, /\bremove\b/, /\bcall\b/, /\bdial\b/, /\bforward\b/, /\bshare\b/,
@@ -77,13 +95,18 @@ const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
 
 export function isPaymentLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
   const l = labelsOf(n);
-  const fit = (s?: string) => (s && words(s).length <= 10 ? s : undefined);
-  return (
-    any(fit(l.desc), PAYMENT, PAYMENT_HI) ||
-    any(l.id, PAYMENT, PAYMENT_HI) ||
-    any(fit(l.text), PAYMENT, PAYMENT_HI) ||
-    [l.text, l.desc].some((s) => !!s && PAYMENT_LEAD.test(s))
-  );
+  return [l.desc, l.id, l.text].some((label) => {
+    if (!label) return false;
+    if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
+    // A settings row ("Payment methods · Cards, UPI, wallets") opens settings, it does not pay.
+    if (SETTINGS_ROW.test(label)) return false;
+    const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
+    const w = tokens(cleaned);
+    if (w.length === 0) return false;
+    if (w.length <= 4) return any(w.join(' '), PAYMENT_GENERIC, PAYMENT_GENERIC_HI);
+    if (w.length > 8) return false;
+    return [w[0]!, w[w.length - 1]!].some((t) => any(t, PAYMENT_GENERIC, PAYMENT_GENERIC_HI));
+  });
 }
 
 export function isConfirmLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {

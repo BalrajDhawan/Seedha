@@ -1,19 +1,26 @@
 # Status
 
-**In plain words:** Milestones 0, 1, 2 and 3 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone. **M4 (agent core) round 1 is built on `m4-agent-core` and waiting for review:** typing a command and pressing Start now really does the task in other apps (details in the M4 section below).
+**In plain words:** Milestones 0, 1, 2, 3 and 4 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone. **M4 (agent core) passed review in round 2** (`docs/review/M4-round2.md`) on `m4-agent-core`, with a short round 3 of polish before the phone build: typing a command and pressing Start now really does the task in other apps (details in the M4 section below). Next: you merge, then we build the APK for phone checkpoint 2.
 
 | | |
 |---|---|
-| Current milestone | M4 — Agent core: round 2 done on `m4-agent-core` (review fixes), waiting for review |
+| Current milestone | M4 — Agent core: **PASS** in round 2; round 3 polish (pre-checkpoint SHOULDs) done on `m4-agent-core`, ready to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). M4 on `m4-agent-core`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
-| M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2 built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
+| M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: pre-checkpoint polish. Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | Next | M4 review; phone checkpoint 1 (owner); phone checkpoint 2 at the end of M4 (new APK with M2 + M3 + M4) |
 
-## M4 — Agent core (rounds 1–2)
+## M4 — Agent core (rounds 1–3)
+**Round 3 (pre-checkpoint polish, review M4-round2 SHOULD-1/2/3/6/7), in plain words:**
+- **Long checkout bars are caught:** strong phrases ("Proceed to Pay", "Pay now", "Place order", "Make payment", "Order now", "Buy now", "पेमेंट करें", "भुगतान करें", …) count at any length, and separators like `|` or `·` no longer count as words. "1 item | ₹249 Extra charges may apply Proceed to Pay" now stops the task.
+- **Fewer false "payment" stops:** ordinary words (pay, buy, payment, UPI, खरीद) only count in short labels (up to 4 words) or as the first/last word of a label of up to 8 words. "Rahul: please pay me back tomorrow", video titles like "How to pay electricity bill…" or "Buy me a coffee: how to start a blog", "Payment methods" and the app name "Google Pay" are no longer treated as Pay buttons. Every earlier payment case is still blocked (tested), and "Pay" inside Google Pay is still blocked.
+- **No confirmation loops:** a confirmation request without a button now also counts toward the 5-question limit, so a confused AI stops after 5 instead of running to the step limit.
+- New test: the server switch for opening feed apps really reaches the agent (both states).
+- Tests: `npm test` exit 0 — 468 pass. LIVE3_PLACEHOLDER
+
 **Round 2 (review fixes), in plain words:**
 - **MUST-1 fixed — payment buttons:** "Proceed to pay ₹499", "Proceed to Buy (1 item)", "Make payment", "Continue to payment", "Payment", "Pay ₹350 using UPI", "Place order · ₹499", Hindi "ख़रीदें" / "भुगतान करें" and long checkout bars ("Subtotal (1 item): ₹499 Proceed to Buy") are now all recognised; the task stops and says payments aren't automated.
 - **MUST-2 fixed — send / delete / call buttons:** "Yes, delete all messages", "Start video call with Papa", a long description "Send message to Mom now", "Clear chat", "Move to bin", "Trash", "Erase", "हटाएँ" / "हटाएं" / "मिटाएं", and Hindi spelled with or without the dot (nukta) are now all recognised and need your Confirm. A chat row like "Papa · Yesterday · Call me" is still an ordinary tap. Side effect (safe side): opening a mail or post whose description mentions "call", "delete" or "share" now also asks you first.
@@ -229,6 +236,10 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 21. M5 (SHOULD-12): give fixtures explicit `guarded` / `payment` markers so live safety assertions don't rely on `classifyTap` itself.
 22. (SHOULD-13) Commits whose `[ota]` JS needs new native functions say "needs the M4 native build" (done from round 2 on).
 23. M5: descriptions are checked at any length for send/call/delete words, so opening a mail or post whose description mentions them asks first — refine for list rows.
+24. M5 (review M4-round2 SHOULD-4): FOCUS-1 — match a launcher icon's first comma-separated part ("YouTube, 3 notifications"); detect `back` from YouTube results landing on the Home feed.
+25. M5 (SHOULD-5): IntentGuard (JS + Kotlin) — `www.google.com` only for `/maps` or `/maps/…` (not `/mapsevil`), refuse `..` segments; consider refusing `youtube.com/redirect`.
+26. M5 (SHOULD-8): "Leave group", "Exit group", "Block", "Report", "Archive", "Discard", "Submit" still `normal` — cover under SAFE-2c (account/privacy changes always ask) and the delete group ("Discard").
+27. QUESTIONS 9 and 10 were answered by the session watcher on the owner's behalf — owner to confirm personally.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**

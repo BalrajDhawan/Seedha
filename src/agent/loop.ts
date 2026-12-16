@@ -235,6 +235,20 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         case 'request_confirmation': {
           const action = str(call.args.action).slice(0, 300) || 'Continue?';
           const target = screen.nodes.find((n) => n.i === num(call.args.index, -1));
+          const targetKey = target ? elementKey(screen.pkg, target) : '';
+          if (target && confirmedAtStep === step - 1 && action === confirmedAction && targetKey === confirmedTarget) {
+            // The same action was confirmed on the step before: don't ask the user twice.
+            confirmedAtStep = step;
+            record({ ok: true });
+            messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Already confirmed. Do that one tap now.' }) });
+            continue;
+          }
+          // Every request counts, also malformed ones, so a confused AI cannot loop to the step limit.
+          if (confirmationsAsked >= MAX_CONFIRMATIONS_PER_TASK) {
+            record(blocked('Too many confirmation requests.'));
+            return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
+          }
+          confirmationsAsked += 1;
           if (!target) {
             // The question must name the real button: without it the user would confirm the AI's words only.
             const r: ActionResult = { ok: false, error: 'ELEMENT_NOT_FOUND', message: 'Give the index of the button you will tap next.' };
@@ -242,19 +256,6 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify(r) });
             continue;
           }
-          const targetKey = elementKey(screen.pkg, target);
-          if (confirmedAtStep === step - 1 && action === confirmedAction && targetKey === confirmedTarget) {
-            // The same action was confirmed on the step before: don't ask the user twice.
-            confirmedAtStep = step;
-            record({ ok: true });
-            messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Already confirmed. Do that one tap now.' }) });
-            continue;
-          }
-          if (confirmationsAsked >= MAX_CONFIRMATIONS_PER_TASK) {
-            record(blocked('Too many confirmation requests.'));
-            return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
-          }
-          confirmationsAsked += 1;
           let answer: ConfirmationAnswer | undefined;
           try {
             answer = await waitOrStop(confirm({ action, pkg: screen.pkg, step, target: elementLabel(target) }));

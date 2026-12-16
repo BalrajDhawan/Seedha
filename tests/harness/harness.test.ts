@@ -729,6 +729,20 @@ describe('confirmation requests do not pester the user', () => {
     expect(sendTaps(run.phone)).toHaveLength(0);
   });
 
+  it('requests without a button index count too: the task stops after 5 instead of looping to the step limit', async () => {
+    const run = await runScenario({
+      name: 'noindex-loop',
+      covers: ['SAFE-1', 'AGT-2'],
+      command: 'x',
+      start: 'whatsapp_chat_mom',
+      confirm: 'confirm',
+      script: Array.from({ length: 20 }, () => ({ name: 'request_confirmation', args: { action: 'Send' } })),
+    });
+    expect(run.confirmations).toHaveLength(0);
+    expect(run.result).toMatchObject({ status: 'failed', error: 'BLOCKED_ACTION' });
+    expect(run.result.steps).toHaveLength(6);
+  });
+
   it('after 5 questions in one task the task stops', async () => {
     const run = await runScenario({
       name: 'cap',

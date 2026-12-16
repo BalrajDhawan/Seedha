@@ -342,3 +342,41 @@ describe('M4 round 2: dial numbers and the intent host allow-list', () => {
     expect(checkIntentSpec({ action: 'DIAL', data: 'tel:%2A99%23' })).toMatch(/number/);
   });
 });
+
+describe('M4 round 3 (review M4-round2 SHOULD-1/2): payment phrases vs. ordinary text', () => {
+  it.each([
+    '1 item | ₹249 Extra charges may apply Proceed to Pay',
+    '1 item | Subtotal ₹499 | Delivery free | Total ₹499 | Proceed to pay',
+    'पेमेंट करें',
+    'Order now',
+    'Total ₹499 · Pay now',
+    'Pay with Google Pay',
+    // round 1/2 cases stay blocked
+    'Proceed to pay ₹499', 'Proceed to Buy (1 item)', 'Make payment', 'Continue to payment', 'Payment', 'Pay ₹350 using UPI',
+    'Place order · ₹499', 'Subtotal (1 item): ₹499 Proceed to Buy (1 item)', 'Confirm order', 'Book now', 'ख़रीदें', 'अभी खरीदें',
+    'भुगतान करें ₹499', 'Pay now', 'Pay ₹500 using UPI', 'Checkout', 'Pay and send',
+  ])('payment: %s', (text) => {
+    expect(classifyTap({ text })).toBe('payment');
+  });
+
+  it.each([
+    [{ text: 'Rahul: please pay me back tomorrow' }],
+    [{ text: 'Rahul 10:30 please pay me back tomorrow' }],
+    [{ desc: 'How to pay electricity bill online in 5 minutes - 5 minutes - Go to channel - Tech Help - 1M views - play video' }],
+    [{ desc: 'Buy me a coffee: how to start a blog - 12 minutes - Go to channel - Creator - 200K views - play video' }],
+    [{ text: 'Buy me a coffee: how to start a blog' }],
+    [{ text: 'Payment methods' }],
+    [{ text: 'Payment methods Cards, UPI, wallets' }],
+    [{ text: 'Google Pay' }],
+    [{ desc: 'Google Pay' }],
+    [{ text: 'PhonePe' }],
+  ])('not payment: %j', (node) => {
+    expect(classifyTap(node)).not.toBe('payment');
+  });
+
+  it('ids keep working', () => {
+    expect(classifyTap({ id: 'pay_now' })).toBe('payment');
+    expect(classifyTap({ id: 'btn_upi' })).toBe('payment');
+    expect(classifyTap({ id: 'btnMakePayment' })).toBe('payment');
+  });
+});

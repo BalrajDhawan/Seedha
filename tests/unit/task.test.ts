@@ -72,6 +72,16 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
     expect(calls.at(-1)).toMatch(/^notify:Could not finish\|The assistant is switched off/);
   });
 
+  it.each([
+    [false, { ok: false, error: 'BLOCKED_ACTION' }],
+    [true, { ok: true }],
+  ])('passes the remote switch focus_allow_open_feed_apps=%s through to the loop', async (on, expected) => {
+    const c = cfg();
+    c.feature_flags.focus_allow_open_feed_apps = on;
+    const { result } = await run([{ name: 'open_app', args: { package: 'com.google.android.youtube' } }, { name: 'fail', args: { reason: 'x' } }], c);
+    expect(result.steps[0]!.result).toMatchObject(expected);
+  });
+
   it('quick actions switched off remotely are not offered', async () => {
     const { result } = await run(
       [{ name: 'set_alarm', args: { hour: 6, minute: 30 } }, { name: 'fail', args: { reason: 'x' } }],
