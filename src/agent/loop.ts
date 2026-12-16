@@ -1,5 +1,6 @@
 import { isNetworkFailure } from '../ai/errors';
 import type { AIProvider, ChatMessage, ProviderResponse, ToolCall, ToolSpec, Usage } from '../ai/types';
+import { activityLabel } from './activity';
 import { NATIVE_CONFIRM_MARKER, neverConfirm, type ConfirmFn, type ConfirmationAnswer } from './confirm';
 import type { ActionResult, AgentDevice } from './device';
 import { abortError, AgentError, type ErrorCategory } from './errors';
@@ -303,7 +304,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             continue;
           }
           const d = decideTap(screen, target, command, safety);
-          stepDetail = `"${elementLabel(target)}"`;
+          stepDetail = activityLabel(target);
           if (d.action === 'payment') {
             // SAFE-3: a payment button is never pressed, so there is nothing to confirm.
             record(blocked(PAYMENT_MESSAGE));
@@ -411,7 +412,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           const n = node(index);
           // Fail closed: an index that is not on the screen we checked could be anything.
           if (!n) return { result: notOnScreen };
-          stepDetail = `"${elementLabel(n)}"`;
+          stepDetail = activityLabel(n);
           if (isFeedTap(screen.pkg, n) || (!opts.allowOpenFeedApps && isFeedAppIcon(screen.pkg, n))) {
             return { result: blocked('That opens a feed. Go straight to the item (search or profile) instead.') };
           }
@@ -479,7 +480,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           const index = num(call.args.index, -1);
           const n = node(index);
           if (!n) return { result: notOnScreen };
-          stepDetail = `"${elementLabel(n)}"`;
+          stepDetail = activityLabel(n);
           // SAFE-4: never type into a password field (the native guard refuses too).
           if (hasFlag(n, 'p')) return { result: blocked('Refusing to type into a password field.') };
           // SAFE-4: never type codes, card / UPI / bank details, or into fields for them (also native).

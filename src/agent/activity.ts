@@ -1,4 +1,5 @@
 import type { StepRecord } from './loop';
+import { stripControl, type ScreenNode } from './screen';
 
 /**
  * SAFE-6 activity log: one plain line per action the agent took, kept with each task in the
@@ -7,6 +8,16 @@ import type { StepRecord } from './loop';
  * the tool, the button's own label, typed text (the user's own words), and how a guarded tap was
  * allowed or refused — never the screen's contents.
  */
+/**
+ * What the log keeps about a tapped / typed-into element (review M5-round1 SHOULD-6): its own short
+ * label ("Send", "Message", "Video call") — never a whole list row (a chat preview, an email subject).
+ * Labels longer than 5 words become "an item in the list".
+ */
+export function activityLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id' | 'cls'>): string {
+  const l = stripControl((n.desc || n.text || n.id || n.cls || 'an element').replace(/\s+/g, ' ')).trim();
+  return l.split(' ').length > 5 || l.length > 40 ? 'an item in the list' : `"${l}"`;
+}
+
 export type ActivityAction = { step: number; text: string; ok: boolean };
 
 const s = (v: unknown) => (typeof v === 'string' ? v : '');

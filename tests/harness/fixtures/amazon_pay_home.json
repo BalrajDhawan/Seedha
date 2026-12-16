@@ -1,0 +1,46 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "in.amazon.mShop.android.shopping",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Amazon Pay",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "text": "Send money",
+   "cls": "Button",
+   "b": [
+    0,
+    300,
+    520,
+    440
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "text": "Scan any QR",
+   "cls": "Button",
+   "b": [
+    560,
+    300,
+    1080,
+    440
+   ],
+   "f": "c"
+  }
+ ]
+}

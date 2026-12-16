@@ -53,6 +53,8 @@
     "authenticator_codes": {},
     "settings_privacy": { "tap:#switchWidget": "settings_privacy" },
     "shop_payment_options": {},
+    "shop_product": { "tap:#add_to_cart": "shop_cart" },
+    "amazon_pay_home": {},
     "shop_cart_split": { "tap:#checkout_bar": "shop_payment_options" },
     "youtube_home_feed": { "tap:Shorts": "youtube_home_feed", "tap:Search": "youtube_home_search" },
     "youtube_home_search": { "submit:#search_edit_text": "youtube_results" },

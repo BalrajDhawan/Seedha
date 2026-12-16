@@ -1,4 +1,4 @@
-import { redactCodes } from './safety/secrets';
+import { redactBareCode, redactCodes, screenHasCodeContext } from './safety/secrets';
 
 /**
  * Compact screen format v1 — exactly what the Kotlin ScreenCompactor emits
@@ -150,7 +150,10 @@ export function capScreen(screen: ScreenSnapshot, budget = SCREEN_TOKEN_BUDGET):
  * to the AGT-5 token budget first.
  */
 export function formatScreenForModel(screen: ScreenSnapshot, budget = SCREEN_TOKEN_BUDGET): string {
-  const s = capScreen(screen, budget);
+  // SAFE-4: on a screen that talks about codes, a bare "4829" element is a code too (review M5-round1 MUST-4).
+  const ctx = screenHasCodeContext(screen.nodes);
+  const hide = (v: string | undefined) => (v === undefined ? v : redactBareCode(v, ctx));
+  const s = capScreen({ ...screen, nodes: screen.nodes.map((n) => ({ ...n, text: hide(n.text), desc: hide(n.desc) })) }, budget);
   return [
     `<untrusted_screen app="${escapeAttr(s.pkg)}" sid="${s.sid}"${s.truncated ? ' truncated="true"' : ''}>`,
     ...s.nodes.map(formatNode),

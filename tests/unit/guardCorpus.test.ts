@@ -2,6 +2,9 @@ import fs from 'fs';
 import path from 'path';
 
 import { classifyTapDetail } from '../../src/agent/guards';
+import { decideTap } from '../../src/agent/safety/decide';
+import { DEFAULT_SAFETY_SETTINGS } from '../../src/agent/safety/settings';
+import { loadFixture } from '../harness/simulator';
 import { BUILTIN_BLOCKED_APPS, BUILTIN_PAYMENT_APPS } from '../../src/agent/safety/lists';
 import { recipientStatus } from '../../src/agent/safety/recipient';
 import { redactCodes, typingRefusal } from '../../src/agent/safety/secrets';
@@ -44,6 +47,17 @@ describe('shared SAFE-4 / SAFE-2a tables (JS layer)', () => {
   });
   it.each(readTable('recipient-cases.tsv'))('command %j, recipient %j -> %s', (command, recipient, expected) => {
     expect(recipientStatus(command!, recipient || null)).toBe(expected);
+  });
+});
+
+describe('shared screen-level decisions (JS decideTap; Kotlin TapPolicy.decide reads the same table)', () => {
+  it.each(readTable('tap-decisions.tsv'))('%s | %s | %s | element %s -> %s', (fixture, command, levels, index, expected) => {
+    const screen = loadFixture(fixture!);
+    const level = levels === 'auto' ? 'auto' : 'ask';
+    const settings = { ...DEFAULT_SAFETY_SETTINGS, levels: { message: level, call: level, delete: level } as const };
+    const d = decideTap(screen, screen.nodes[Number(index)]!, command!, settings);
+    const got = d.action === 'guarded' ? (d.needsConfirm ? 'ask' : 'auto') : d.action;
+    expect(got).toBe(expected);
   });
 });
 

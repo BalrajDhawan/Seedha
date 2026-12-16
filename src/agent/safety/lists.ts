@@ -1,7 +1,9 @@
 /**
  * Built-in app lists (SAFE-3, SAFE-4, SAFE-5; STATUS carried-forward 7).
  *
- * Only well-known package names are built in; remote config `payment_apps` / `blocked_apps` adds
+ * Only well-known package names are built in (names could not be checked against Google Play from the
+ * build sandbox; entries marked "unverified" are checked by the owner during phone checkpoint 3). Amazon Pay
+ * lives inside the Amazon shopping app, which is NOT blocked: its screens count as checkout screens instead; remote config `payment_apps` / `blocked_apps` adds
  * more (other banks, new wallets) without an app update, and users can add their own.
  *
  * The effective list = built-in minimum ∪ remote config ∪ the user's own additions. Remote
@@ -21,23 +23,26 @@ export const BUILTIN_PAYMENT_APPS: readonly string[] = [
   'com.phonepe.app',
   'net.one97.paytm',
   'in.org.npci.upiapp', // BHIM
-  'com.mobikwik_new',
-  'com.freecharge.android',
+  'com.mobikwik_new', // unverified: owner checks on phone
+  'com.freecharge.android', // unverified: owner checks on phone
   'com.dreamplug.androidapp', // CRED
   'com.samsung.android.spay', // Samsung Wallet / Pay
   'com.paypal.android.p2pmobile',
   // Banks
   'com.sbi.lotusintouch', // SBI YONO
-  'com.sbi.SBIFreedomPlus',
+  'com.sbi.SBIFreedomPlus', // unverified: owner checks on phone
   'com.snapwork.hdfc', // HDFC Bank
-  'com.hdfcbank.payzapp',
+  'com.hdfcbank.payzapp', // unverified: owner checks on phone
   'com.csam.icici.bank.imobile', // ICICI iMobile
   'com.axis.mobile', // Axis Bank
-  'com.msf.kbank.mobile', // Kotak
-  'com.bankofbaroda.mconnect',
+  'com.msf.kbank.mobile', // Kotak — unverified: owner checks on phone
+  'com.bankofbaroda.mconnect', // unverified: owner checks on phone
+  'com.pnb.mobilebanking', // PNB ONE — unverified: owner checks on phone
+  'com.naviapp', // Navi (UPI) — unverified: owner checks on phone
+  'money.super.payments', // super.money (UPI) — unverified: owner checks on phone
   // Brokers / investing
   'com.zerodha.kite3',
-  'com.nextbillion.groww',
+  'com.nextbillion.groww', // unverified: owner checks on phone
 ];
 
 export const BUILTIN_BLOCKED_APPS: readonly string[] = [
@@ -50,8 +55,8 @@ export const BUILTIN_BLOCKED_APPS: readonly string[] = [
   'com.beemdevelopment.aegis',
   'com.twofasapp',
   'org.fedorahosted.freeotp',
-  'org.shadowice.flocke.andotp',
-  'com.lastpass.authenticator',
+  'org.shadowice.flocke.andotp', // unverified: owner checks on phone
+  'com.lastpass.authenticator', // unverified: owner checks on phone
   // Password managers
   'com.x8bit.bitwarden',
   'com.onepassword.android',
@@ -63,10 +68,10 @@ export const BUILTIN_BLOCKED_APPS: readonly string[] = [
   'keepass2android.keepass2android',
   'keepass2android.keepass2android_nonet',
   'proton.android.pass',
-  'com.nordpass.android.app',
+  'com.nordpass.android.app', // unverified: owner checks on phone
   'io.enpass.app',
   'com.samsung.android.samsungpass',
-  'com.keepersecurity',
+  'com.keepersecurity', // unverified: owner checks on phone
 ];
 
 const PACKAGE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;

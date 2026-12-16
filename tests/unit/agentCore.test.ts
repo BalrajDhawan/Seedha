@@ -321,8 +321,8 @@ describe('M4 round 2 (review MUST-1/2): payment and confirm labels', () => {
     expect(elementLabel({ i: 2, id: 'send', desc: 'Send\nnow', b: [0, 0, 1, 1] })).toBe('Send now');
     expect(confirmationText({ action: 'Send hi to Mom', pkg: 'com.whatsapp', step: 3, target: 'Send' })).toBe('About to: Send hi to Mom (in WhatsApp)\nButton: "Send"');
     expect(
-      confirmationText({ action: 'x', pkg: 'com.whatsapp', step: 3, target: 'Send', summary: 'send "hi" to Rahul on WhatsApp', note: 'Rahul is not someone you named in your command.' }),
-    ).toBe('About to: send "hi" to Rahul on WhatsApp\nButton: "Send"\nRahul is not someone you named in your command.');
+      confirmationText({ action: 'x', pkg: 'com.whatsapp', step: 3, target: 'Send', summary: 'send "hi" to Rahul on WhatsApp', note: 'Rahul wasn\'t named in your command.' }),
+    ).toBe('About to: send "hi" to Rahul on WhatsApp\nButton: "Send"\nRahul wasn\'t named in your command.');
   });
 });
 

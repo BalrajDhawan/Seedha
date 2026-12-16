@@ -1,6 +1,6 @@
 import { classifyTapDetail, foldLabel, isLauncher, isPaymentHandoff, worstOf, type GuardCategory, type TapClass } from '../guards';
 import { hasFlag, type ScreenNode, type ScreenSnapshot } from '../screen';
-import { findRecipient, isMultiTargetScreen, isNavigationControl, isSensitiveSettingsScreen, recipientStatus, type RecipientStatus } from './recipient';
+import { findRecipient, isGroupChat, isMultiTargetScreen, isNavigationControl, isSensitiveSettingsScreen, recipientStatus, type RecipientStatus } from './recipient';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './settings';
 
 /**
@@ -65,11 +65,15 @@ export function decideTap(
   if ((category === 'message' || category === 'call') && isMultiTargetScreen(screen.nodes)) {
     category = 'sensitive';
     note = 'This goes to more than one chat.';
+  } else if ((category === 'message' || category === 'call') && isGroupChat(screen.nodes, screen.h)) {
+    // Owner decision (provisional, QUESTIONS 13): a group chat is a group broadcast — always ask.
+    category = 'sensitive';
+    note = 'This is a group chat: everyone in it gets it.';
   }
   const personal = category === 'message' || category === 'call';
   const recipient = personal ? findRecipient(screen.nodes, screen.h) : null;
   const status = personal ? recipientStatus(command, recipient) : null;
-  if (status === 'not_named') note = `${recipient} is not someone you named in your command.`;
+  if (status === 'not_named') note = `${recipient} wasn't named in your command.`;
   if (status === 'unknown') note = 'I could not see who this goes to.';
   const needsConfirm = category === 'sensitive' || settings.levels[category] === 'ask' || (personal && status !== 'named');
   return { action: 'guarded', category, needsConfirm, recipient, recipientStatus: status, note };
@@ -77,21 +81,31 @@ export function decideTap(
 
 const PRICE = /(₹|\brs\.?|\binr)\s?[0-9]/;
 const PAYMENT_FIELD = /\b(upi id|vpa|card number|cvv|cvc|expiry)\b/;
+/** Titles that say "this is a cart / checkout / payment step" (a product page is not). */
+const CHECKOUT_CONTEXT = /\b(checkout|check out|payment|payments|pay with|cart|basket|order summary|review your order|place your order)\b|भुगतान|कार्ट/;
+/** Amazon Pay lives inside the Amazon shopping app: its screens are payment screens (owner, QUESTIONS 12). */
+const WALLET_IN_APP = /\bamazon pay\b/;
 
 /**
- * SAFE-3 "on checkout screens the agent stops": a price next to a short Pay / Place order button
- * or a hand-off to a payment app, or a field for UPI / card details. (Long rows such as video
- * titles are not buttons, so they do not make a checkout screen.)
+ * SAFE-3 "on checkout screens the agent stops": a field for UPI / card details; an in-app wallet
+ * screen (Amazon Pay); a price next to a payment-app hand-off; or a price next to a short Pay /
+ * Place order button on a cart / checkout / payment screen. M5 round 2 (review SHOULD-5): a product
+ * page with a price and "Buy now" is NOT a checkout screen — browsing goes on, and the Buy tap itself
+ * is still refused.
  */
 export function isCheckoutScreen(screen: ScreenSnapshot): boolean {
   if (isLauncher(screen.pkg)) return false;
   const label = (x: ScreenNode) => foldLabel(`${x.text ?? ''} ${x.desc ?? ''} ${x.id ?? ''}`);
   if (screen.nodes.some((x) => hasFlag(x, 'e') && PAYMENT_FIELD.test(label(x).replace(/_/g, ' ')))) return true;
+  const titles = screen.nodes.filter((x) => !/[ce]/.test(x.f ?? '') && x.b[1] < screen.h * 0.25).map((x) => foldLabel(x.text ?? ''));
+  if (titles.some((t) => WALLET_IN_APP.test(t))) return true;
   if (!screen.nodes.some((x) => PRICE.test(foldLabel(`${x.text ?? ''} ${x.desc ?? ''}`)))) return false;
+  if (screen.nodes.some((x) => hasFlag(x, 'c') && isPaymentHandoff(x))) return true;
+  if (!titles.some((t) => CHECKOUT_CONTEXT.test(t))) return false;
   return screen.nodes.some((x) => {
     if (!hasFlag(x, 'c')) return false;
     const short = foldLabel(x.text ?? x.desc ?? '').split(' ').length <= 6;
-    return isPaymentHandoff(x) || (short && classifyTapDetail(x, screen.pkg).kind === 'payment');
+    return short && classifyTapDetail(x, screen.pkg).kind === 'payment';
   });
 }
 

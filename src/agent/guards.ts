@@ -54,8 +54,12 @@ const PAYMENT_STRONG = [
   /\bcheck ?out\b/, /\bpay (₹|rs\.?|inr)\s?\d/,
   // A price after transfer / subscribe is a payment ("Transfer ₹500", "Subscribe for ₹129/month").
   /\b(transfer|subscribe)\b.*(₹\s?\d|\brs\.?\s?\d|\binr\s?\d)/,
+  // M5 round 2 (review MUST-3): money sent from chat / social apps ("Send money", WhatsApp payments).
+  /\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\b/, /\brecharge now\b/, /\bdonate( now)?\b/,
 ];
-const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'ऑर्डर दें', 'पे करें'].map(foldLabel);
+const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'ऑर्डर दें', 'पे करें', 'पैसे भेज', 'पैसे ट्रांसफर', 'पैसे मांग'].map(foldLabel);
+/** M5 round 2 (MUST-3): a currency amount ("Send ₹500", "Request ₹500", "Tip ₹20", "Rent ₹99"). */
+const MONEY = /(₹|\brs\.?|\binr)\s?\d/;
 const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
 const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
 /** Removed before the generic check: app names and settings entries, not pay buttons. */
@@ -97,6 +101,8 @@ export function buttonLabels(n: Labeled): string[] {
 
 function paymentLabel(label: string): boolean {
   if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
+  // A short label (≤ 4 words) holding a currency amount is a money button in every app.
+  if (MONEY.test(label) && tokens(label).length <= 4) return true;
   const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
   const w = tokens(cleaned);
   if (w.length === 0) return false;
@@ -128,20 +134,22 @@ const VERBS: Record<GuardCategory, RegExp[]> = {
   sensitive: [
     /\bforward\b/, /\bbroadcast\b/, /\bblock\b/, /\bunblock\b/, /\breport\b/, /\bsubmit\b/,
     /\bsign ?out\b/, /\blog ?out\b/, /\bleave\b/, /\bexit group\b/, /\bunfriend\b/, /\bunfollow\b/,
+    // M5 round 2 (review SHOULD-3): account deletion, wiping, uninstalling, resending always ask.
+    /\buninstall\b/, /\bresend\b/, /\bwipe\b/, /\bfactory reset\b/, /\bdelete (my |your |this )?account\b/, /\berase (all|everything)\b/,
   ],
   delete: [/\bdelete\b/, /\bremove\b/, /\bunsend\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/, /\bdiscard\b/, /\barchive\b/],
   call: [/\bcall\b/, /\bdial\b/],
   message: [/\bsend\b/, /\bpost\b/, /\bshare\b/, /\bpublish\b/, /\breply all\b/],
 };
 const VERBS_HI: Record<GuardCategory, string[]> = {
-  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़'].map(foldLabel),
+  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल'].map(foldLabel),
   delete: ['हटा', 'मिटा', 'डिलीट'].map(foldLabel),
   call: ['कॉल'].map(foldLabel),
   message: ['भेज', 'पोस्ट', 'शेयर'].map(foldLabel),
 };
 /** Guarded phrases in a text of up to 8 words. */
 const PHRASES: Record<GuardCategory, RegExp[]> = {
-  sensitive: [/\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/],
+  sensitive: [/\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/, /\bdelete (my |your |this )?account\b/, /\berase all( data)?\b/],
   delete: [/\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bdelete for everyone\b/],
   call: [/\bvideo call\b/, /\bvoice call\b/],
   message: [/\bsend to\b/],

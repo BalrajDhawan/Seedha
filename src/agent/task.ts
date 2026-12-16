@@ -95,7 +95,7 @@ export function stepLabel(r: StepRecord): string {
 /**
  * The pill question (SAFE-1): what / whom / where from screen facts — "About to: send "I'll be
  * late" to Mom on WhatsApp" — the real button label from the screen, and, when it asks only because
- * of a SAFE-2 limit, why ("Rahul is not someone you named in your command.").
+ * of a SAFE-2 limit, why ("Rahul wasn't named in your command.").
  */
 export function confirmationText(req: ConfirmationRequest): string {
   const lines = [`About to: ${req.summary ?? `${req.action} (in ${appName(req.pkg)})`}`, `Button: "${req.target}"`];

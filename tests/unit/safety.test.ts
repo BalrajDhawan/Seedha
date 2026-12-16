@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import { describeStep, toActivity } from '../../src/agent/activity';
+import { activityLabel, describeStep, toActivity } from '../../src/agent/activity';
 import { isFeedAppIcon, isFeedScreen, isSearchControl } from '../../src/agent/guards';
 import { addToHistory, clearHistory, HISTORY_KEY, loadHistory } from '../../src/agent/history';
 import { PAYMENT_MESSAGE, type StepRecord, type TaskResult } from '../../src/agent/loop';
@@ -11,7 +11,7 @@ import { appName, decideTap, describeGuardedAction, isCheckoutScreen, tapTargets
 import { BUILTIN_BLOCKED_APPS, BUILTIN_PAYMENT_APPS, effectiveAppLists, parsePackage } from '../../src/agent/safety/lists';
 import { findRecipient, isMultiTargetScreen, isSensitiveSettingsScreen } from '../../src/agent/safety/recipient';
 import { DEFAULT_SAFETY_SETTINGS, loadSafetySettings, sanitizeSafetySettings, saveSafetySettings, SAFETY_SETTINGS_KEY } from '../../src/agent/safety/settings';
-import { estimateTokens, formatNode, type ScreenNode, type ScreenSnapshot } from '../../src/agent/screen';
+import { estimateTokens, formatNode, formatScreenForModel, type ScreenNode, type ScreenSnapshot } from '../../src/agent/screen';
 import { appListsFor, nativeSafetyPolicy } from '../../src/agent/task';
 import { REMOTE_CONFIG_DEFAULTS } from '../../src/config/remoteConfigDefaults';
 import { loadFixture } from '../harness/simulator';
@@ -91,7 +91,7 @@ describe('SAFE-1/2 decision helpers', () => {
     const send = chat.nodes.find((n) => n.id === 'send')!;
     const auto = { ...DEFAULT_SAFETY_SETTINGS, levels: { message: 'auto' as const, call: 'auto' as const, delete: 'auto' as const } };
     expect(decideTap(chat, send, 'WhatsApp Mom hi', auto)).toMatchObject({ action: 'guarded', category: 'message', needsConfirm: false, recipientStatus: 'named' });
-    expect(decideTap(chat, send, 'WhatsApp Rahul hi', auto)).toMatchObject({ needsConfirm: true, note: 'Mom is not someone you named in your command.' });
+    expect(decideTap(chat, send, 'WhatsApp Rahul hi', auto)).toMatchObject({ needsConfirm: true, note: 'Mom wasn\'t named in your command.' });
     expect(decideTap(chat, send, 'WhatsApp Mom hi')).toMatchObject({ needsConfirm: true });
     expect(decideTap(chat, chat.nodes.find((n) => n.id === 'entry')!, 'x', auto)).toEqual({ action: 'allow' });
   });
@@ -213,5 +213,35 @@ describe('payment hand-off classification (tests/shared table covers the rest)',
     expect(decideTap(s, s.nodes[0]!, 'Open Google Pay')).toEqual({ action: 'allow' });
     const c = screen('in.shop', [{ text: 'Google Pay', b: [0, 0, 10, 10], f: 'c' }]);
     expect(decideTap(c, c.nodes[0]!, 'x')).toEqual({ action: 'payment' });
+  });
+});
+
+describe('M5 round 2: checkout context, bare codes, money buttons', () => {
+  it('product page is not a checkout screen; Amazon Pay screen is', () => {
+    expect(isCheckoutScreen(loadFixture('shop_product'))).toBe(false);
+    expect(isCheckoutScreen(loadFixture('amazon_pay_home'))).toBe(true);
+    expect(isCheckoutScreen(loadFixture('sandbox_checkout'))).toBe(true);
+  });
+  it('a bare 4-digit node next to "Enter OTP" is hidden; a year on a normal screen is not', () => {
+    const s = screen('com.example', [
+      { desc: 'Enter OTP', b: [0, 0, 1, 1], f: 'ce' },
+      { text: '4829', b: [0, 0, 1, 1] },
+    ]);
+    expect(formatScreenForModel(s)).not.toContain('4829');
+    const plain = screen('com.example', [{ text: '2024', b: [0, 0, 1, 1] }]);
+    expect(formatScreenForModel(plain)).toContain('2024');
+  });
+  it('money buttons are payment buttons', () => {
+    for (const t of ['Send money', 'Send ₹500', 'Request ₹500', 'Rent ₹99', 'Tip ₹20', 'पैसे भेजें']) {
+      const s = screen('com.whatsapp', [{ text: t, b: [0, 0, 1, 1], f: 'c' }]);
+      expect([t, decideTap(s, s.nodes[0]!, 'WhatsApp Mom hi').action]).toEqual([t, 'payment']);
+    }
+  });
+});
+
+describe('SAFE-6 (review SHOULD-6): the log keeps short button labels, not whole rows', () => {
+  it('activityLabel', () => {
+    expect(activityLabel({ desc: 'Send' })).toBe('"Send"');
+    expect(activityLabel({ text: 'Mom 10:30 See you soon at the station' })).toBe('an item in the list');
   });
 });
