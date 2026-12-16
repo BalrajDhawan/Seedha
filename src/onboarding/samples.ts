@@ -1,6 +1,6 @@
 /**
  * ONB-4: three safe first commands, one each from PRD use cases U1, U6 and U4.
- * Safe means: nothing is sent, posted, called, deleted or bought (tests check the wording).
+ * Safe means: no message is sent or posted, no call is made, nothing is deleted or bought (tests check the wording).
  */
 export type SampleCommand = {
   /** PRD use case it comes from. */

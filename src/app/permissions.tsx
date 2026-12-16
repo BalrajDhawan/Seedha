@@ -128,6 +128,12 @@ function PermissionCard({
           <Button title={copy.button} onPress={onFix} testID={`perm-${item.id}-fix`} />
         </>
       )}
+      {battery && complete && battery.family !== 'other' && (
+        <Text style={ui.body} testID="perm-battery-oem-note">
+          Android allows it, but {battery.label} can still close apps in the background. Also check the extra steps
+          below.
+        </Text>
+      )}
       {battery && (
         <View testID="oem-tips" style={{ gap: 6 }}>
           <Text style={[ui.body, { fontWeight: '700' }]} testID="oem-label">

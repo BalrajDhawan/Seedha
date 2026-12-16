@@ -6,7 +6,7 @@ import { fixPermission, openMakerSettings } from '../../src/permissions/actions'
 import { buildChecklist, canStartAgentTask, progress, STEP_ORDER } from '../../src/permissions/checklist';
 import { STEP_COPY } from '../../src/permissions/copy';
 import { OEM_TIPS, oemFamily, tipsFor } from '../../src/permissions/oem';
-import { runSandboxDemo } from '../../src/agent/demo';
+import { runSandboxDemo, withScreenTap } from '../../src/agent/demo';
 
 const base: NativePermissionStates = { ...MOCK_DEFAULT_PERMISSIONS };
 const allOn: NativePermissionStates = {
@@ -86,6 +86,14 @@ describe('ONB-2 checklist', () => {
     expect(r.steps).toHaveLength(0);
     expect(r.usage.inputTokens).toBe(0);
     expect(readScreen).not.toHaveBeenCalled();
+  });
+
+  it('device wrappers pass the readiness check through (fail closed, async too)', async () => {
+    const mod = createMockAgentModule();
+    const wrapped = withScreenTap(createNativeDevice(mod)).device;
+    expect(await wrapped.isReady()).toBe(false);
+    g.__PHONE_AGENT_MOCK__ = { permissions: { accessibilityInSettings: true, accessibilityConnected: true } };
+    expect(await wrapped.isReady()).toBe(true);
   });
 
   it('copy: every step has a title, reason, steps and a button; restricted settings explains the ⋮ menu', () => {

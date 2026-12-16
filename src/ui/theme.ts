@@ -1,7 +1,5 @@
 import { StyleSheet } from 'react-native';
 
-import { brand } from '../brand';
-
 /**
  * Colours and shared styles. PRIV-4: the app's own accessibility settings (large text,
  * high contrast) change these through `makeTheme`; screens read the current theme with
@@ -32,13 +30,20 @@ export type Palette = {
   background: string;
 };
 
+/**
+ * Default look. Buttons and links use a darker shade of the brand blue (the brand colour
+ * itself is only 3.5:1 with white text), so every text/background pair here is at least
+ * 4.5:1 (WCAG AA, unit-tested). The brand colour stays for the icon and splash.
+ */
+export const NORMAL_PRIMARY = '#1967d2';
+
 const NORMAL: Palette = {
-  primary: brand.primaryColor,
+  primary: NORMAL_PRIMARY,
   onPrimary: '#ffffff',
   text: '#1b1b1f',
   muted: '#5f6368',
   ok: '#188038',
-  bad: '#d93025',
+  bad: '#c5221f',
   card: '#f1f3f4',
   border: '#dadce0',
   white: '#ffffff',

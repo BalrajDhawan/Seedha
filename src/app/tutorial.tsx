@@ -6,6 +6,7 @@ import { useSetup } from '../onboarding/SetupProvider';
 import { SAMPLE_COMMANDS } from '../onboarding/samples';
 import { useTheme } from '../ui/AppearanceProvider';
 import { Button } from '../ui/Button';
+import { PrefSwitch } from '../ui/PrefSwitch';
 
 /**
  * ONB-4: first-task tutorial. Suggests three safe sample commands (U1, U6, U4). Picking
@@ -31,7 +32,7 @@ export default function Tutorial() {
       </Text>
       <Text style={ui.body}>
         Say or type what you want, and {brand.displayName} does it in your other apps. These three are safe to try:
-        nothing is sent, deleted or bought.
+        no messages are sent, and nothing is deleted or bought.
       </Text>
       {SAMPLE_COMMANDS.map((s, i) => (
         <View key={s.useCase} style={ui.card} testID={`sample-${i}`}>
@@ -40,6 +41,14 @@ export default function Tutorial() {
           <Button title="Try this" onPress={() => void goHome(s.command)} testID={`sample-${i}-try`} />
         </View>
       ))}
+      <Text style={[ui.h2, { marginTop: 0 }]} accessibilityRole="header">
+        How do you want to give commands?
+      </Text>
+      <PrefSwitch
+        prefKey="voiceFirst"
+        title="Voice-first home screen"
+        detail="Put a big microphone button first on the home screen. Off means the text box comes first. You can change this any time in Settings → Text and display."
+      />
       <Text style={ui.muted}>
         A task can be stopped at any time with the STOP button that floats on the screen while it runs.
       </Text>

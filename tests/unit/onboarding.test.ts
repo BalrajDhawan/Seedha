@@ -64,10 +64,17 @@ describe('PRIV-4 text and display', () => {
     expect(ui.card.borderWidth).toBe(2);
   });
 
-  it('normal theme meets WCAG AA (4.5:1) for body and muted text', () => {
+  it('normal theme meets WCAG AA (4.5:1) for text, buttons, links and status colours', () => {
     const { colors: c } = makeTheme(DEFAULT_PREFS);
-    expect(contrastRatio(c.text, c.background)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(c.muted, c.card)).toBeGreaterThanOrEqual(4.5);
+    for (const bg of [c.background, c.card]) {
+      expect(contrastRatio(c.text, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(c.muted, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(c.primary, bg)).toBeGreaterThanOrEqual(4.5); // links
+      expect(contrastRatio(c.ok, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(c.bad, bg)).toBeGreaterThanOrEqual(4.5); // "✗ Not yet"
+    }
+    expect(contrastRatio(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5); // button text
+    expect(contrastRatio(c.text, c.card)).toBeGreaterThanOrEqual(4.5); // secondary button text
   });
 
   it('reads saved settings safely', () => {

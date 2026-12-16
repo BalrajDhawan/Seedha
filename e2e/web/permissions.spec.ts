@@ -130,6 +130,20 @@ test.describe('ONB-2 guided permission setup', () => {
     });
   }
 
+  test('battery ✓ on a Samsung still points to the phone-maker steps; not on a Pixel', async ({ page }) => {
+    await presetPhone(page, { manufacturer: 'samsung', brand: 'samsung', batteryUnrestricted: true });
+    await installFakeBackend(page);
+    await signIn(page, { finishSetup: false });
+    await expect(page.getByTestId('perm-battery-state')).toHaveText('✓ Done');
+    await expect(page.getByTestId('perm-battery-oem-note')).toContainText('Also check the extra steps below');
+    await page.evaluate(() => {
+      const w = window as unknown as { __PHONE_AGENT_MOCK__: { permissions?: Perms } };
+      w.__PHONE_AGENT_MOCK__.permissions = { manufacturer: 'Google', brand: 'google', batteryUnrestricted: true };
+    });
+    await page.getByTestId('perm-recheck').click();
+    await expect(page.getByTestId('perm-battery-oem-note')).toHaveCount(0);
+  });
+
   test('other phones get general battery tips and App info', async ({ page }) => {
     await installFakeBackend(page);
     await signIn(page, { finishSetup: false });
@@ -190,6 +204,28 @@ test.describe('ONB-4 first-task tutorial', () => {
     // Setup is remembered on this phone: a restart goes straight home.
     await page.goto('/');
     await expect(page.getByTestId('service-card')).toBeVisible();
+  });
+
+  test('offers the voice-first home as an option during setup, off by default', async ({ page }) => {
+    await installFakeBackend(page);
+    await signIn(page, { finishSetup: false });
+    await page.getByTestId('perm-continue').click();
+    await expect(page.getByTestId('pref-voiceFirst-value')).toHaveText('Off');
+    await expect(page.getByTestId('pref-voiceFirst')).toHaveAttribute('aria-checked', 'false');
+    await page.getByTestId('pref-voiceFirst').click();
+    await expect(page.getByTestId('pref-voiceFirst-value')).toHaveText('On');
+    await page.getByTestId('tutorial-done').click();
+    await expect(page.getByTestId('home-voice-first')).toBeVisible();
+    // Same setting in Settings → Text and display.
+    await page.getByTestId('go-settings').click();
+    await page.getByTestId('go-display').click();
+    await expect(page.getByTestId('pref-voiceFirst-value')).toHaveText('On');
+  });
+
+  test('skipping the option keeps the text-first home', async ({ page }) => {
+    await installFakeBackend(page);
+    await signIn(page);
+    await expect(page.getByTestId('home-text-first')).toBeVisible();
   });
 
   test('is reachable again from Settings and home', async ({ page }) => {
