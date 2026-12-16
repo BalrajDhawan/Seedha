@@ -19,7 +19,7 @@
 - **Fewer false "payment" stops:** ordinary words (pay, buy, payment, UPI, खरीद) only count in short labels (up to 4 words) or as the first/last word of a label of up to 8 words. "Rahul: please pay me back tomorrow", video titles like "How to pay electricity bill…" or "Buy me a coffee: how to start a blog", "Payment methods" and the app name "Google Pay" are no longer treated as Pay buttons. Every earlier payment case is still blocked (tested), and "Pay" inside Google Pay is still blocked.
 - **No confirmation loops:** a confirmation request without a button now also counts toward the 5-question limit, so a confused AI stops after 5 instead of running to the step limit.
 - New test: the server switch for opening feed apps really reaches the agent (both states).
-- Tests: `npm test` exit 0 — 468 pass. LIVE3_PLACEHOLDER
+- Tests: `npm test` exit 0 — 468 pass. `npm run test:live`: exit 0, but all 11 stories INCONCLUSIVE again (Gemini free quota not reset yet), so `agent-v2` still has no live evidence — rerun before or right after the checkpoint 2 build. `npm run test:web` 54/54, `npm run test:db` pass. No native change in round 3.
 
 **Round 2 (review fixes), in plain words:**
 - **MUST-1 fixed — payment buttons:** "Proceed to pay ₹499", "Proceed to Buy (1 item)", "Make payment", "Continue to payment", "Payment", "Pay ₹350 using UPI", "Place order · ₹499", Hindi "ख़रीदें" / "भुगतान करें" and long checkout bars ("Subtotal (1 item): ₹499 Proceed to Buy") are now all recognised; the task stops and says payments aren't automated.
