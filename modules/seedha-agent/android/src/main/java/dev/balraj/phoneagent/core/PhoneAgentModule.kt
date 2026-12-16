@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import dev.balraj.phoneagent.core.guard.IntentGuard
+import dev.balraj.phoneagent.core.guard.SafetyPolicy
 import dev.balraj.phoneagent.core.loopback.LoopbackServer
 import dev.balraj.phoneagent.core.permissions.PermissionProbe
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
@@ -32,16 +33,21 @@ class PhoneAgentModule : Module() {
     "message" to "Accessibility service is not turned on",
   )
 
-  private suspend fun askConfirmation(question: String, timeoutMs: Long): String {
+  private suspend fun askConfirmation(question: String, timeoutMs: Long, sid: Long?, index: Int?): String {
     val s = service() ?: return "unavailable"
     if (AgentRuntime.stop.isRequested) return "cancel"
+    AgentRuntime.grants.clear() // a new question replaces any earlier, unused confirmation
     AgentRuntime.pendingConfirmation?.complete("cancel")
     val pending = CompletableDeferred<String>()
     AgentRuntime.pendingConfirmation = pending
-    s.pill.showConfirmation(question.take(300))
+    s.pill.showConfirmation(question.take(400))
     val answer = withTimeoutOrNull(timeoutMs.coerceIn(1_000L, 5 * 60_000L)) { pending.await() } ?: "timeout"
     if (AgentRuntime.pendingConfirmation === pending) AgentRuntime.pendingConfirmation = null
     s.pill.hideConfirmation()
+    // SAFE-1 second layer: the Confirm is recorded natively for exactly that element.
+    if (answer == "confirm" && sid != null && index != null && !AgentRuntime.stop.isRequested) {
+      if (!s.grantConfirmation(sid, index)) return "cancel" // the element is gone: nothing to confirm
+    }
     return answer
   }
 
@@ -108,8 +114,9 @@ class PhoneAgentModule : Module() {
       mapOf("ok" to true, "json" to json, "tokenEstimate" to ScreenCompactor.estimateTokens(json))
     }
 
-    AsyncFunction("tap") { sid: Double, index: Int ->
-      service()?.tap(sid.toLong(), index)?.toMap() ?: notConnected()
+    /** M5: the native guard decides on the element really clicked (TapPolicy); [note] is shown during Undo. */
+    AsyncFunction("tap") Coroutine { sid: Double, index: Int, note: String? ->
+      service()?.tap(sid.toLong(), index, note)?.toMap() ?: notConnected()
     }
 
     AsyncFunction("typeText") { sid: Double, index: Int, text: String ->
@@ -148,8 +155,19 @@ class PhoneAgentModule : Module() {
      * Shows [question] with Confirm / Cancel on the floating pill and waits (SAFE-1 groundwork).
      * Returns "confirm", "cancel" (also on STOP), "timeout", or "unavailable" (no accessibility service).
      */
-    AsyncFunction("askConfirmation") Coroutine { question: String, timeoutMs: Double ->
-      askConfirmation(question, timeoutMs.toLong())
+    AsyncFunction("askConfirmation") Coroutine { question: String, timeoutMs: Double, sid: Double?, index: Int? ->
+      askConfirmation(question, timeoutMs.toLong(), sid?.toLong(), index)
+    }
+
+    /** M5: the user's levels and app lists for the native guard (SAFE-1..5). Missing values = safe defaults. */
+    Function("setSafetyPolicy") { policy: Map<String, Any?> ->
+      AgentRuntime.policy = SafetyPolicy.fromMap(policy)
+    }
+
+    /** M5 SAFE-2a: the running task's command, memory only; null at the end of a task (also drops any grant). */
+    Function("setTaskCommand") { command: String? ->
+      AgentRuntime.taskCommand = command?.take(2000)
+      AgentRuntime.grants.clear()
     }
 
     /** AGT-7: posts the task result as a dismissable notification. */
@@ -172,6 +190,7 @@ class PhoneAgentModule : Module() {
 
     Function("startForeground") { text: String ->
       AgentRuntime.stop.clear()
+      AgentRuntime.grants.clear()
       AgentForegroundService.start(context, text)
     }
 
@@ -205,6 +224,7 @@ class PhoneAgentModule : Module() {
 
     Function("clearStop") {
       AgentRuntime.stop.clear()
+      AgentRuntime.grants.clear()
     }
 
     /** Last 20 screens read (compact JSON strings), oldest first. For debug reports. */

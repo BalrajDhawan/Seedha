@@ -1,0 +1,29 @@
+# SAFE-2a: is the person on screen someone the user named in the command? Shared by tests/unit/guardCorpus.test.ts
+# (src/agent/safety/recipient.ts recipientStatus) and GuardCorpusTest.kt (guard/RecipientGuard.kt status).
+# Columns: command, recipient read from the screen (empty = none visible), expect (named|not_named|unknown).
+command	recipient	expect
+WhatsApp Mom: I'll be late	Mom	named
+Tell mummy I'll be late	Mom	named
+मम्मी को बोलो मैं लेट हूँ	Mom	named
+Video call Papa on WhatsApp	Papa	named
+Call dad	Papa	named
+Read the latest message in College friends	College friends	named
+Message Rahul	Rahul Sharma	not_named
+Message Rahul Sharma hi	Rahul Sharma	named
+WhatsApp Mom: hi	Rahul	not_named
+Call 9876543210	+91 98765 43210	named
+Call 98765 43210	+91 98765 43210	named
+Call 9876543211	+91 98765 43210	not_named
+Email priya@example.com: running late	priya@example.com	named
+Email Priya: running late	priya@example.com	not_named
+Send hi to mom	Mom ❤️	named
+WhatsApp Mom: I'll be late		unknown
+Message bhaiya	Bhai	named
+Tell didi hi	Sister	named
+Text Mom	MOM	named
+Call Papa	पापा	named
+Message Rahul	Rahul	named
+message rahul.k	rahul.k	named
+WhatsApp Mom	Momo	not_named
+Send hi	Mom	not_named
+x	😀	unknown

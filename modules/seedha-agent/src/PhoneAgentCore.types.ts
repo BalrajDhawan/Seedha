@@ -34,6 +34,20 @@ export type NativeLoopbackResult =
   | { ok: true; query: Record<string, string> }
   | { ok: false; error: 'TIMEOUT' | 'CANCELLED' | 'PORT_BUSY' | 'IO' | string };
 
+/**
+ * SAFE-1..5 policy for the native guard (M5). Built-in payment / blocked app lists are compiled
+ * into the native module; these lists can only ADD to them. Anything missing = the safe default
+ * (Ask first, Undo on, nothing switched off).
+ */
+export type NativeSafetyPolicy = {
+  levels: { message: 'ask' | 'auto'; call: 'ask' | 'auto'; delete: 'ask' | 'auto' };
+  undo: boolean;
+  paymentApps: string[];
+  blockedApps: string[];
+  disabledApps: string[];
+  agentDisabled: boolean;
+};
+
 export type PhoneAgentCoreEvents = {
   onStop: (e: { at: number }) => void;
   onNativeLoopFinished: (e: { result: string }) => void;
@@ -53,7 +67,13 @@ export interface PhoneAgentCoreNative {
   /** Opens a phone maker's own settings screen. False if this phone does not have it. */
   openComponent(pkg: string, cls: string): boolean;
   readScreen(): Promise<NativeReadResult>;
-  tap(sid: number, index: number): Promise<NativeActionResult>;
+  /**
+   * Taps element [index] of snapshot [sid]. The native guard (M5) classifies the element really
+   * clicked: payment buttons are always refused; send/call/delete/settings taps need a grant from
+   * askConfirmation for that element (message starts with "[confirm]" otherwise), or — in Fully
+   * automatic mode — run after a 3-second Undo countdown showing [note] (USER_CANCELLED on Undo).
+   */
+  tap(sid: number, index: number, note: string | null): Promise<NativeActionResult>;
   typeText(sid: number, index: number, text: string): Promise<NativeActionResult>;
   scroll(sid: number, index: number, forward: boolean): Promise<NativeActionResult>;
   back(): Promise<NativeActionResult>;
@@ -69,7 +89,16 @@ export interface PhoneAgentCoreNative {
    * Shows [question] on the floating pill with Confirm / Cancel (SAFE-1 groundwork, M4) and
    * waits for the answer. STOP counts as cancel. 'unavailable' when the pill cannot be shown.
    */
-  askConfirmation(question: string, timeoutMs: number): Promise<'confirm' | 'cancel' | 'timeout' | 'unavailable'>;
+  askConfirmation(
+    question: string,
+    timeoutMs: number,
+    sid: number | null,
+    index: number | null,
+  ): Promise<'confirm' | 'cancel' | 'timeout' | 'unavailable'>;
+  /** M5: the user's levels and the app lists for the native guard. Pushed before every step. */
+  setSafetyPolicy(policy: NativeSafetyPolicy): void;
+  /** M5 SAFE-2a: the user's command for the native recipient check (memory only); null clears it. */
+  setTaskCommand(command: string | null): void;
   /** Posts the task result as a normal (dismissable) notification (AGT-7). */
   notifyResult(title: string, text: string): void;
   waitForChange(timeoutMs: number): Promise<boolean>;

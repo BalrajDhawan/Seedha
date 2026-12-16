@@ -1,6 +1,8 @@
 package dev.balraj.phoneagent.core
 
 import dev.balraj.phoneagent.core.debug.ScreenRecorder
+import dev.balraj.phoneagent.core.guard.GrantStore
+import dev.balraj.phoneagent.core.guard.SafetyPolicy
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -38,8 +40,26 @@ object AgentRuntime {
     pendingConfirmation?.complete(answer)
   }
 
+  /** M5 safety policy pushed by JS before every step (SAFE-1..5). Safe default until then. */
+  @Volatile var policy: SafetyPolicy = SafetyPolicy.DEFAULT
+
+  /** M5 SAFE-2a: the command of the running task, for the native recipient check. Memory only. */
+  @Volatile var taskCommand: String? = null
+
+  /** M5 SAFE-1: the user's confirmation for one element (second layer). */
+  val grants = GrantStore()
+
+  /** M5 SAFE-1: the Undo countdown on the pill; completes with true when Undo (or STOP) is pressed. */
+  @Volatile var pendingUndo: CompletableDeferred<Boolean>? = null
+
+  fun answerUndo(undo: Boolean) {
+    pendingUndo?.complete(undo)
+  }
+
   fun requestStop() {
     stop.request()
+    grants.clear()
+    answerUndo(true)
     answerConfirmation("cancel")
     AgentAccessibilityService.instance?.wakeWaiters()
     onStopPressed?.invoke()

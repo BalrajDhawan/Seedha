@@ -1,0 +1,31 @@
+# SAFE-4: what the agent may type. Shared by tests/unit/guardCorpus.test.ts (secrets.ts typingRefusal) and
+# GuardCorpusTest.kt (SecretGuard.typingRefusal). Columns: field label (id / description / hint), text, expect (allow|block).
+field	text	expect
+entry	I'll be late	allow
+message_input	482913	block
+message_input	1234	block
+search	2026 olympics	allow
+entry	4111 1111 1111 1111	block
+entry	4111 1111 1111 1112	allow
+entry	rahul@okhdfcbank	block
+to	priya@example.com	allow
+entry	SBIN0001234	block
+upi_id	rahul	block
+UPI ID	x	block
+card_number	hello	block
+cvv	123	block
+Expiry (MM/YY)	12/27	block
+password	x	block
+Enter PIN	1	block
+PIN code	110001	block
+pincode	110001	block
+otp_input	x	block
+Account number	x	block
+IFSC	x	block
+search_edit_text	guided meditation	allow
+entry	Call me at 9876543210	allow
+entry	See you at 10:30	allow
+body	I'll be 10 minutes late.	allow
+पासवर्ड	x	block
+entry	98765 43210	allow
+subject	Running late	allow

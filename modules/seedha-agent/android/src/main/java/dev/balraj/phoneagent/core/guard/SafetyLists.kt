@@ -1,0 +1,60 @@
+package dev.balraj.phoneagent.core.guard
+
+/**
+ * Built-in app lists, compiled into the APK (SAFE-3, SAFE-4; STATUS carried-forward 7).
+ * Remote config and the user can only ADD to them (via [SafetyPolicy]); nothing can remove a
+ * built-in entry. Same lists as src/agent/safety/lists.ts — a Jest test compares the two copies.
+ */
+object SafetyLists {
+  /** Payment, UPI, wallet, banking and broker apps: may be opened, then nothing inside is read or touched. */
+  val BUILTIN_PAYMENT_APPS: Set<String> = setOf(
+    "com.google.android.apps.nbu.paisa.user", // Google Pay (India)
+    "com.google.android.apps.walletnfcrel", // Google Wallet
+    "com.phonepe.app",
+    "net.one97.paytm",
+    "in.org.npci.upiapp", // BHIM
+    "com.mobikwik_new",
+    "com.freecharge.android",
+    "com.dreamplug.androidapp", // CRED
+    "com.samsung.android.spay", // Samsung Wallet / Pay
+    "com.paypal.android.p2pmobile",
+    "com.sbi.lotusintouch", // SBI YONO
+    "com.sbi.SBIFreedomPlus",
+    "com.snapwork.hdfc", // HDFC Bank
+    "com.hdfcbank.payzapp",
+    "com.csam.icici.bank.imobile", // ICICI iMobile
+    "com.axis.mobile", // Axis Bank
+    "com.msf.kbank.mobile", // Kotak
+    "com.bankofbaroda.mconnect",
+    "com.zerodha.kite3",
+    "com.nextbillion.groww",
+  )
+
+  /** Password managers and authenticators: never opened, read or touched. */
+  val BUILTIN_BLOCKED_APPS: Set<String> = setOf(
+    "com.google.android.apps.authenticator2",
+    "com.azure.authenticator",
+    "com.authy.authy",
+    "com.duosecurity.duomobile",
+    "com.okta.android.auth",
+    "com.beemdevelopment.aegis",
+    "com.twofasapp",
+    "org.fedorahosted.freeotp",
+    "org.shadowice.flocke.andotp",
+    "com.lastpass.authenticator",
+    "com.x8bit.bitwarden",
+    "com.onepassword.android",
+    "com.agilebits.onepassword",
+    "com.lastpass.lpandroid",
+    "com.dashlane",
+    "com.kunzisoft.keepass.free",
+    "com.kunzisoft.keepass.libre",
+    "keepass2android.keepass2android",
+    "keepass2android.keepass2android_nonet",
+    "proton.android.pass",
+    "com.nordpass.android.app",
+    "io.enpass.app",
+    "com.samsung.android.samsungpass",
+    "com.keepersecurity",
+  )
+}

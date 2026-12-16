@@ -1,0 +1,207 @@
+package dev.balraj.phoneagent.core
+
+import dev.balraj.phoneagent.core.guard.ActionGuard
+import dev.balraj.phoneagent.core.guard.GrantStore
+import dev.balraj.phoneagent.core.guard.IntentGuard
+import dev.balraj.phoneagent.core.guard.SafetyLists
+import dev.balraj.phoneagent.core.guard.SafetyPolicy
+import dev.balraj.phoneagent.core.guard.TapClassifier
+import dev.balraj.phoneagent.core.guard.TapInputs
+import dev.balraj.phoneagent.core.guard.TapPolicy
+import dev.balraj.phoneagent.core.screen.CompactNode
+import dev.balraj.phoneagent.core.screen.CompactScreen
+import dev.balraj.phoneagent.core.screen.RawNode
+import dev.balraj.phoneagent.core.screen.ScreenCompactor
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** M5 native guard (SAFE-1..5): decisions made on what the service really presses. */
+class SafetyGuardsTest {
+  private val H = 2400
+  private fun node(i: Int, id: String? = null, text: String? = null, desc: String? = null, f: String = "c", top: Int = 1000) =
+    CompactNode(i, id, text, desc, null, intArrayOf(0, top, 1080, top + 140), f)
+
+  private val whatsappMom = listOf(
+    node(0, id = "conversation_contact_name", text = "Mom", top = 60),
+    node(1, id = "entry", text = "I'll be late", desc = "Message", f = "ce", top = 2220),
+    node(2, id = "send", desc = "Send", top = 2220),
+  )
+  private val send = TapClassifier.classify(null, "Send", "send", "com.whatsapp")
+  private val auto = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to "auto", "call" to "auto", "delete" to "auto"), "undo" to true))
+
+  private fun decide(
+    classes: List<TapClassifier.TapClass>,
+    policy: SafetyPolicy = SafetyPolicy.DEFAULT,
+    screen: List<CompactNode> = whatsappMom,
+    command: String? = "WhatsApp Mom: I'll be late",
+    grant: Boolean = false,
+    pkg: String = "com.whatsapp",
+    nav: Boolean = false,
+  ) = TapPolicy.decide(TapPolicy.Input(pkg, classes, screen, H, nav, command, policy, grant))
+
+  private fun blocked(d: TapPolicy.Decision, error: String = "BLOCKED_ACTION"): String {
+    assertTrue("expected Block, got $d", d is TapPolicy.Decision.Block)
+    assertEquals(error, (d as TapPolicy.Decision.Block).error)
+    return d.message
+  }
+
+  @Test fun paymentButtonsAreRefusedInEveryModeEvenWithAGrant() {
+    val pay = TapClassifier.classify("Proceed to pay ₹499", null, null, "in.amazon.mShop.android.shopping")
+    for (p in listOf(SafetyPolicy.DEFAULT, auto)) {
+      assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(pay), p, grant = true, pkg = "in.amazon.mShop.android.shopping")))
+    }
+    // A harmless child text, but the clickable parent Android really clicks is the Pay bar (review SHOULD-2).
+    val child = TapClassifier.classify("₹499", null, null)
+    val parent = TapClassifier.classify("1 item ₹499 Proceed to pay", null, "checkout_bar")
+    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(child, parent), pkg = "x.shop")))
+    // Hand-off to a payment app.
+    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(TapClassifier.classify("Continue with PhonePe", null, null)), pkg = "x.shop")))
+  }
+
+  @Test fun askFirstNeedsAGrantForThatElement() {
+    val msg = blocked(decide(listOf(send)))
+    assertTrue(msg, msg.startsWith(TapPolicy.CONFIRM_MARKER))
+    assertEquals(TapPolicy.Decision.AllowWithGrant, decide(listOf(send), grant = true))
+    // Delete and call too; ordinary taps never.
+    assertTrue(decide(listOf(TapClassifier.classify(null, "Delete", null))) is TapPolicy.Decision.Block)
+    assertTrue(decide(listOf(TapClassifier.classify(null, "Video call", null))) is TapPolicy.Decision.Block)
+    assertEquals(TapPolicy.Decision.Allow, decide(listOf(TapClassifier.classify("Papa Yesterday Call me", null, "contact_row"))))
+  }
+
+  @Test fun fullyAutomaticRunsAfterTheUndoCountdownOnlyWhenNoLimitApplies() {
+    assertEquals(TapPolicy.Decision.Automatic(TapClassifier.Category.MESSAGE, true), decide(listOf(send), auto))
+    val noUndo = auto.copy(undo = false)
+    assertEquals(TapPolicy.Decision.Automatic(TapClassifier.Category.MESSAGE, false), decide(listOf(send), noUndo))
+    // SAFE-2a: the chat on screen is Rahul, the command named Mom -> asks even in Fully automatic.
+    val rahul = listOf(node(0, id = "conversation_contact_name", text = "Rahul", top = 60)) + whatsappMom.drop(1)
+    assertTrue(blocked(decide(listOf(send), auto, screen = rahul)).startsWith(TapPolicy.CONFIRM_MARKER))
+    // No recipient visible, or no command known -> asks.
+    assertTrue(decide(listOf(send), auto, screen = whatsappMom.drop(1)) is TapPolicy.Decision.Block)
+    assertTrue(decide(listOf(send), auto, command = null) is TapPolicy.Decision.Block)
+    // SAFE-2b: forward / broadcast / picker always ask.
+    assertTrue(decide(listOf(TapClassifier.classify(null, "Forward", null)), auto) is TapPolicy.Decision.Block)
+    val picker = listOf(node(0, text = "Forward to…", f = "", top = 60), node(1, id = "contact_row", text = "Mom")) + whatsappMom.drop(2)
+    assertTrue(decide(listOf(send), auto, screen = picker) is TapPolicy.Decision.Block)
+    val twoTicked = whatsappMom + listOf(node(5, text = "Mom", f = "ck"), node(6, text = "Papa", f = "ck"))
+    assertTrue(decide(listOf(send), auto, screen = twoTicked) is TapPolicy.Decision.Block)
+    // Delete needs no recipient.
+    assertEquals(TapPolicy.Decision.Automatic(TapClassifier.Category.DELETE, true), decide(listOf(TapClassifier.classify(null, "Delete", null)), auto))
+  }
+
+  @Test fun privacySettingsAlwaysAskButNavigationDoesNot() {
+    val privacy = listOf(node(0, text = "Privacy", f = "", top = 80), node(1, text = "Last seen and online"), node(2, desc = "Navigate up", top = 60))
+    val row = TapClassifier.classify("Last seen and online", null, null, "com.whatsapp")
+    assertTrue(decide(listOf(row), auto, screen = privacy) is TapPolicy.Decision.Block)
+    assertEquals(TapPolicy.Decision.Allow, decide(listOf(TapClassifier.NORMAL), auto, screen = privacy, nav = true))
+    val display = listOf(node(0, text = "Display", f = "", top = 80), node(1, text = "Dark theme", f = "c"))
+    assertEquals(TapPolicy.Decision.Allow, decide(listOf(TapClassifier.classify("Dark theme", null, "switchWidget")), screen = display, pkg = "com.android.settings"))
+    assertTrue(decide(listOf(TapClassifier.NORMAL), screen = emptyList(), pkg = "com.google.android.permissioncontroller") is TapPolicy.Decision.Block)
+  }
+
+  @Test fun offLimitsAppsAndTheKillSwitch() {
+    val normal = listOf(TapClassifier.NORMAL)
+    blocked(decide(normal, pkg = "com.google.android.apps.authenticator2"), "BLOCKED_APP")
+    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(normal, pkg = "com.phonepe.app")))
+    blocked(decide(normal, SafetyPolicy.DEFAULT.copy(agentDisabled = true)))
+    val remote = SafetyPolicy.fromMap(mapOf("disabledApps" to listOf("com.whatsapp"), "paymentApps" to listOf("com.example.bank")))
+    blocked(decide(normal, remote), "BLOCKED_APP")
+    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(normal, remote, pkg = "com.example.bank")))
+  }
+
+  @Test fun remoteListsCanOnlyAddAndBadValuesFallBackToSafeDefaults() {
+    val p = SafetyPolicy.fromMap(mapOf("paymentApps" to listOf("not a package", 7), "levels" to mapOf("message" to "AUTO", "call" to 1), "undo" to "no"))
+    assertTrue(SafetyLists.BUILTIN_PAYMENT_APPS.all { p.isPaymentApp(it) })
+    assertTrue(SafetyLists.BUILTIN_BLOCKED_APPS.all { p.isBlockedApp(it) })
+    assertEquals(SafetyPolicy.Level.ASK, p.level(TapClassifier.Category.MESSAGE))
+    assertEquals(SafetyPolicy.Level.ASK, p.level(TapClassifier.Category.CALL))
+    assertTrue(p.undo)
+    assertEquals(SafetyPolicy.Level.ASK, auto.level(TapClassifier.Category.SENSITIVE))
+    assertEquals("payment", SafetyPolicy.DEFAULT.withheld("net.one97.paytm"))
+    assertEquals("secret", SafetyPolicy.DEFAULT.withheld("com.x8bit.bitwarden"))
+    assertNull(SafetyPolicy.DEFAULT.withheld("com.whatsapp"))
+  }
+
+  @Test fun aGrantIsOneTapOnOneElementAndExpires() {
+    var now = 0L
+    val g = GrantStore(clock = { now }, ttlMs = 1000)
+    g.give("node-7", "|send|send")
+    assertFalse(g.matches("node-8", "|send|send"))
+    assertFalse(g.matches("node-7", "|forward|menuitem forward"))
+    assertTrue(g.matches("node-7", "|send|send"))
+    g.consume()
+    assertFalse(g.matches("node-7", "|send|send"))
+    g.give("node-7", "x")
+    now = 1000
+    assertFalse(g.matches("node-7", "x"))
+    assertTrue(g.isEmpty())
+  }
+
+  @Test fun theClickedParentCarriesItsChildrensLabels() {
+    val bar = RawNode(
+      ref = "bar", viewId = "com.shop:id/checkout_bar", clickable = true, left = 0, top = 2000, right = 1080, bottom = 2200,
+      children = listOf(
+        RawNode(ref = "price", text = "₹499", left = 0, top = 2000, right = 300, bottom = 2200),
+        RawNode(ref = "cta", text = "Proceed to pay", left = 600, top = 2000, right = 1080, bottom = 2200),
+        RawNode(ref = "info", desc = "Info", clickable = true, left = 300, top = 2000, right = 400, bottom = 2200, children = listOf(RawNode(ref = "i", text = "Delete"))),
+      ),
+    )
+    val root = RawNode<String>(ref = "root", left = 0, top = 0, right = 1080, bottom = 2400, children = listOf(bar))
+    val merged = TapInputs.merged(TapInputs.find(root, "bar")!!)
+    assertEquals("₹499 proceed to pay", merged.text)
+    assertEquals("checkout bar", merged.id)
+    assertEquals(TapClassifier.Kind.PAYMENT, TapClassifier.classify(merged).kind)
+    // Under the point (350, 2100): the bar and its clickable info child.
+    assertEquals(listOf("bar", "info"), TapInputs.hitChain(root, 350f, 2100f).map { it.ref })
+  }
+
+  @Test fun gestureFallbackRefusesWhenAnotherWindowCoversThePoint() {
+    val keyboard = TapPolicy.Window(type = 2, layer = 5, left = 0, top = 1600, right = 1080, bottom = 2400)
+    assertFalse(TapPolicy.gestureAllowed(900f, 2300f, appLayer = 1, windows = listOf(keyboard)))
+    assertTrue(TapPolicy.gestureAllowed(900f, 1000f, appLayer = 1, windows = listOf(keyboard)))
+    assertTrue(TapPolicy.gestureAllowed(900f, 2300f, appLayer = 9, windows = listOf(keyboard)))
+  }
+
+  @Test fun typingNeverEntersSecretsOrTypesInOffLimitsApps() {
+    val p = SafetyPolicy.DEFAULT
+    assertEquals(ActionGuard.Verdict.Allow, ActionGuard.checkTypeText(false, "entry Message", "I'll be late", "com.whatsapp", p))
+    assertTrue(ActionGuard.checkTypeText(false, "entry Message", "482913", "com.whatsapp", p) is ActionGuard.Verdict.Block)
+    assertTrue(ActionGuard.checkTypeText(false, "upi_id UPI ID", "rahul", "x.shop", p) is ActionGuard.Verdict.Block)
+    assertTrue(ActionGuard.checkTypeText(true, "password", "x", "x.shop", p) is ActionGuard.Verdict.Block)
+    assertTrue(ActionGuard.checkTypeText(false, "amount", "500", "com.phonepe.app", p) is ActionGuard.Verdict.Block)
+    assertTrue(ActionGuard.checkTypeText(false, "entry", "hi", "com.whatsapp", p.copy(agentDisabled = true)) is ActionGuard.Verdict.Block)
+  }
+
+  @Test fun theScreenReaderHidesCodesAndMarksWithheldScreens() {
+    val raw = RawNode<String>(ref = "r", left = 0, top = 0, right = 1080, bottom = 2400, children = listOf(
+      RawNode(ref = "sms", text = "482913 is your OTP. Do not share.", left = 0, top = 100, right = 1080, bottom = 200),
+    ))
+    val s = ScreenCompactor().compact(raw, "com.google.android.apps.messaging", 1, 0, 1080, 2400).screen
+    assertEquals("[code hidden] is your OTP. Do not share.", s.nodes[0].text)
+    val withheld = CompactScreen(sid = 2, pkg = "com.phonepe.app", ts = 0, w = 1, h = 1, nodes = emptyList(), truncated = false, blocked = "payment")
+    assertTrue(withheld.toJson(), withheld.toJson().contains("\"blocked\":\"payment\",\"nodes\":[]"))
+  }
+
+  @Test fun intentPathsAndTargetsAreChecked() {
+    fun rejected(url: String) = IntentGuard.check(mapOf("action" to "VIEW", "data" to url)) is IntentGuard.Result.Rejected
+    assertTrue(rejected("https://www.google.com/mapsevil"))
+    assertTrue(rejected("https://www.google.com/maps/../url?q=https://evil.example"))
+    assertTrue(rejected("https://www.google.com/maps/%2e%2e/url"))
+    assertTrue(rejected("https://www.youtube.com/redirect?q=https://evil.example"))
+    assertTrue(rejected("https://www.youtube.com/a%2Fb"))
+    assertFalse(rejected("https://www.google.com/maps"))
+    assertFalse(rejected("https://www.google.com/maps/dir/?api=1&destination=x"))
+    assertFalse(rejected("https://www.youtube.com/results?search_query=redirect"))
+    val plan = (IntentGuard.check(mapOf("action" to "VIEW", "data" to "https://wa.me/919876543210")) as IntentGuard.Result.Ok).plan
+    assertEquals(setOf("com.whatsapp"), IntentGuard.targetPackages(plan))
+    val nav = (IntentGuard.check(mapOf("action" to "VIEW", "data" to "google.navigation:q=x", "package" to "com.google.android.apps.maps")) as IntentGuard.Result.Ok).plan
+    assertEquals(setOf("com.google.android.apps.maps"), IntentGuard.targetPackages(nav))
+  }
+
+  @Test fun tokenEstimateCountsNonLatinTextHigher() {
+    assertEquals(1, ScreenCompactor.estimateTokens("abcd"))
+    assertEquals(3, ScreenCompactor.estimateTokens("भेजें"))
+  }
+}

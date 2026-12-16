@@ -1,5 +1,7 @@
 package dev.balraj.phoneagent.core.screen
 
+import dev.balraj.phoneagent.core.guard.SecretGuard
+
 /**
  * Turns a full accessibility tree into the compact element list sent to the AI (AGT-5).
  *
@@ -9,7 +11,7 @@ package dev.balraj.phoneagent.core.screen
  *     Plain layout containers disappear; their children are promoted.
  *  3. Text-only children of a clickable node are merged into that node's text (a list row
  *     "Mom / Hi there / 10:30" becomes one tappable element) and not emitted separately.
- *  4. Password fields never expose their text (SAFE-4 groundwork).
+ *  4. Password fields never expose their text, and one-time codes are hidden (SAFE-4).
  *  5. Exact duplicates (same text, desc and bounds) are emitted once.
  *  6. At most [maxNodes] elements; `truncated` tells the AI there was more.
  */
@@ -107,7 +109,8 @@ class ScreenCompactor(
 
   private fun clean(s: String?): String? {
     if (s == null) return null
-    val t = stripControl(s.replace(Regex("\\s+"), " ")).trim()
+    // SAFE-4: one-time codes never leave the phone's screen reader.
+    val t = SecretGuard.redactCodes(stripControl(s.replace(Regex("\\s+"), " ")).trim())
     if (t.isEmpty()) return null
     return if (t.length > maxTextLength) t.substring(0, maxTextLength) + "…" else t
   }
@@ -135,7 +138,13 @@ class ScreenCompactor(
       return cls.ifBlank { null }
     }
 
-    /** Rough token estimate (~4 characters per token), logged for cost tracking (AGT-5). */
-    fun estimateTokens(json: String): Int = (json.length + 3) / 4
+    /**
+     * Rough token estimate, logged for cost tracking (AGT-5): ~4 characters per token for ASCII,
+     * ~2 for everything else (Devanagari, emoji) — same rule as src/agent/screen.ts.
+     */
+    fun estimateTokens(json: String): Int {
+      val other = json.count { it.code > 127 }
+      return Math.ceil((json.length - other) / 4.0 + other / 2.0).toInt()
+    }
   }
 }

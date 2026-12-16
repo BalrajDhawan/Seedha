@@ -75,6 +75,29 @@ object IntentGuard {
   /** tel:/sms:/smsto: carry only a plain number (no * or #: no USSD codes, review SHOULD-5). */
   private val PHONE_URI = Regex("^(tel|smsto|sms):(\\+|%2B)?[0-9]{3,20}$", RegexOption.IGNORE_CASE)
   private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9.+-]*):")
+  private val DOT_DOT = Regex("(^|/)(\\.|%2e){2}(/|$)", RegexOption.IGNORE_CASE)
+  private val ENCODED_SLASH = Regex("%2f|%5c|\\\\", RegexOption.IGNORE_CASE)
+  private val YT_REDIRECT = Regex("^/redirect(/|$)", RegexOption.IGNORE_CASE)
+  private val HOST_PACKAGES = mapOf(
+    "www.youtube.com" to "com.google.android.youtube", "m.youtube.com" to "com.google.android.youtube", "youtube.com" to "com.google.android.youtube",
+    "www.instagram.com" to "com.instagram.android", "instagram.com" to "com.instagram.android",
+    "wa.me" to "com.whatsapp",
+    "www.google.com" to "com.google.android.apps.maps", "maps.google.com" to "com.google.android.apps.maps",
+  )
+
+  /** Apps a checked plan can land in (SAFE-5: an app target switched off remotely is refused). */
+  fun targetPackages(plan: Plan): Set<String> {
+    val out = LinkedHashSet<String>()
+    var p: Plan? = plan
+    while (p != null) {
+      p.pkg?.let { out += it }
+      val data = p.data ?: ""
+      HTTPS.find(data)?.groupValues?.get(1)?.lowercase()?.let { h -> HOST_PACKAGES[h]?.let { out += it } }
+      if (data.startsWith("google.navigation:", ignoreCase = true) || data.startsWith("geo:", ignoreCase = true)) out += "com.google.android.apps.maps"
+      p = p.fallback
+    }
+    return out
+  }
   private const val MAX_URI = 4000
 
   /** [spec] is the JS IntentSpec as the Expo bridge delivers it (numbers arrive as Double). */
@@ -96,8 +119,13 @@ object IntentGuard {
         val m = HTTPS.find(data) ?: return Result.Rejected("Bad https URI")
         val host = m.groupValues[1].lowercase()
         if (!HTTPS_HOSTS.containsKey(host)) return Result.Rejected("Host $host is not allowed")
-        val path = HTTPS_HOSTS[host]
-        if (path != null && !m.groupValues[2].startsWith(path)) return Result.Rejected("Host $host is only allowed for $path")
+        val path = m.groupValues[2]
+        // M5 (review M4-round2 SHOULD-5): no "..", also percent-encoded; no encoded slashes; no YouTube redirects.
+        if (DOT_DOT.containsMatchIn(path) || ENCODED_SLASH.containsMatchIn(path)) return Result.Rejected("Path not allowed")
+        if (host.endsWith("youtube.com") && YT_REDIRECT.containsMatchIn(path)) return Result.Rejected("YouTube redirect links are not allowed")
+        val prefix = HTTPS_HOSTS[host]
+        // "/maps" only as a whole path segment: /maps or /maps/… ("/mapsevil" is refused).
+        if (prefix != null && !(path == prefix || path.startsWith("$prefix/"))) return Result.Rejected("Host $host is only allowed for $prefix")
       }
       if (scheme in setOf("tel", "smsto", "sms") && !PHONE_URI.matches(data)) return Result.Rejected("Only a plain phone number is allowed")
     }

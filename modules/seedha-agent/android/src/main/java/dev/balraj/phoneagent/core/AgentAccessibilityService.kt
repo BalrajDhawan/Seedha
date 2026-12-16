@@ -2,6 +2,7 @@ package dev.balraj.phoneagent.core
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.os.Build
 import android.content.Intent
 import android.graphics.Path
 import android.graphics.Rect
@@ -15,6 +16,10 @@ import android.content.ActivityNotFoundException
 import android.net.Uri
 import dev.balraj.phoneagent.core.guard.ActionGuard
 import dev.balraj.phoneagent.core.guard.IntentGuard
+import dev.balraj.phoneagent.core.guard.RecipientGuard
+import dev.balraj.phoneagent.core.guard.TapClassifier
+import dev.balraj.phoneagent.core.guard.TapInputs
+import dev.balraj.phoneagent.core.guard.TapPolicy
 import dev.balraj.phoneagent.core.screen.CompactScreen
 import dev.balraj.phoneagent.core.screen.RawNode
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
@@ -26,6 +31,12 @@ import java.util.concurrent.atomic.AtomicLong
  * The "eyes and hands" (AGT-1). Reads the active window as compact JSON and performs
  * generic primitives: tap, type, scroll, back, home, open app. It never decides what
  * to do; the agent loop (TypeScript) does.
+ *
+ * M5: it does enforce the safety rules a second time, on what it really touches (SAFE-1..5,
+ * docs/architecture/safety.md): screens of payment / blocked / switched-off apps are withheld,
+ * payment buttons are never clicked, send/call/delete/settings taps need the user's grant for
+ * that element (or run after the Undo countdown in Fully automatic mode), secrets are never typed,
+ * and the gesture fallback cannot press anything the click path would not.
  */
 class AgentAccessibilityService : AccessibilityService() {
 
@@ -75,11 +86,14 @@ class AgentAccessibilityService : AccessibilityService() {
   fun readScreen(): CompactScreen {
     val root = rootInActiveWindow
     val metrics = screenSize()
-    val raw = root?.let { toRaw(it, depth = 0) }
+    val pkg = ScreenCompactor.stripControl(root?.packageName?.toString() ?: "")
     val sid = sidCounter.incrementAndGet()
+    // SAFE-3/4/5: an off-limits app's screen is never read (nothing reaches JS, the AI or the debug buffer).
+    val withheld = AgentRuntime.policy.withheld(pkg)
+    val raw = if (withheld == null) root?.let { toRaw(it, depth = 0) } else null
     val result = compactor.compact(
       raw,
-      pkg = ScreenCompactor.stripControl(root?.packageName?.toString() ?: ""),
+      pkg = pkg,
       sid = sid,
       ts = System.currentTimeMillis(),
       screenWidth = metrics.widthPixels,
@@ -87,28 +101,135 @@ class AgentAccessibilityService : AccessibilityService() {
     )
     lastSid = sid
     lastRefs = result.refs
-    return result.screen
+    return if (withheld == null) result.screen else result.screen.copy(blocked = withheld)
   }
 
-  fun tap(sid: Long, index: Int): ActionResult {
-    val node = resolve(sid, index) ?: return staleOrMissing(sid)
+  /** What the native guard needs about the current window: its package, tree, compact elements. */
+  private class Window(val pkg: String, val raw: RawNode<AccessibilityNodeInfo>?, val compact: CompactScreen)
+
+  private fun currentWindow(): Window {
+    val root = rootInActiveWindow
+    val metrics = screenSize()
+    val pkg = root?.packageName?.toString() ?: ""
+    val raw = root?.let { toRaw(it, depth = 0) }
+    val compact = compactor.compact(raw, pkg, sid = -1, ts = 0, screenWidth = metrics.widthPixels, screenHeight = metrics.heightPixels).screen
+    return Window(pkg, raw, compact)
+  }
+
+  private fun nearestClickable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
     var target: AccessibilityNodeInfo? = node
     while (target != null && !target.isClickable) target = target.parent
-    if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-      return ActionResult(true)
+    return target
+  }
+
+  /** Labels of the element itself (no merging) — what JS classified. */
+  private fun ownLabels(n: AccessibilityNodeInfo) = TapClassifier.Labels.of(
+    if (n.isPassword) null else n.text?.toString(),
+    n.contentDescription?.toString(),
+    ScreenCompactor.shortId(n.viewIdResourceName),
+  )
+
+  /**
+   * SAFE-1: records the user's Confirm for element [index] of snapshot [sid] — the clickable
+   * element Android will really click, with its merged labels. Called by askConfirmation.
+   */
+  fun grantConfirmation(sid: Long, index: Int): Boolean {
+    val node = resolve(sid, index) ?: return false
+    val target = nearestClickable(node) ?: node
+    val w = currentWindow()
+    val raw = TapInputs.find(w.raw, target) ?: return false
+    AgentRuntime.grants.give(target, TapInputs.key(raw))
+    return true
+  }
+
+  /**
+   * Taps element [index] of snapshot [sid] (AGT-1) after the native safety decision (M5,
+   * [TapPolicy]). [note] describes a send/call/delete for the Undo countdown.
+   */
+  suspend fun tap(sid: Long, index: Int, note: String?): ActionResult {
+    val node = resolve(sid, index) ?: return staleOrMissing(sid)
+    val w = currentWindow()
+    val target = nearestClickable(node)
+    val rawTarget = target?.let { TapInputs.find(w.raw, it) }
+    val classes = mutableListOf(TapClassifier.classify(ownLabels(node), w.pkg))
+    if (rawTarget != null) classes += TapClassifier.classify(TapInputs.merged(rawTarget), w.pkg)
+    val key = rawTarget?.let { TapInputs.key(it) } ?: ""
+    fun decide(extra: List<TapClassifier.TapClass>) = TapPolicy.decide(
+      TapPolicy.Input(
+        pkg = w.pkg,
+        classes = classes + extra,
+        screen = w.compact.nodes,
+        screenHeight = w.compact.h,
+        isNavigation = RecipientGuard.isNavigationControl(node.text?.toString(), node.contentDescription?.toString(), ScreenCompactor.shortId(node.viewIdResourceName)),
+        command = AgentRuntime.taskCommand,
+        policy = AgentRuntime.policy,
+        grantMatches = target != null && AgentRuntime.grants.matches(target, key),
+      ),
+    )
+    val decision = decide(emptyList())
+    when (decision) {
+      is TapPolicy.Decision.Block -> return ActionResult(false, decision.error, decision.message)
+      TapPolicy.Decision.AllowWithGrant -> AgentRuntime.grants.consume() // one confirmed tap only
+      is TapPolicy.Decision.Automatic -> if (decision.undo) {
+        if (undoCountdown(note ?: "About to ${decision.category.key}")) return ActionResult(false, "USER_CANCELLED", "Undone")
+        if (!node.refresh()) return ActionResult(false, "ELEMENT_NOT_FOUND", "The screen changed during the countdown. Nothing was tapped.")
+      }
+      TapPolicy.Decision.Allow -> Unit
     }
-    // Fallback: a real tap gesture at the element's centre.
-    val r = Rect().also { node.getBoundsInScreen(it) }
-    return if (gestureTap(r.exactCenterX(), r.exactCenterY())) {
-      ActionResult(true)
-    } else {
-      ActionResult(false, "UNKNOWN", "Tap was not delivered")
+    if (AgentRuntime.stop.isRequested) return ActionResult(false, "USER_CANCELLED", "Stopped")
+    if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return ActionResult(true)
+    // Fallback: a real tap gesture at the centre (review M4-round1 SHOULD-3). It presses whatever is
+    // on top at that point, so: nothing more dangerous than what was decided may be under it, and no
+    // other window (keyboard, system bar, overlay) may cover it.
+    val r = Rect().also { (target ?: node).getBoundsInScreen(it) }
+    val x = r.exactCenterX()
+    val y = r.exactCenterY()
+    val decided = TapClassifier.worstOf(classes)
+    val underPoint = TapInputs.hitChain(w.raw, x, y).map { TapClassifier.classify(TapInputs.merged(it), w.pkg) }
+    if (TapClassifier.worstOf(underPoint).rank > decided.rank) {
+      return ActionResult(false, "BLOCKED_ACTION", "Another button is under that point. Nothing was tapped.")
     }
+    if (!TapPolicy.gestureAllowed(x, y, appWindowLayer(), overlayWindows())) {
+      return ActionResult(false, "BLOCKED_ACTION", "Something covers that point (keyboard or another window). Nothing was tapped.")
+    }
+    return if (gestureTap(x, y)) ActionResult(true) else ActionResult(false, "UNKNOWN", "Tap was not delivered")
+  }
+
+  /** SAFE-1 Undo countdown on the pill. True when the user pressed Undo (or STOP). */
+  private suspend fun undoCountdown(text: String): Boolean {
+    val pending = CompletableDeferred<Boolean>()
+    AgentRuntime.pendingUndo = pending
+    pill.showUndo(text.take(200), UNDO_SECONDS)
+    val undone = withTimeoutOrNull(UNDO_SECONDS * 1000L) { pending.await() } ?: false
+    if (AgentRuntime.pendingUndo === pending) AgentRuntime.pendingUndo = null
+    pill.hideUndo()
+    return undone || AgentRuntime.stop.isRequested
+  }
+
+  private fun appWindowLayer(): Int {
+    val active = rootInActiveWindow?.windowId ?: return Int.MAX_VALUE
+    return windows.firstOrNull { it.id == active }?.layer ?: Int.MAX_VALUE
+  }
+
+  /** Every window except the app's own (keyboard, system bars, overlays incl. our pill). */
+  private fun overlayWindows(): List<TapPolicy.Window> {
+    val active = rootInActiveWindow?.windowId
+    return windows.filter { it.id != active }.map { win ->
+      val b = Rect().also { win.getBoundsInScreen(it) }
+      TapPolicy.Window(win.type, win.layer, b.left, b.top, b.right, b.bottom)
+    }
+  }
+
+  private fun fieldLabel(n: AccessibilityNodeInfo): String {
+    val hint = if (Build.VERSION.SDK_INT >= 26) n.hintText?.toString() else null
+    val shownHint = if (Build.VERSION.SDK_INT >= 26 && n.isShowingHintText) n.text?.toString() else null
+    return listOfNotNull(ScreenCompactor.shortId(n.viewIdResourceName), n.contentDescription?.toString(), hint, shownHint).joinToString(" ")
   }
 
   fun typeText(sid: Long, index: Int, text: String): ActionResult {
     val node = resolve(sid, index) ?: return staleOrMissing(sid)
-    when (val v = ActionGuard.checkTypeText(node.isPassword)) {
+    val pkg = rootInActiveWindow?.packageName?.toString() ?: node.packageName?.toString() ?: ""
+    when (val v = ActionGuard.checkTypeText(node.isPassword, fieldLabel(node), text, pkg, AgentRuntime.policy)) {
       is ActionGuard.Verdict.Block -> return ActionResult(false, v.category, v.reason)
       ActionGuard.Verdict.Allow -> Unit
     }
@@ -126,6 +247,7 @@ class AgentAccessibilityService : AccessibilityService() {
 
   /** index < 0 scrolls the first scrollable element on screen. */
   fun scroll(sid: Long, index: Int, forward: Boolean): ActionResult {
+    appRefusal(rootInActiveWindow?.packageName?.toString() ?: "")?.let { return it }
     val node: AccessibilityNodeInfo = if (index >= 0) {
       resolve(sid, index) ?: return staleOrMissing(sid)
     } else {
@@ -145,7 +267,20 @@ class AgentAccessibilityService : AccessibilityService() {
 
   fun home(): ActionResult = global(GLOBAL_ACTION_HOME)
 
+  /** SAFE-3/4/5: nothing is touched in an off-limits app or while the agent is switched off. */
+  private fun appRefusal(pkg: String): ActionResult? {
+    val p = AgentRuntime.policy
+    if (p.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
+    if (p.isPaymentApp(pkg)) return ActionResult(false, "BLOCKED_ACTION", TapPolicy.PAYMENT_MESSAGE)
+    if (p.withheld(pkg) != null) return ActionResult(false, "BLOCKED_APP", "The assistant does not touch this app.")
+    return null
+  }
+
   fun openApp(pkg: String): ActionResult {
+    val p = AgentRuntime.policy
+    if (p.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
+    // SAFE-4/5: never open a blocked or switched-off app. Payment apps may be opened (SAFE-3).
+    if (p.isBlockedApp(pkg) || p.isDisabledApp(pkg)) return ActionResult(false, "BLOCKED_APP", "The assistant does not open this app.")
     val intent = packageManager.getLaunchIntentForPackage(pkg)
       ?: return ActionResult(false, "ELEMENT_NOT_FOUND", "App $pkg is not installed or has no launcher screen")
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
@@ -162,6 +297,11 @@ class AgentAccessibilityService : AccessibilityService() {
    * can open it, the fallback (e.g. the browser instead of the YouTube app) is tried.
    */
   fun openIntent(plan: IntentGuard.Plan): ActionResult {
+    val policy = AgentRuntime.policy
+    if (policy.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
+    if (IntentGuard.targetPackages(plan).any { policy.isBlockedApp(it) || policy.isDisabledApp(it) }) {
+      return ActionResult(false, "BLOCKED_APP", "The assistant is switched off for this app for now.")
+    }
     var p: IntentGuard.Plan? = plan
     while (p != null) {
       val intent = Intent(p.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -273,5 +413,8 @@ class AgentAccessibilityService : AccessibilityService() {
   companion object {
     @Volatile var instance: AgentAccessibilityService? = null
       private set
+
+    /** SAFE-1: length of the Undo countdown before a Fully automatic send / call / delete. */
+    const val UNDO_SECONDS = 3
   }
 }
