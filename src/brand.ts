@@ -14,6 +14,8 @@ export const brand = {
   /** Expo project slug (neutral, does not contain the name). */
   slug: 'phone-agent',
   primaryColor: '#208AEF',
+  /** Privacy / support contact shown in the privacy policy and terms. Owner to fill in (QUESTIONS.md). */
+  contactEmail: '',
 } as const;
 
 export type Brand = typeof brand;
