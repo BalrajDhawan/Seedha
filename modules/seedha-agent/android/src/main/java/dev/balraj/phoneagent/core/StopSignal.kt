@@ -14,6 +14,9 @@ class StopSignal {
 
   val isRequested: Boolean get() = flag.get()
 
+  // Synchronized with clear() so a STOP racing a task start can never leave the
+  // flag false while the signal is already completed (which made sleep() return at once).
+  @Synchronized
   fun request() {
     flag.set(true)
     signal.complete(Unit)
