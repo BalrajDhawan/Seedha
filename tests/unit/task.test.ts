@@ -1,4 +1,4 @@
-import { ScriptedProvider, tapWhere, typeWhere, type ScriptStep } from '../../src/ai/scripted';
+import { confirmWhere, ScriptedProvider, tapWhere, typeWhere, type ScriptStep } from '../../src/ai/scripted';
 import { withScreenTap } from '../../src/agent/demo';
 import { addToHistory, HISTORY_KEY, HISTORY_MAX, loadHistory } from '../../src/agent/history';
 import type { TaskResult } from '../../src/agent/loop';
@@ -28,7 +28,7 @@ const u3: ScriptStep[] = [
   { name: 'open_app', args: { package: 'com.whatsapp' } },
   tapWhere({ text: 'Mom', flag: 'c' }),
   typeWhere("I'll be late", { id: 'entry' }),
-  { name: 'request_confirmation', args: { action: "Send 'I'll be late' to Mom on WhatsApp" } },
+  confirmWhere("Send 'I'll be late' to Mom on WhatsApp", { id: 'send' }),
   tapWhere({ id: 'send' }),
   { name: 'done', args: { summary: "Sent 'I'll be late' to Mom." } },
 ];
@@ -54,7 +54,7 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
     expect(calls[0]).toBe('clearStop');
     expect(calls).toContain('fg:Working on your task…');
     expect(calls).toContain('pill-update:Step 1/25 · Opening whatsapp');
-    expect(calls).toContain("ask:About to: Send 'I'll be late' to Mom on WhatsApp");
+    expect(calls).toContain('ask:About to: Send \'I\'ll be late\' to Mom on WhatsApp\nButton: "Send" in whatsapp');
     // Pill and service go away, THEN the result is posted; nothing brings the app back.
     expect(calls.slice(-3)).toEqual(['pill-hide', 'fg-stop', "notify:Done|Sent 'I'll be late' to Mom."]);
     expect(phone.current).toBe('whatsapp_chat_mom_sent');

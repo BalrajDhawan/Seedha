@@ -102,8 +102,11 @@ export const CONTROL_TOOLS: ToolSpec[] = [
   {
     name: 'request_confirmation',
     description:
-      'Ask the user to confirm BEFORE a tap that sends, posts, forwards, shares, deletes or calls. Describe exactly what will happen. If confirmed, do that one tap next.',
-    parameters: obj({ action: S('What will happen, e.g. "Send \'I\'ll be late\' to Mom on WhatsApp"') }, ['action']),
+      'Ask the user to confirm BEFORE a tap that sends, posts, forwards, shares, deletes or calls. Give the index of that button and describe exactly what will happen. If confirmed, tap that same button next.',
+    parameters: obj(
+      { action: S('What will happen, e.g. "Send \'I\'ll be late\' to Mom on WhatsApp"'), index: I('Index [n] of the button you will tap') },
+      ['action', 'index'],
+    ),
   },
   {
     name: 'ask_user',

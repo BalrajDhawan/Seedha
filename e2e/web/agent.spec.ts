@@ -116,7 +116,7 @@ test.describe('M4 agent core on the web build', () => {
     await geminiScript(page, [
       { name: 'type_text', args: { index: 1, text: "I'll be late" } },
       { name: 'tap', args: { index: 2 } },
-      { name: 'request_confirmation', args: { action: "Send 'I'll be late' to Mom on WhatsApp" } },
+      { name: 'request_confirmation', args: { action: "Send 'I'll be late' to Mom on WhatsApp", index: 2 } },
       { name: 'tap', args: { index: 2 } },
       { name: 'done', args: { summary: "Sent 'I'll be late' to Mom." } },
     ]);
@@ -133,7 +133,7 @@ test.describe('M4 agent core on the web build', () => {
     await phone(page, 'cancel');
     await installFakeBackend(page);
     await geminiScript(page, [
-      { name: 'request_confirmation', args: { action: "Send 'I'll be late' to Mom on WhatsApp" } },
+      { name: 'request_confirmation', args: { action: "Send 'I'll be late' to Mom on WhatsApp", index: 2 } },
       { name: 'tap', args: { index: 2 } },
     ]);
     await signIn(page);

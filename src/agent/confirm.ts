@@ -13,6 +13,11 @@ export type ConfirmationRequest = {
   /** App on screen when asked. */
   pkg: string;
   step: number;
+  /**
+   * The label of the element that will be tapped, read from the screen (not the AI's words).
+   * Shown to the user; the next tap must hit exactly this element.
+   */
+  target: string;
 };
 
 /** confirm = user tapped Confirm; cancel = tapped Cancel; timeout = no answer; unavailable = nowhere to ask. */

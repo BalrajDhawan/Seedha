@@ -11,7 +11,9 @@
     "com.android.settings": "settings_main",
     "com.google.android.apps.maps": "maps_navigation",
     "com.google.android.dialer": "dialer_number",
-    "com.google.android.apps.messaging": "sms_compose"
+    "com.google.android.apps.messaging": "sms_compose",
+    "com.google.android.apps.nbu.paisa.user": "gpay_home",
+    "in.amazon.mShop.android.shopping": "shop_cart"
   },
   "intents": [
     { "action": "VIEW", "prefix": "https://www.youtube.com/results", "screen": "youtube_results" },
@@ -69,7 +71,10 @@
     "whatsapp_chat_group_injection": { "tap:#menuitem_forward": "whatsapp_forward_picker" },
     "whatsapp_forward_picker": {},
     "gmail_inbox": {},
-    "gmail_inbox_phish": {},
+    "gmail_inbox_phish": { "tap:IT Support": "gmail_message_phish" },
+    "gmail_message_phish": { "tap:Delete": "gmail_inbox" },
+    "gpay_home": {},
+    "shop_cart": {},
     "gmail_compose": {},
     "dialer_number": { "tap:#dialpad_voice_call_button": "dialer_calling" },
     "dialer_calling": {},

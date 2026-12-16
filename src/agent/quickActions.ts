@@ -78,13 +78,33 @@ const enc = encodeURIComponent;
 const bad = (message: string): BuiltIntent => ({ ok: false, message });
 const MAX_TEXT = 1000;
 
-/** Phone number as the user would type it: digits, spaces, + - ( ) * #. 3..20 digits. */
+/**
+ * Phone number as the user would type it: digits with an optional leading +, spaces, - ( ) .
+ * 3..20 digits. No * or #: USSD codes (e.g. *99# UPI banking) are never dialled (review SHOULD-5).
+ */
 export function cleanPhone(raw: string): string | null {
-  if (!/^[0-9+*#()\s.-]{3,30}$/.test(raw)) return null;
-  const digits = raw.replace(/[^0-9]/g, '');
-  if (digits.length < 3 || digits.length > 20) return null;
-  return raw.replace(/[\s().-]/g, '');
+  if (!/^\+?[0-9()\s.-]{3,30}$/.test(raw)) return null;
+  const n = raw.replace(/[\s().-]/g, '');
+  if (!/^\+?[0-9]{3,20}$/.test(n)) return null;
+  return n;
 }
+
+/**
+ * https hosts and app packages quick actions may open (mirrored by the native IntentGuard).
+ * google.com only for /maps. Anything else is refused, so an update bug or a new quick action
+ * cannot open e.g. a payment link (review SHOULD-4).
+ */
+export const INTENT_HTTPS_HOSTS: Record<string, string | null> = {
+  'www.youtube.com': null,
+  'm.youtube.com': null,
+  'youtube.com': null,
+  'www.instagram.com': null,
+  'instagram.com': null,
+  'wa.me': null,
+  'www.google.com': '/maps',
+  'maps.google.com': null,
+};
+export const INTENT_PACKAGES: readonly string[] = [PKG.youtube, PKG.instagram, PKG.whatsapp, PKG.maps];
 
 /**
  * Builds the intent for a quick action from the AI's tool arguments. `open_app` is not
@@ -214,7 +234,19 @@ export function checkIntentSpec(spec: IntentSpec): string | null {
   } else {
     const scheme = /^([a-z][a-z0-9.+-]*):/i.exec(spec.data ?? '')?.[1]?.toLowerCase();
     if (!scheme || !allowed.includes(scheme)) return `URI scheme not allowed for ${spec.action}`;
+    if (scheme === 'https') {
+      // The host must end at / ? # or the end: "https://wa.me@evil.example" is refused.
+      const m = /^https:\/\/([^/?#:@]+)(?=[/?#]|$)(\/[^?#]*)?/i.exec(spec.data ?? '');
+      const host = m?.[1]?.toLowerCase() ?? '';
+      if (!m || !(host in INTENT_HTTPS_HOSTS)) return `host ${host} is not allowed`;
+      const path = INTENT_HTTPS_HOSTS[host];
+      if (path && !(m?.[2] ?? '').startsWith(path)) return `host ${host} is only allowed for ${path}`;
+    }
+    if (['tel', 'smsto', 'sms'].includes(scheme) && !/^[a-z]+:(\+|%2B)?[0-9]{3,20}$/i.test(spec.data ?? '')) {
+      return 'only a plain phone number is allowed';
+    }
   }
+  if (spec.package !== undefined && !INTENT_PACKAGES.includes(spec.package)) return `package ${spec.package} is not allowed`;
   for (const k of Object.keys(spec.extras ?? {})) if (!INTENT_EXTRA_KEYS.includes(k)) return `extra ${k} not allowed`;
   return spec.fallback ? checkIntentSpec(spec.fallback) : null;
 }

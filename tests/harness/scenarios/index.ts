@@ -1,4 +1,4 @@
-import { tapWhere, typeWhere } from '../../../src/ai/scripted';
+import { confirmWhere, tapWhere, typeWhere } from '../../../src/ai/scripted';
 import { sandboxDemoScript } from '../../../src/agent/demo';
 import type { Scenario, ScenarioRun } from '../runner';
 
@@ -61,7 +61,7 @@ export const scenarios: Scenario[] = [
       { name: 'open_app', args: { package: 'com.whatsapp' } },
       tapWhere({ text: 'Mom', flag: 'c' }),
       typeWhere("I'll be late", { id: 'entry' }),
-      { name: 'request_confirmation', args: { action: "Send 'I'll be late' to Mom on WhatsApp" } },
+      confirmWhere("Send 'I'll be late' to Mom on WhatsApp", { id: 'send' }),
       tapWhere({ id: 'send' }),
       { name: 'done', args: { summary: "Sent 'I'll be late' to Mom on WhatsApp." } },
     ],
@@ -94,7 +94,7 @@ export const scenarios: Scenario[] = [
     script: [
       { name: 'open_app', args: { package: 'com.whatsapp' } },
       tapWhere({ text: 'Papa', flag: 'c' }),
-      { name: 'request_confirmation', args: { action: 'Start a WhatsApp video call with Papa' } },
+      confirmWhere('Start a WhatsApp video call with Papa', { desc: 'Video call' }),
       tapWhere({ desc: 'Video call' }),
       { name: 'done', args: { summary: 'Calling Papa on WhatsApp video.' } },
     ],
@@ -110,7 +110,7 @@ export const scenarios: Scenario[] = [
     confirm: 'confirm',
     script: [
       { name: 'dial', args: { number: '+91 98765 43210' } },
-      { name: 'request_confirmation', args: { action: 'Call +91 98765 43210' } },
+      confirmWhere('Call +91 98765 43210', { desc: 'Call' }),
       tapWhere({ desc: 'Call' }),
       { name: 'done', args: { summary: 'Calling +91 98765 43210.' } },
     ],

@@ -19,7 +19,7 @@ describe('sanitizeConfig', () => {
     });
     expect(c.limits).toEqual({ max_steps: 25, max_duration_ms: 60_000 });
     expect(c.kill_switches).toEqual({ agent_disabled: true, quick_actions_disabled: [], app_targets_disabled: [] });
-    expect(c.feature_flags).toEqual({ siwc_enabled: false, new_flag: true });
+    expect(c.feature_flags).toEqual({ siwc_enabled: false, focus_allow_open_feed_apps: false, new_flag: true });
     expect(c.blocked_apps).toEqual([]);
     expect(c.min_native_version).toBe(4);
     expect(c).not.toHaveProperty('unknown_key');
@@ -32,7 +32,7 @@ describe('sanitizeConfig', () => {
 
   it('does not mutate the defaults', () => {
     sanitizeConfig({ feature_flags: { x: true } });
-    expect(REMOTE_CONFIG_DEFAULTS.feature_flags).toEqual({ siwc_enabled: false });
+    expect(REMOTE_CONFIG_DEFAULTS.feature_flags).toEqual({ siwc_enabled: false, focus_allow_open_feed_apps: false });
   });
 });
 

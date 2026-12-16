@@ -3,10 +3,10 @@ import type { AIProvider, ChatMessage, ProviderResponse, ToolCall, ToolSpec, Usa
 import { neverConfirm, type ConfirmFn, type ConfirmationAnswer } from './confirm';
 import type { ActionResult, AgentDevice } from './device';
 import { abortError, AgentError, type ErrorCategory } from './errors';
-import { classifyTap, feedAppRefusal, isFeedTap } from './guards';
+import { classifyTap, feedAppRefusal, isFeedAppIcon, isFeedTap } from './guards';
 import { buildSystemPrompt, SYSTEM_PROMPT_VERSION } from './prompts/system';
 import { buildQuickAction, checkIntentSpec, isQuickAction } from './quickActions';
-import { estimateTokens, formatScreenForModel, hasFlag, type ScreenSnapshot } from './screen';
+import { estimateTokens, formatScreenForModel, hasFlag, stripControl, type ScreenNode, type ScreenSnapshot } from './screen';
 import { AGENT_TOOLS } from './tools';
 
 /**
@@ -73,6 +73,12 @@ export type RunOptions = {
    * its own buttons (e.g. Start, Delete account).
    */
   ownPackage?: string;
+  /**
+   * FOCUS-1 escape hatch (remote config `feature_flags.focus_allow_open_feed_apps`, default
+   * false, owner decision QUESTIONS 9): when true, open_app and launcher icons may open a
+   * feed app. Feed tabs inside the app stay refused.
+   */
+  allowOpenFeedApps?: boolean;
   /** Asks the user before a send/call/delete-like tap. Default: never confirms (fail closed). */
   confirm?: ConfirmFn;
   onStep?: (record: StepRecord, total: number) => void;
@@ -153,6 +159,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
     /** Step on which the user last confirmed; allows ONE guarded tap on the next step. */
     let confirmedAtStep = -1;
     let confirmedAction = '';
+    /** The element the user confirmed (app + index + its labels); the next tap must hit exactly it. */
+    let confirmedTarget = '';
     let confirmationsAsked = 0;
 
     for (let step = 1; ; step += 1) {
@@ -226,7 +234,16 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           return finish('failed', str(call.args.reason) || 'Failed.', 'UNKNOWN');
         case 'request_confirmation': {
           const action = str(call.args.action).slice(0, 300) || 'Continue?';
-          if (confirmedAtStep === step - 1 && action === confirmedAction) {
+          const target = screen.nodes.find((n) => n.i === num(call.args.index, -1));
+          if (!target) {
+            // The question must name the real button: without it the user would confirm the AI's words only.
+            const r: ActionResult = { ok: false, error: 'ELEMENT_NOT_FOUND', message: 'Give the index of the button you will tap next.' };
+            record(r);
+            messages.push({ role: 'tool', name: call.name, content: JSON.stringify(r) });
+            continue;
+          }
+          const targetKey = elementKey(screen.pkg, target);
+          if (confirmedAtStep === step - 1 && action === confirmedAction && targetKey === confirmedTarget) {
             // The same action was confirmed on the step before: don't ask the user twice.
             confirmedAtStep = step;
             record({ ok: true });
@@ -240,7 +257,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           confirmationsAsked += 1;
           let answer: ConfirmationAnswer | undefined;
           try {
-            answer = await waitOrStop(confirm({ action, pkg: screen.pkg, step }));
+            answer = await waitOrStop(confirm({ action, pkg: screen.pkg, step, target: elementLabel(target) }));
           } catch {
             answer = 'unavailable';
           }
@@ -248,6 +265,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           if (answer === 'confirm') {
             confirmedAtStep = step;
             confirmedAction = action;
+            confirmedTarget = targetKey;
             record({ ok: true });
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Do that one tap now.' }) });
             continue;
@@ -299,7 +317,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           return { result: { ok: true } };
         case 'open_app': {
           const pkg = str(call.args.package);
-          const refusal = feedAppRefusal(pkg);
+          const refusal = opts.allowOpenFeedApps ? null : feedAppRefusal(pkg);
           if (refusal) return { result: blocked(refusal) };
           return { result: await device.openApp(pkg) };
         }
@@ -308,7 +326,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           const n = node(index);
           // Fail closed: an index that is not on the screen we checked could be anything.
           if (!n) return { result: notOnScreen };
-          if (isFeedTap(screen.pkg, n)) {
+          if (isFeedTap(screen.pkg, n) || (!opts.allowOpenFeedApps && isFeedAppIcon(screen.pkg, n))) {
             return { result: blocked('That opens a feed. Go straight to the item (search or profile) instead.') };
           }
           const kind = classifyTap(n);
@@ -320,9 +338,13 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             if (confirmedAtStep !== step - 1) {
               return {
                 result: blocked(
-                  'This tap sends, calls, deletes, posts, forwards or shares. Call request_confirmation first, then tap on the next step.',
+                  'This tap sends, calls, deletes, posts, forwards or shares. Call request_confirmation with its index first, then tap on the next step.',
                 ),
               };
+            }
+            if (elementKey(screen.pkg, n) !== confirmedTarget) {
+              confirmedAtStep = -1;
+              return { result: blocked('That is not the button the user confirmed. Nothing was tapped.') };
             }
             confirmedAtStep = -1; // one confirmed tap only
           }
@@ -334,7 +356,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           if (!n) return { result: notOnScreen };
           // SAFE-4: never type into a password field (the native guard refuses too).
           if (hasFlag(n, 'p')) return { result: blocked('Refusing to type into a password field.') };
-          return { result: await device.typeText(screen.sid, index, str(call.args.text)) };
+          // SAFE-1: no line breaks, so typing can never press "Enter to send".
+          return { result: await device.typeText(screen.sid, index, singleLine(str(call.args.text))) };
         }
         case 'scroll': {
           const index = num(call.args.index, -1);
@@ -363,13 +386,30 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
   }
 }
 
-/** Typed text and message bodies can be personal: the log keeps only their length. */
+/** Arguments that can be personal (messages, summaries, numbers, addresses): the log keeps only their length. */
+const PERSONAL_ARGS = ['text', 'body', 'subject', 'query', 'action', 'summary', 'question', 'reason', 'number', 'phone', 'to', 'destination', 'username', 'label'];
 function redactArgs(call: ToolCall): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(call.args)) {
-    out[k] = typeof v === 'string' && ['text', 'body', 'subject', 'query'].includes(k) ? `<${v.length} chars>` : v;
+    out[k] = typeof v === 'string' && PERSONAL_ARGS.includes(k) ? `<${v.length} chars>` : v;
   }
   return out;
+}
+
+/** Identity of a screen element for binding a confirmation to it. */
+function elementKey(pkg: string, n: ScreenNode): string {
+  return JSON.stringify([pkg, n.i, n.id ?? '', n.text ?? '', n.desc ?? '']);
+}
+
+/** What the confirmation shows as the real target: the element's own label (from the screen). */
+export function elementLabel(n: ScreenNode): string {
+  const l = stripControl((n.desc || n.text || n.id || n.cls || `element ${n.i}`).replace(/\s+/g, ' ')).trim();
+  return l.length > 80 ? `${l.slice(0, 79)}…` : l;
+}
+
+/** Typed text on one line: line breaks become spaces, trailing ones are dropped. */
+export function singleLine(s: string): string {
+  return s.replace(/[\r\n\u2028\u2029]+/g, ' ').trimEnd();
 }
 
 /** Maps a provider failure to a typed category (AI_AUTH / AI_QUOTA / AI_RATE_LIMIT / AI_NETWORK / UNKNOWN). */

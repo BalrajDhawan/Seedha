@@ -2,7 +2,7 @@ import type { PhoneAgentCoreNative } from '../../modules/seedha-agent/src/PhoneA
 import type { AIProvider } from '../ai/types';
 import { brand } from '../brand';
 import type { RemoteConfig } from '../config/remoteConfigDefaults';
-import { CONFIRM_TIMEOUT_MS, type ConfirmFn } from './confirm';
+import { CONFIRM_TIMEOUT_MS, type ConfirmationRequest, type ConfirmFn } from './confirm';
 import type { AgentDevice } from './device';
 import { runAgent, type StepRecord, type TaskResult } from './loop';
 import { SYSTEM_PROMPT_VERSION } from './prompts/system';
@@ -85,6 +85,12 @@ export function stepLabel(r: StepRecord): string {
   }
 }
 
+/** The pill question: the AI's words AND the real button label and app read from the screen. */
+export function confirmationText(req: ConfirmationRequest): string {
+  const app = req.pkg.split('.').filter((p) => !['com', 'android', 'app', 'apps', 'google'].includes(p)).pop() ?? req.pkg;
+  return `About to: ${req.action}\nButton: "${req.target}" in ${app}`;
+}
+
 export function resultTitle(r: TaskResult): string {
   switch (r.status) {
     case 'done':
@@ -103,16 +109,17 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
   const cfg = o.config();
   const confirm: ConfirmFn = async (req) => {
     ui.updatePill('Waiting for you to confirm');
-    const answer = await ui.askConfirmation(`About to: ${req.action}`, CONFIRM_TIMEOUT_MS);
+    const answer = await ui.askConfirmation(confirmationText(req), CONFIRM_TIMEOUT_MS);
     log(`confirmation at step ${req.step}: ${answer}`);
     return answer;
   };
 
-  ui.clearStop();
-  ui.startForeground('Working on your task…');
-  ui.showPill('Starting…');
   let result: TaskResult;
   try {
+    // Inside the try: if Android refuses the foreground service, the task fails cleanly (review SHOULD-9).
+    ui.clearStop();
+    ui.startForeground('Working on your task…');
+    ui.showPill('Starting…');
     result = await runAgent({
       command: o.command,
       device: o.device,
@@ -125,6 +132,7 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
       isKilled: () => o.config().kill_switches.agent_disabled,
       confirm,
       ownPackage: brand.androidPackage,
+      allowOpenFeedApps: cfg.feature_flags.focus_allow_open_feed_apps === true,
       log,
       onStep: (rec, total) => {
         const text = `Step ${rec.step}/${total} · ${stepLabel(rec)}`;
