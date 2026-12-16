@@ -34,6 +34,6 @@ Edge Function code: `supabase/functions/<name>/handler.ts` (pure logic, unit-tes
 `src/backend/supabase.ts` (see `app.md`). Only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` ship in the app.
 
 ## Tests
-- `scripts/test-db.sh` (`npm run test:db`) — starts the `supabase/postgres` image, applies all migrations, runs `supabase/tests/*.sql`: debug_reports (7 checks) and M1 core (48 checks: profile trigger, own-row access, cross-user denial incl. consent-for-another-user and profile updates, anon denial, append-only consents, command-text opt-in trigger and deletion on opt-out, export account fields, public config read but no writes, `export_my_data` scoping, RLS on every public table, cascade delete).
+- `scripts/test-db.sh` (`npm run test:db`) — starts the `supabase/postgres` image, applies all migrations, runs `supabase/tests/*.sql`: debug_reports (7 checks) and M1 core (50 checks: profile trigger, own-row access, cross-user denial incl. consent-for-another-user and profile updates, anon denial, append-only consents, command-text opt-in trigger and deletion on opt-out, export account fields incl. Google name and picture, public config read but no writes, `export_my_data` scoping, RLS on every public table, cascade delete).
 - `tests/unit/edgeFunctions.test.ts` — both function handlers (auth, confirmation, errors, ETag/304, CORS).
 - The full `supabase start` stack and `supabase functions serve` could not run in the cloud VM (some images are blocked), so functions are tested at the handler level; deployment steps are in HUMAN-TODO.

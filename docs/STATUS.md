@@ -1,22 +1,22 @@
 # Status
 
-**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is finished on the branch `m1-accounts` and waits for you to merge it. Nothing has run on a real phone yet: the next session deploys the server, builds the two apps and sends you download links for phone checkpoint 1.
+**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. Nothing has run on a real phone yet: the next session deploys the server, builds the two apps and sends you download links for phone checkpoint 1.
 
 | | |
 |---|---|
 | Current milestone | M1 — Accounts & backend: **PASS** (`docs/review/M1-round2.md`), round 3 = owner edits + handoff |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
-| Branch | `m1-accounts` (pushed; awaiting the owner's merge) |
+| Branch | `m1-accounts` merged to `main` via PR #2 (92bc244). M2 goes on `m2-permissions`. |
 | Next | Deploy + phone builds (handoff below), then M2 — Permission onboarding |
 
 ## Handoff for the next session
 
-The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` (= `segbxlrmspfinytjqdrw`, Mumbai, free plan) and `SUPABASE_DB_PASSWORD`. Allowed domains include `*.supabase.co`, `*.pooler.supabase.com`, `api.supabase.com`, `generativelanguage.googleapis.com`, `api.notion.com`, `expo.dev`, `*.expo.dev`, `dl.google.com`. Work from `main` after the owner merges `m1-accounts` (or from `m1-accounts` if it is not merged yet). Run `npm ci` first; the environment setup script already installs the Android SDK.
+The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` (= `segbxlrmspfinytjqdrw`, Mumbai, free plan) and `SUPABASE_DB_PASSWORD`. Allowed domains include `*.supabase.co`, `*.pooler.supabase.com`, `api.supabase.com`, `generativelanguage.googleapis.com`, `api.notion.com`, `expo.dev`, `*.expo.dev`, `dl.google.com`. Work from `main` (M0 and M1 are merged). Run `npm ci` first; the environment setup script already installs the Android SDK.
 
 **Owner-side state (2026-12-17):**
 - Done: Expo, Gemini, Supabase project + tokens + DB password, setup script, Google OAuth client + Supabase Google provider, email provider (Confirm email on, OTP length 6), redirect allow-list `phoneagent://auth-callback`, `http://localhost:8081`.
 - **Still pending (owner):** Gmail custom SMTP sender, then add `Your sign-in code: {{ .Token }}` to the **Magic Link** and **Confirm signup** templates. Until then the hosted project emails links only (the app handles links on the same phone). Don't block on this — phone checkpoint 1 can use Google sign-in.
-- **Site URL is currently `phoneagent://auth-callback`** (owner set it before seeing the M1 round-3 review). The reviewer (M1-round3 SHOULD-1) recommends leaving it at an `http(s)` address: flows the app didn't start (dashboard magic links, invites, email-change) fall back to the Site URL with tokens in the link, and another app could claim the `phoneagent://` scheme. **Owner decision pending** — ask before changing it; do not change it without the owner's OK.
+- **Site URL: decided** — stays `http://localhost:3000` (owner reverted it 2026-12-17); switch it to the landing page's `https://` address in M9. Never set it to the app scheme. No action for the next session.
 
 **If a command reports a blocked site**, add it to HUMAN-TODO 11 and continue with the EAS steps.
 
