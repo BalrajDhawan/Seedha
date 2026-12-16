@@ -58,3 +58,7 @@ search	4 8 2 9	block
 pincode	4-8-2-9	block
 phone_number Phone	4 8 2 9 1	block
 amount	4 8 2 9	block
+UPI PIN code	482913	block
+ATM PIN	1234	block
+Enter PIN code	560001	allow
+upi_pin	4829	block

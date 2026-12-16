@@ -122,22 +122,19 @@ class GuardCorpusTest {
     }, { it[4] })
   }
 
-  /** Same grid as the money-label sweep in tests/unit/guardCorpus.test.ts (review M5-round3). */
+  /** The money-label sweep: one grid in tests/shared/money-sweep.tsv, read by Jest too. */
   @Test fun moneySweep() {
-    val verbs = listOf("Send", "Pay", "Request", "Transfer", "Tip", "Gift", "Collect", "Donate", "bhejo", "bhej do", "भेजें", "भेजो", "दें")
-    val amounts = listOf(
-      "₹500", "₹ 500", "Rs 500", "Rs. 500", "INR 500", "500 rupees", "500 rs", "500/-", "500 /-", "₹५००", "५०० रुपये", "500 रुपये",
-      "\$20", "USD 20", "20 USD", "€20", "£20", "2,000", "₹2,000", "5 lakh", "2k", "1.5k", "10 thousand", "2 crore", "5 लाख",
-    )
-    val templates = listOf(
-      "{v} {a}", "{v} {a} to Mom", "{v} {a} to Rahul Sharma", "{v} {a} to Rahul Sharma now", "{v} {a} to Rahul Kumar Sharma right now",
-      "Rahul ko {a} {v}", "Mom ko {a} {v} please", "राहुल को {a} {v}",
-    )
+    val rows = table("money-sweep.tsv")
+    fun of(k: String) = rows.filter { it[0] == k }.map { it[1] }
+    val name = of("name").first()
     val missed = ArrayList<String>()
-    for (v in verbs) for (a in amounts) for (t in templates) {
-      val l = t.replace("{v}", v).replace("{a}", a)
+    var n = 0
+    for (v in of("verb")) for (a in of("amount")) for (t in of("shape")) {
+      val l = t.replace("{v}", v).replace("{a}", a).replace("{name}", name)
+      n += 1
       if (TapClassifier.classify(l, null, null).kind != TapClassifier.Kind.PAYMENT) missed += l
     }
-    assertTrue("missed: $missed", missed.isEmpty())
+    assertTrue("only $n combinations", n >= 5000)
+    assertTrue("missed ${missed.size}: ${missed.take(50)}", missed.isEmpty())
   }
 }

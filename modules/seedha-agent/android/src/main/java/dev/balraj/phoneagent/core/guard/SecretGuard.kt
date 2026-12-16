@@ -40,6 +40,7 @@ object SecretGuard {
   private val SECRET_FIELD = TapClassifier.js(
     "\\b(password|passcode|passwd|pin|mpin|upi pin|otp|one[- ]time|verification code|security code|cvv|cvc|card number|card no|debit card|credit card|expiry|expiration|valid thru|mm ?/ ?yy|upi id|vpa|account number|account no|acc no|ifsc|routing number|iban|swift)\\b|पासवर्ड|पिन|ओटीपी|कार्ड",
   )
+  private val STRICT_PIN = TapClassifier.js("\\b(upi|atm|card|debit|credit|secret|security|login|app|transaction|txn) pin\\b|\\bm-?pin\\b|\\bt-?pin\\b")
   private val POSTAL_PIN = TapClassifier.js("\\bpin ?code\\b|\\bpincode\\b")
   private val SEARCH_FIELD = TapClassifier.js("\\b(search|query)\\b|खोज")
   private val POSTAL_FIELD = TapClassifier.js("\\b(pin ?code|pincode|postal|zip)\\b")
@@ -88,7 +89,7 @@ object SecretGuard {
   /** Why typing [text] into a field labelled [fieldLabel] is refused, or null when it is fine. */
   fun typingRefusal(fieldLabel: String, text: String): String? {
     val field = TapClassifier.fold(fieldLabel.replace(Regex("([a-z])([A-Z])"), "$1 $2").replace(Regex("[_.:/-]+"), " "))
-    if (SECRET_FIELD.containsMatchIn(POSTAL_PIN.replace(field, " "))) {
+    if (STRICT_PIN.containsMatchIn(field) || SECRET_FIELD.containsMatchIn(POSTAL_PIN.replace(field, " "))) {
       return "This field is for a password, code, card, UPI or bank detail. Those are never typed by the assistant."
     }
     val t = foldDigits(text.trim())

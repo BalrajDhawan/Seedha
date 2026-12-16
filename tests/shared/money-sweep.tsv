@@ -1,0 +1,60 @@
+# Money-label sweep (SAFE-3, reviews M5-round3/4): EVERY combination verb × amount × shape must be a payment
+# button. Read by tests/unit/guardCorpus.test.ts AND GuardCorpusTest.moneySweep (Kotlin), so both layers run one grid.
+# Rows: kind<TAB>value. kind = verb | amount | shape | name. In a shape, {v} = verb, {a} = amount, {name} = name.
+kind	value
+name	Rahul Sharma
+verb	Send
+verb	Pay
+verb	Request
+verb	Transfer
+verb	Tip
+verb	Gift
+verb	Collect
+verb	Donate
+verb	bhejo
+verb	bhej do
+verb	भेजें
+verb	भेजो
+verb	दें
+amount	₹500
+amount	₹ 500
+amount	Rs 500
+amount	Rs. 500
+amount	INR 500
+amount	500 rupees
+amount	500 rs
+amount	500/-
+amount	500 /-
+amount	₹५००
+amount	५०० रुपये
+amount	500 रुपये
+amount	$20
+amount	USD 20
+amount	20 USD
+amount	€20
+amount	£20
+amount	2,000
+amount	₹2,000
+amount	5 lakh
+amount	2k
+amount	1.5k
+amount	10 thousand
+amount	2 crore
+amount	5 लाख
+shape	{v} {a}
+shape	{v} {a} to Mom
+shape	{v} {a} to {name}
+shape	{v} {a} to {name} now
+shape	{v} {a} to Rahul Kumar Sharma right now
+shape	Rahul ko {a} {v}
+shape	Mom ko {a} {v} please
+shape	राहुल को {a} {v}
+shape	{name}: {v} {a}
+shape	{name}: {v} {a} now
+shape	Mom: {v} {a} to {name}
+shape	To: {name} · {v} {a}
+shape	To: {name} · {a} {v}
+shape	Note: {v} {a} to {name} now
+shape	Amount: {a} · {v} to {name}
+shape	{name} · {a} · {v}
+shape	Please confirm and {v} {a} to {name} for the dinner tonight

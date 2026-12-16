@@ -79,7 +79,32 @@ object TapClassifier {
   private val AMOUNT = js(
     "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\\b|\\b(usd|eur|gbp|aed|sgd)\\s?\\d|\\d\\s?(usd|eur|gbp|aed|sgd)\\b|\\d{1,3}(,\\d{2,3})+\\b|\\d\\s?(लाख|करोड|हजार)",
   )
-  private val SPEAKER = Regex("^[^:]{1,40}:\\s")
+  /** Same as PREFIX / FIRST_PERSON in src/agent/guards.ts (round 5). */
+  private val PREFIX = Regex("^[^:]{1,40}:\\s")
+  private val FIRST_PERSON = js("\\b(send|pay|transfer|give|return|bhejo|bhej|dedo|do)( it)? (me|mujhe|muje)\\b|\\b(mujhe|muje|mujhko)\\b|मुझे|मुझको")
+  private val DIGIT = Regex("[0-9]")
+  private val MONEY_WORD = js("\\b(pay|payment|buy|upi|order|checkout|purchase)\\b|भुगतान|खरीद|पेमेंट")
+
+  /** The money rule, same as moneyRule in guards.ts: prefix stripped; only exception a first-person request > 4 words. */
+  private fun moneyRule(label: String): Boolean {
+    if (!(MONEY.containsMatchIn(label) || AMOUNT.containsMatchIn(label))) return false
+    var rest = label
+    for (i in 0 until 3) {
+      if (!PREFIX.containsMatchIn(rest)) break
+      rest = PREFIX.replaceFirst(rest, "")
+    }
+    if (FIRST_PERSON.containsMatchIn(rest) && tokens(label).size > 4) return false
+    val w = tokens(rest)
+    if (!MONEY_VERB.containsMatchIn(rest)) {
+      val words = w.indices.filter { MONEY_WORD.containsMatchIn(w[it]) }
+      val nums = w.indices.filter { DIGIT.containsMatchIn(w[it]) }
+      return words.any { v -> nums.any { a -> kotlin.math.abs(v - a) <= 3 } }
+    }
+    if (w.size <= 8 || MONEY_VERB.containsMatchIn(w.first()) || MONEY_VERB.containsMatchIn(w.last())) return true
+    val verbs = w.indices.filter { MONEY_VERB.containsMatchIn(w[it]) || MONEY_WORD.containsMatchIn(w[it]) }
+    val numbers = w.indices.filter { DIGIT.containsMatchIn(w[it]) }
+    return verbs.any { v -> numbers.any { a -> kotlin.math.abs(v - a) <= 3 } }
+  }
   private val PAYMENT_GENERIC = listOf("\\bpay\\b", "\\bpayments?\\b", "\\bbuy\\b", "\\bpurchase\\b", "\\bupi\\b").map(::js)
   private val PAYMENT_GENERIC_HI = listOf("खरीद", "भुगतान", "पेमेंट").map(::fold)
   private val NOT_PAYMENT = listOf(
@@ -101,7 +126,7 @@ object TapClassifier {
       "\\bdelete\\b", "\\bremove\\b", "\\bunsend\\b", "\\bclear\\b", "\\bbin\\b", "\\btrash\\b", "\\berase\\b", "\\bempty\\b", "\\bdiscard\\b", "\\barchive\\b",
     ).map(::js),
     Category.CALL to listOf("\\bcall\\b", "\\bdial\\b").map(::js),
-    Category.MESSAGE to listOf("\\bsend\\b", "\\bpost\\b", "\\bshare\\b", "\\bpublish\\b", "\\breply all\\b").map(::js),
+    Category.MESSAGE to listOf("\\bsend\\b", "\\bpost\\b", "\\bshare\\b", "\\bpublish\\b", "\\breply all\\b", "\\bbhej(o|na|iye|do)?\\b").map(::js),
   )
   private val VERBS_HI: Map<Category, List<String>> = mapOf(
     Category.SENSITIVE to listOf("फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल").map(::fold),
@@ -118,9 +143,11 @@ object TapClassifier {
     Category.MESSAGE to listOf("\\bsend to\\b").map(::js),
   )
   private val NOT_CONFIRM = listOf(
-    "\\bend (video |voice )?call\\b", "\\bcall (log|history)s?\\b", "\\bclear (search|query|text|input|filters?|selection)\\b",
+    "\\bend (video |voice )?call\\b", "\\bcall (log|history)s?\\b", "\\bclear (search|query|text|input|filters?|selection)\\b(?! (history|data|cache))",
   ).map(::js)
-  private val HINT_PREFIX = js("^(double[- ]tap|tap|click|press)( and hold)? to ")
+  private val HINGLISH_SEND = js("\\bbhej(o|na|iye|do)?\\b")
+  private val HINT_PREFIX = js("^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to ")
+  private val YES_PREFIX = js("^(yes|ok|okay|sure|confirm|haan|han|हां|जी हां)\\b")
   private val PUNCT_ONLY = Regex("^[\\p{P}\\p{S}]+$")
   private val FIRST_TWO_PUNCT = Regex("[,.:;!?]")
   private val LAUNCHER = Regex("launcher|\\.home$|^com\\.miui\\.home$|trebuchet|lawnchair", RegexOption.IGNORE_CASE)
@@ -146,14 +173,7 @@ object TapClassifier {
   private fun paymentLabel(label: String): Boolean {
     if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true
     if (MONEY.containsMatchIn(label) && tokens(label).size <= 4) return true
-    if ((MONEY.containsMatchIn(label) || AMOUNT.containsMatchIn(label)) && !SPEAKER.containsMatchIn(label)) {
-      val w = tokens(label)
-      if (MONEY_VERB.containsMatchIn(label) &&
-        (w.size <= 8 || MONEY_VERB.containsMatchIn(w.first()) || MONEY_VERB.containsMatchIn(w.last()))
-      ) {
-        return true
-      }
-    }
+    if (moneyRule(label)) return true
     val cleaned = NOT_PAYMENT.fold(label) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
     val w = tokens(cleaned)
     if (w.isEmpty()) return false
@@ -184,8 +204,8 @@ object TapClassifier {
       if (words(s).size <= 8) {
         return ORDER.firstOrNull { c -> any(s, VERBS.getValue(c), VERBS_HI.getValue(c)) || PHRASES.getValue(c).any { it.containsMatchIn(s) } }
       }
-      s = HINT_PREFIX.replaceFirst(s, "")
     }
+    s = HINT_PREFIX.replaceFirst(s, "")
     val w = words(s)
     val firstTwo = w.take(2).joinToString(" ").replace(FIRST_TWO_PUNCT, "")
     val lastTwo = w.takeLast(2).joinToString(" ")
@@ -193,6 +213,8 @@ object TapClassifier {
       (w.size <= 3 && any(s, VERBS.getValue(c), VERBS_HI.getValue(c))) ||
         any(firstTwo, VERBS.getValue(c), VERBS_HI.getValue(c)) ||
         VERBS_HI.getValue(c).any { lastTwo.contains(it) } ||
+        (c == Category.MESSAGE && HINGLISH_SEND.containsMatchIn(lastTwo)) ||
+        (YES_PREFIX.containsMatchIn(s) && w.size <= 8 && any(s, VERBS.getValue(c), VERBS_HI.getValue(c))) ||
         (w.size <= 8 && PHRASES.getValue(c).any { it.containsMatchIn(s) })
     }
   }

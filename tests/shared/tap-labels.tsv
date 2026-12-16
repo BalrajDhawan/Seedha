@@ -329,4 +329,57 @@ normal		Mom: pay me ₹500 tomorrow ok
 message		Send 500 photos		
 message		Send 2 kids photos		
 normal		Rahul sent 3 photos		
-normal		How to send ₹500 on WhatsApp using UPI in 5 easy steps today		
+# Round 5 safe-side trade-off: a money verb within 3 words of an amount is a money button at any length, so this how-to title is too.
+payment		How to send ₹500 on WhatsApp using UPI in 5 easy steps today		
+# Round 5 (review M5-round4 MUST-1): '<label>: ' prefixes are stripped and the money rule runs on the rest; the only
+# exception is a first-person request ('send me', 'mujhe … bhejo') in a label of more than 4 words.
+payment		To: Rahul Sharma · Send ₹500		
+payment			To: Rahul Sharma · Send ₹500	
+payment		Rahul Sharma: Send ₹500 now		
+payment			Rahul Sharma: Send ₹500 now	
+payment		Mom: Send ₹500 to Rahul Sharma		
+payment			Mom: Send ₹500 to Rahul Sharma	
+payment		Amount: ₹500 · Send to Rahul Sharma		
+payment			Amount: ₹500 · Send to Rahul Sharma	
+payment		Note: Send ₹500 to Rahul Sharma now		
+payment			Note: Send ₹500 to Rahul Sharma now	
+message		Rahul: send me 500 rupees please yaar		
+message			Rahul: send me 500 rupees please yaar	
+normal		Mom: pay me back ₹500 tomorrow ok		
+normal			Mom: pay me back ₹500 tomorrow ok	
+normal		Mujhe 500 rupaye bhejo please yaar		
+message			Mujhe 500 rupaye bhejo please yaar	
+payment		Send me ₹500		
+payment			Send me ₹500	
+message		Mummy ko 500 bhej do		
+message			Mummy ko 500 bhej do	
+message		500 bhej do mummy ko		
+message			500 bhej do mummy ko	
+message		bhej do		
+message			bhej do	
+payment		Please confirm and send ₹500 to Rahul Sharma for the dinner		
+payment			Please confirm and send ₹500 to Rahul Sharma for the dinner	
+delete		Clear search history		
+delete			Clear search history	
+normal		Clear search		
+normal			Clear search	
+payment		Rahul Sharma · ₹500 · Pay		
+payment			Rahul Sharma · ₹500 · Pay	
+payment		Note: transfer 2,000 to Rahul Kumar Sharma by tonight please		
+payment			Note: transfer 2,000 to Rahul Kumar Sharma by tonight please	
+# Known limit (review M5-round4 SHOULD-3): 9+ words, the verb mid-label and more than 3 words away from the amount, is
+# judged as an ordinary send (asks or not per the user's level) — not a realistic button; a verb within 3 words is caught.
+message		Please send to Rahul Kumar Sharma for the dinner tonight ₹500		
+# Round 5 exception sweep: hints in text ('Click here to …', 'Hold to …'), agreeing dialog answers ('Yes, I want to
+# delete …'), long bars with a price next to a payment word. Safe-side trade-off: order rows with a price end the task.
+payment		Complete your ₹499 order with UPI here right now please		
+delete		Click here to delete chat		
+message		Tap here to send message		
+delete		Yes, I want to delete this chat		
+message		Hold to record and send		
+payment		Swipe to pay		
+payment		Order #40213 ₹499 delivered yesterday		
+payment		Rahul: I paid ₹500 for the order yesterday lol		
+normal		Yes		
+normal		OK		
+delete		OK, delete it		
