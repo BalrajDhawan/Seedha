@@ -1,0 +1,33 @@
+# Seedha — how the code works (living docs)
+
+This folder explains the codebase. Claude Code keeps it up to date at the end of every milestone, and the Reviewer checks that it matches the code. A readable copy is mirrored to Notion.
+
+| Page | What it covers |
+|---|---|
+| `overview.md` | The big picture in plain words: what runs on the phone, in the cloud, and how they talk. Links to the diagrams. |
+| `tech-stack.md` | Every library/service, its version, why it was chosen, and what it costs. |
+| `folder-map.md` | Every top-level folder and important file: what it does, in one line each. |
+| `app.md` | The Expo app: screens, navigation, state, remote config, updates. |
+| `native-module.md` | The Kotlin part: accessibility service, background service, STOP pill, safety guards, what JS can call. |
+| `agent.md` | The agent loop, tools/quick actions, prompts and their versions, screen compaction, limits. |
+| `ai-providers.md` | How each AI provider is connected (ChatGPT plan, Gemini, OpenAI, Claude), token counting. |
+| `safety.md` | How SAFE-1…6 are enforced, layer by layer. |
+| `backend.md` | Supabase: tables, row-level security, edge functions, what data is stored and what is never stored. |
+| `testing.md` | Cloud tests, pretend-phone harness, phone checklist, laptop-later tests; how to run each. |
+| `release.md` | Builds, over-the-air updates, versions, signing. |
+
+Decisions with reasons live in `../DECISIONS.md`. Requirement-to-code mapping lives in `../TRACEABILITY.md`.
+
+## Diagrams (`../diagrams/`)
+
+Diagrams are draw.io files. Open them at app.diagrams.net (File → Open from → GitHub works directly with the repo) or with the draw.io extension in VS Code.
+
+| File | Shows |
+|---|---|
+| `architecture.drawio` | Phone app, native part, other apps, AI providers, Supabase, Expo EAS, GitHub — and what talks to what. |
+| `agent-loop.drawio` | One command from start to finish, including every safety check. |
+| `data-model.drawio` | Database tables and links (added in M1). |
+| `onboarding-flow.drawio` | Setup screens and permission steps (added in M2). |
+| `release-flow.drawio` | Code → review → build → phone / over-the-air update (added in M8). |
+
+Each `.drawio` file has a `.png` export next to it for quick viewing on GitHub and in Notion.
