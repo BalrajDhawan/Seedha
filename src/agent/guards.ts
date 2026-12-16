@@ -89,7 +89,15 @@ function moneyRule(label: string): boolean {
   if (!(MONEY.test(label) || AMOUNT.test(label))) return false;
   let rest = label;
   for (let i = 0; i < 3 && PREFIX.test(rest); i += 1) rest = rest.replace(PREFIX, '');
-  if (FIRST_PERSON.test(rest) && tokens(label).length > 4) return false;
+  // Round 6 (review M5-round5 MUST-1): the only exception is a real first-person chat row — a speaker
+  // prefix AND a first-person request, in more than 4 words.
+  if (PREFIX.test(label) && FIRST_PERSON.test(rest) && tokens(label).length > 4) return false;
+  // The strip can remove the money part ("Send ₹500 · To: Rahul"), so the WHOLE label is judged too.
+  return moneyCore(label) || moneyCore(rest);
+}
+
+function moneyCore(text: string): boolean {
+  const rest = text;
   const w = tokens(rest);
   if (!MONEY_VERB.test(rest)) {
     // Round 5: a long bar with a price next to a payment word ("Complete your ₹499 order with UPI …").
