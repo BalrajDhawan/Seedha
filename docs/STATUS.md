@@ -13,7 +13,7 @@
 ## Phone checkpoint 1
 Preview builds (open on the phone, install both):
 - App: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb
-- Practice app: https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/c83b47dd-67b6-4085-91ab-ac212fa88709
+- Practice app: https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
 
 Then follow `docs/qa/PHONE-CHECKLIST.md` and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
 
