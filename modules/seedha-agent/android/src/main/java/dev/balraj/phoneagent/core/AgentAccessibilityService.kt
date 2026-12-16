@@ -257,6 +257,7 @@ class AgentAccessibilityService : AccessibilityService() {
       editable = node.isEditable,
       scrollable = node.isScrollable,
       password = node.isPassword,
+      checked = node.isCheckable && node.isChecked,
       children = children,
     )
   }

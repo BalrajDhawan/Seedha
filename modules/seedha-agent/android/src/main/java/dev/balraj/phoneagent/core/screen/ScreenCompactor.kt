@@ -41,12 +41,15 @@ class ScreenCompactor(
       var text = clean(node.text)
       val desc = clean(node.desc)
       var mergedChildren = false
+      var checked = node.checked
 
       if (node.clickable && !node.editable && node.children.isNotEmpty() && node.children.all { isTextOnlySubtree(it) }) {
         val childTexts = node.children.flatMap { collectTexts(it) }
         if (childTexts.isNotEmpty()) {
           text = clean(listOfNotNull(text).plus(childTexts).distinct().joinToString(" "))
         }
+        // A settings row whose (non-clickable) switch is on: the row carries the "on" state.
+        checked = checked || node.children.any { anyChecked(it) }
         mergedChildren = true
       }
       if (node.password) text = null
@@ -63,6 +66,7 @@ class ScreenCompactor(
             if (node.editable) append('e')
             if (node.scrollable) append('s')
             if (node.password) append('p')
+            if (checked) append('k')
           }
           nodes.add(
             CompactNode(
@@ -91,6 +95,9 @@ class ScreenCompactor(
   private fun <T> isTextOnlySubtree(node: RawNode<T>): Boolean =
     !node.clickable && !node.editable && !node.scrollable && !node.password &&
       node.children.all { isTextOnlySubtree(it) }
+
+  private fun <T> anyChecked(node: RawNode<T>): Boolean =
+    node.visible && (node.checked || node.children.any { anyChecked(it) })
 
   private fun <T> collectTexts(node: RawNode<T>): List<String> {
     if (!node.visible) return emptyList()
