@@ -6,7 +6,9 @@
 |---|---|
 | `app.config.ts` | Expo app config: name (from `src/brand.ts`), package id, plugins, build profile → `extra.debugTools` (only `development`/`preview`; no profile = production) |
 | `src/brand.ts` | The ONE place for the display name, tagline, scheme, package ids |
-| `src/app/` | Screens (Expo Router): `index.tsx` home + practice demo, `sign-in.tsx`, `auth-callback.tsx`, `consent.tsx`, `settings.tsx` (account, privacy, version ×7 → Debug), `delete-account.tsx`, `legal/[doc].tsx`, `debug.tsx`; `_layout.tsx` applies the sign-in/consent gate |
+| `src/app/` | Screens (Expo Router): `index.tsx` home (command box, voice-first layout, setup banner, practice demo), `sign-in.tsx`, `auth-callback.tsx`, `consent.tsx`, `permissions.tsx` (phone setup checklist), `tutorial.tsx` (sample commands), `display.tsx` (text and display), `settings.tsx` (account, phone and display, privacy, version ×7 → Debug), `delete-account.tsx`, `legal/[doc].tsx`, `debug.tsx`; `_layout.tsx` applies the sign-in/consent/setup gate and the display theme |
+| `src/permissions/` | ONB-2: checklist rules (`checklist.ts`), plain-language step text (`copy.ts`), phone-maker battery tips (`oem.ts`), button actions (`actions.ts`), live state hook re-checked on resume (`usePermissionStates.ts`) |
+| `src/onboarding/` | First-run setup flag (`SetupProvider.tsx`) and the three ONB-4 sample commands (`samples.ts`) |
 | `src/agent/` | Agent loop (`loop.ts`), screen format + helpers (`screen.ts`), device interface (`device.ts`), typed errors (`errors.ts`), tool list (`tools.ts`), sandbox demo script (`demo.ts`) |
 | `src/ai/` | AI provider interface (`types.ts`) and `ScriptedProvider` (`scripted.ts`) |
 | `src/native/` | Typed wrapper around the Kotlin module (`agent.ts`), web/test mock (`mock.ts`), notification permission (`permissions.ts`) |
@@ -14,10 +16,10 @@
 | `src/backend/` | Supabase client (PKCE) + crypto polyfill, token auto-refresh, auth (email code + Google), consent, device registration, account export/delete/wipe, route gate, `AuthProvider` |
 | `src/legal/` | Markdown renderer + `texts.generated.ts` (built from `docs/legal/`) |
 | `src/config/` | `build.ts` (version, profile, debug tools), remote config defaults + client + provider |
-| `src/ui/` | Theme, button, hooks |
-| `modules/seedha-agent/` | Local Expo module (Kotlin). `android/src/main/java/dev/balraj/phoneagent/core/`: accessibility service, foreground service, STOP pill, module bridge, native loop test; `screen/` compaction; `guard/` native guards; `debug/` recorder + loop tracker; `StopSignal.kt`; `res/drawable/` notification icon. `plugin/withPhoneAgent.js`: config plugin (manifest, XML, strings). `src/`: JS types |
+| `src/ui/` | Theme built from display preferences (`theme.ts`: large text, high contrast), `AppearanceProvider.tsx` (`useTheme()`), `Button.tsx` |
+| `modules/seedha-agent/` | Local Expo module (Kotlin). `android/src/main/java/dev/balraj/phoneagent/core/`: accessibility service, foreground service, STOP pill, module bridge, native loop test; `permissions/` permission state probe + pure rules; `screen/` compaction; `guard/` native guards; `debug/` recorder + loop tracker; `StopSignal.kt`; `res/drawable/` notification icon. `plugin/withPhoneAgent.js`: config plugin (manifest, XML, strings). `src/`: JS types |
 | `sandbox-target-app/` | Practice target app (plain Android). `android/` Gradle project, `eas.json` + `app.json` for EAS builds |
-| `tests/unit/` | Jest unit tests |
+| `tests/unit/` | Jest unit tests (M2: `permissions.test.ts`, `onboarding.test.ts`) |
 | `tests/harness/` | Phone simulator harness: `fixtures/*.json` (screens), `transitions.json`, `simulator.ts`, `runner.ts`, `scenarios/`, `harness.test.ts` |
 | `e2e/web/` | Playwright tests on the web build + tiny static server. (`e2e/` will also hold Maestro flows for the laptop phase.) |
 | `supabase/migrations/` | SQL migrations (M0 `debug_reports`, M1 core tables) |

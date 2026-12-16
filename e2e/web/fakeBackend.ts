@@ -146,8 +146,12 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
   return state;
 }
 
-/** Signs in with the email code flow and (unless told otherwise) accepts consent. */
-export async function signIn(page: Page, opts: { acceptConsent?: boolean } = {}): Promise<void> {
+/**
+ * Signs in with the email code flow and (unless told otherwise) accepts consent and
+ * walks through first-run setup (permission checklist → "Skip for now" → sample commands
+ * → home), like a new user.
+ */
+export async function signIn(page: Page, opts: { acceptConsent?: boolean; finishSetup?: boolean } = {}): Promise<void> {
   await page.goto('/');
   await page.getByTestId('email-input').fill('owner@example.com');
   await page.getByTestId('send-code').click();
@@ -156,6 +160,11 @@ export async function signIn(page: Page, opts: { acceptConsent?: boolean } = {})
   await page.getByTestId('consent-screen').waitFor();
   if (opts.acceptConsent !== false) {
     await page.getByTestId('consent-accept').click();
-    await page.getByTestId('service-card').waitFor();
+    await page.getByTestId('permissions-screen').waitFor();
+    if (opts.finishSetup !== false) {
+      await page.getByTestId('perm-continue').click();
+      await page.getByTestId('tutorial-done').click();
+      await page.getByTestId('service-card').waitFor();
+    }
   }
 }

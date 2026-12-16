@@ -40,6 +40,7 @@ export function withScreenTap(device: AgentDevice): { device: AgentDevice; lates
     sleep: (ms) => device.sleep(ms),
     isStopRequested: () => device.isStopRequested(),
     onStopRequested: device.onStopRequested?.bind(device),
+    isReady: () => device.isReady(),
   };
   return { latest: () => latest, device: wrapped };
 }

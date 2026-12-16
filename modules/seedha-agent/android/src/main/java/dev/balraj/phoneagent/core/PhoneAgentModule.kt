@@ -1,10 +1,9 @@
 package dev.balraj.phoneagent.core
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.text.TextUtils
+import dev.balraj.phoneagent.core.permissions.PermissionProbe
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
@@ -46,11 +45,33 @@ class PhoneAgentModule : Module() {
 
     /** True when the system has our service enabled AND it is connected. */
     Function("isServiceEnabled") {
-      isEnabledInSettings(context) && service() != null
+      PermissionProbe.accessibilityEnabledInSettings(context) && service() != null
     }
 
     Function("isServiceEnabledInSettings") {
-      isEnabledInSettings(context)
+      PermissionProbe.accessibilityEnabledInSettings(context)
+    }
+
+    /** ONB-2: real state of every permission the checklist shows. Re-read on every app resume. */
+    Function("getPermissionStates") {
+      PermissionProbe.states(context)
+    }
+
+    Function("openAppDetails") {
+      PermissionProbe.openAppDetails(context)
+    }
+
+    Function("openNotificationSettings") {
+      PermissionProbe.openNotificationSettings(context)
+    }
+
+    Function("requestBatteryExemption") {
+      PermissionProbe.requestBatteryExemption(context)
+    }
+
+    /** Opens a phone maker's settings screen (OEM battery tips). False if this phone has no such screen. */
+    Function("openComponent") { pkg: String, cls: String ->
+      PermissionProbe.openComponent(context, pkg, cls)
     }
 
     Function("openAccessibilitySettings") {
@@ -165,18 +186,5 @@ class PhoneAgentModule : Module() {
     Function("getNativeLoopResult") {
       NativeLoopTest.lastResult(context)
     }
-  }
-
-  private fun isEnabledInSettings(ctx: Context): Boolean {
-    val expected = ComponentName(ctx, AgentAccessibilityService::class.java)
-    val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-      ?: return false
-    val splitter = TextUtils.SimpleStringSplitter(':')
-    splitter.setString(enabled)
-    for (entry in splitter) {
-      val cn = ComponentName.unflattenFromString(entry)
-      if (cn != null && cn == expected) return true
-    }
-    return false
   }
 }

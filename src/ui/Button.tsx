@@ -1,6 +1,6 @@
 import { Pressable, Text } from 'react-native';
 
-import { ui } from './theme';
+import { useTheme } from './AppearanceProvider';
 
 type Props = {
   title: string;
@@ -8,13 +8,16 @@ type Props = {
   disabled?: boolean;
   secondary?: boolean;
   testID?: string;
+  accessibilityHint?: string;
 };
 
-export function Button({ title, onPress, disabled, secondary, testID }: Props) {
+export function Button({ title, onPress, disabled, secondary, testID, accessibilityHint }: Props) {
+  const { ui } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       disabled={disabled}
       testID={testID}

@@ -9,12 +9,13 @@ import { getSupabase } from '../backend/supabase';
 import { buildInfo } from '../config/build';
 import { useRemoteConfig } from '../config/RemoteConfigProvider';
 import { Button } from '../ui/Button';
-import { colors, ui } from '../ui/theme';
+import { useTheme } from '../ui/AppearanceProvider';
 
 export const DEBUG_UNLOCK_TAPS = 7;
 
-/** Settings: account, privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
+/** Settings: account, phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
 export default function Settings() {
+  const { colors, ui } = useTheme();
   const router = useRouter();
   const { session, signOut } = useAuth();
   const remote = useRemoteConfig();
@@ -63,6 +64,19 @@ export default function Settings() {
           <Button title="Sign out" secondary onPress={() => void signOut()} testID="sign-out" />
         </View>
       )}
+
+      <View style={ui.card}>
+        <Text style={ui.h2}>Phone and display</Text>
+        <Link href="/permissions" style={ui.link} testID="go-permissions">
+          Phone setup (permissions)
+        </Link>
+        <Link href="/tutorial" style={ui.link} testID="go-tutorial">
+          Sample commands
+        </Link>
+        <Link href="/display" style={ui.link} testID="go-display">
+          Text and display (large text, high contrast, voice-first)
+        </Link>
+      </View>
 
       <View style={ui.card}>
         <Text style={ui.h2}>Privacy</Text>

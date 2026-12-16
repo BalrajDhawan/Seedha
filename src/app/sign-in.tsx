@@ -8,10 +8,11 @@ import { signInWithGoogle } from '../backend/googleSignIn';
 import { authRedirectUrl } from '../backend/redirect';
 import { getSupabase } from '../backend/supabase';
 import { Button } from '../ui/Button';
-import { colors, ui } from '../ui/theme';
+import { useTheme } from '../ui/AppearanceProvider';
 
 /** ONB-1: sign up or log in with Google or a one-time email code. */
 export default function SignIn() {
+  const { colors, ui } = useTheme();
   const sb = getSupabase();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');

@@ -4,6 +4,7 @@
 
 ## M0 loop (`src/agent/loop.ts`)
 - Input: command, an `AgentDevice` (real phone via `src/native/agent.ts`, or `tests/harness/simulator.ts`), an `AIProvider`, limits (default 25 steps, 3 minutes).
+- Before the first step (M2, ONB-2): `device.isReady()` — on the phone, "is the Accessibility service on and running?". If not, the task ends at once with `PERMISSION_MISSING`: no screen read, no AI call. This is where "no tasks until Accessibility is on" is enforced; screens only mirror it.
 - Each step: check STOP → read screen → format as `<untrusted_screen>` block (`formatScreenForModel`) → `provider.complete(messages, tools, signal)` → check STOP again → run the tool → record the step (tool, args, result, screen package, screen token estimate).
 - STOP: the loop subscribes to `device.onStopRequested`; STOP aborts the `AbortSignal` passed to the provider, and the AI call and every wait are raced against STOP, so a task halts within about a second even mid-call or mid-wait (AGT-4).
 - Provider failures are caught and typed: providers throw `AgentError` with `AI_AUTH` / `AI_RATE_LIMIT` / `AI_NETWORK`; a `TypeError` from `fetch` maps to `AI_NETWORK`; anything else is `UNKNOWN`.

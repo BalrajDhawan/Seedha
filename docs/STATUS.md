@@ -1,15 +1,25 @@
 # Status
 
-**In plain words:** Milestones 0 and 1 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. Nothing has run on a real phone yet: the next session deploys the server, builds the two apps and sends you download links for phone checkpoint 1.
+**In plain words:** Milestones 0, 1 and 2 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is ready for you to merge from `m2-permissions`.
 
 | | |
 |---|---|
-| Current milestone | M1 — Accounts & backend: **PASS** (`docs/review/M1-round2.md`), round 3 = owner edits + handoff |
+| Current milestone | M2 — Permission setup: **PASS** (`docs/review/M2-round2.md`), ready to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
-| Branch | `m1-accounts` merged to `main` via PR #2 (92bc244). M2 goes on `m2-permissions`. |
-| Next | Deploy + phone builds (handoff below), then M2 — Permission onboarding |
+| M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
+| Branch | `m2-permissions` — ready for the owner to merge. M3 (AI connection) goes on `m3-ai` after that. |
+| M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
+| Next | Phone checkpoint 1 (owner); owner merges M2; then M3 — AI connection |
 
-## Handoff for the next session
+## Phone checkpoint 1
+Preview builds (open on the phone, install both):
+- App: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb
+- Practice app: https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
+
+Then follow `docs/qa/PHONE-CHECKLIST.md` and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
+
+## Handoff (steps 1–3 done; kept for reference)
+Done: backend deployed (see DECISIONS "Hosted backend deployed through the Management API" — `db push` cannot reach port 5432 from the sandbox), debug allow-list entry added, EAS projects linked, env vars set, both preview builds started.
 
 The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` (= `segbxlrmspfinytjqdrw`, Mumbai, free plan) and `SUPABASE_DB_PASSWORD`. Allowed domains include `*.supabase.co`, `*.pooler.supabase.com`, `api.supabase.com`, `generativelanguage.googleapis.com`, `api.notion.com`, `expo.dev`, `*.expo.dev`, `dl.google.com`. Work from `main` (M0 and M1 are merged). Run `npm ci` first; the environment setup script already installs the Android SDK.
 
@@ -66,6 +76,48 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 7. M5: merge remote `blocked_apps` / `payment_apps` with a built-in minimum the server cannot remove (M1 review SHOULD-5).
 8. ONB-1: real Google and email sign-in on the phone are unproven until checkpoint 1 (Hermes crypto, PKCE deep link, email link back to the app).
 9. Auth callback: drop failed entries from the per-code exchange cache so retrying a link gets a fresh attempt (M1 round 3 SHOULD-2).
+10. M2: comment on `PermissionLogic.STORE_INSTALLERS` that it only picks ✗ vs ? and can never give ✓ (M2 round 2 SHOULD-1).
+11. M2: the Android permission probes have no automated test; report PHONE-CHECKLIST P1 (restricted-settings card never ✓ on a fresh install) at the next phone checkpoint (M2 round 2 SHOULD-2).
+12. QUESTIONS 5 (voice-first off by default) was answered by the session watcher on the owner's behalf — owner to confirm before voice ships in M6.
+
+## M2 — Permission setup (rounds 1–2)
+**Round 2 (review fixes):**
+- MUST-1 fixed: "Allow restricted settings" can no longer show a false ✓ on Android 15+. It shows ✓ only when you really allowed it; a downloaded (not store) install shows ✗; unsure shows "?". Phone checklist step 17 now checks this.
+- The "Accessibility must be on" check can no longer be skipped by a code wrapper that forgets it (it is now required).
+- Tutorial wording: "no messages are sent, and nothing is deleted or bought".
+- Normal look now has readable contrast everywhere (buttons, links, red "Not yet"), tested.
+- Battery ✓ on Xiaomi/Oppo/Realme/Vivo/Samsung/OnePlus adds "Also check the extra steps below".
+- QUESTIONS 5 answered: voice-first home stays off by default; it is now offered as a switch on the sample-commands step of first-run setup, and in Settings.
+- **M2 as a whole needs a new APK** (new native code); nothing here can ship over the air alone.
+
+**Plan (requirements → files):**
+- ONB-2 guided permission setup: native state probe (`modules/seedha-agent/.../permissions/`), checklist logic + wording + phone-maker tips (`src/permissions/`), screen `src/app/permissions.tsx`, first-run step in the route gate, link in Settings; "no task without Accessibility" enforced in `src/agent/loop.ts`.
+- ONB-4 first-task tutorial: `src/onboarding/samples.ts`, `src/app/tutorial.tsx`.
+- PRIV-4 app accessibility settings: `src/ui/theme.ts`, `src/ui/AppearanceProvider.tsx`, `src/app/display.tsx`, voice-first home in `src/app/index.tsx`.
+
+**In plain words — what works now (cloud-tested):**
+- After sign-in and consent, a new user sees **Set up your phone**: five steps (Allow restricted settings, Screen access, Microphone, Notifications, Battery), each with ✓ or ✗ read from the phone itself, plain instructions, and a button that opens the right Android screen. Coming back from Android Settings re-checks everything automatically.
+- Battery tips for Xiaomi/Redmi/POCO, Oppo/Realme, Vivo/iQOO, Samsung and OnePlus (picked from the phone's maker), with a button that tries to open the maker's own Autostart/battery screen.
+- **No task can start until Screen access is on** — the agent itself refuses (not just the button), and home shows a red banner with a link back to setup.
+- Then **Try one of these first**: three safe sample commands (meditation video on YouTube, alarm 6:30 am, what's in my email). Picking one puts it in the home screen's command box.
+- **Text and display** in Settings: large text, high contrast, voice-first home (big mic button first). Saved on the phone.
+- Phone setup, sample commands and display settings are all reachable later from Settings.
+
+**Not yet / not tested:**
+- Nothing of M2 has run on a real phone. It needs a **new APK** (new native code: permission checks, two new Android permissions). The M2 phone steps are in `docs/qa/PHONE-CHECKLIST.md` (section "M2 screens"), for the next build.
+- Restricted-settings detection on Android 15 and the phone-maker screens are best-effort until tested on real phones.
+- The command box and mic don't run tasks yet: the AI is connected in M3/M4, voice in M6.
+- Notion sync pending for M2 (done after the M2 review passes).
+
+**Test results (M2 round 2):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | pass |
+| `npm run lint` | pass (0 warnings) |
+| `npm test` (Jest) | 166/166 pass (133 unit, 33 harness) |
+| `npm run test:web` (Playwright, fake backend) | 38/38 pass (18 earlier + 20 M2) |
+| Kotlin module compile + JVM tests | pass (27/27: 19 earlier + 8 M2) |
+| Full app `:app:assembleDebug` (manifest has `RECORD_AUDIO` + `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) | pass (round 2) |
 
 ## What works now (tested in the cloud)
 - **M0:** app skeleton; Android part (read screen as compact list, tap, type, scroll, back/home, open apps, STOP pill, task notification, password guard, last-20-screens recorder); practice app; pretend-phone harness; AGT-9 background test in both loop modes; hidden Debug screen and debug reports.
@@ -76,7 +128,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
   - Server database with "only your own rows" rules on every table; command text only with opt-in and deleted on opt-out; remote settings fetched at start and every 15 minutes.
 
 ## What does not work yet / not tested
-- Nothing has run on a real phone. Server not deployed yet (next session, step 1). No APKs yet (step 3).
+- Nothing has run on a real phone yet (checkpoint 1 builds above). Server is deployed and answers (`remote-config` returns the config; `delete-account` refuses calls without a login).
 - Emails contain a link, not a code, until custom SMTP + template edit (HUMAN-TODO 9). The link must be opened on the same phone.
 - No AI connected yet (M3); the demo uses a scripted fake AI.
 - Legal texts stay DRAFT until a lawyer review before public release.
@@ -98,6 +150,10 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M1 round 1 (17 Dec): accounts, consent, privacy screens, backend, Edge Functions, remote config.
 - M1 round 2 (17 Dec): Google sign-in moved to PKCE; token refresh on resume; opt-out deletes command text; account deletion clears native data; export shows email + sign-in method. PASS.
 - M1 round 3 (17 Dec): owner edits to legal drafts and contact email; emailed sign-in links work (`/auth-callback`); export shows Google name/picture; AGT-9 native test always stops its foreground service; phone checklist covers sign-in; HUMAN-TODO and this handoff updated.
+
+- After M1 merge: hosted backend deployed, EAS projects linked, first preview builds of both apps started; M2 started.
+- M2 round 1: phone setup checklist with real permission state (ONB-2), sample commands (ONB-4), text and display settings (PRIV-4); agent loop refuses to start without Accessibility.
+- M2 round 2: review fixes (no false ✓ for restricted settings on Android 15+, required readiness check, AA contrast, wording, battery note); voice-first offered during setup, off by default (QUESTIONS 5). **PASS.**
 
 ## Notion
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3).

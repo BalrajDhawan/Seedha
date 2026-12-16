@@ -17,7 +17,7 @@ import { buildDebugReport } from '../debug/report';
 import { nativeAgent } from '../native/agent';
 import { ensureNotificationPermission } from '../native/permissions';
 import { Button } from '../ui/Button';
-import { colors, ui } from '../ui/theme';
+import { useTheme } from '../ui/AppearanceProvider';
 
 /**
  * Hidden Debug screen (dev + preview builds only; unreachable in production).
@@ -25,6 +25,7 @@ import { colors, ui } from '../ui/theme';
  * and the AGT-9 background test.
  */
 export default function Debug() {
+  const { ui } = useTheme();
   if (!buildInfo.debugTools) {
     return (
       <View style={[ui.screen, ui.content]}>
@@ -41,6 +42,7 @@ subscribeLog(() => {
 });
 
 function DebugInner() {
+  const { colors, ui } = useTheme();
   const lines = useSyncExternalStore(subscribeLog, () => cachedLines);
   const [agt9, setAgt9] = useState<Agt9State>({ js: null, native: null });
   const [running, setRunning] = useState<'' | 'js' | 'native' | 'both'>('');
@@ -189,6 +191,7 @@ function DebugInner() {
 }
 
 function ResultLine({ label, r }: { label: string; r: LoopTestResult | null }) {
+  const { colors, ui } = useTheme();
   if (!r) return <Text style={ui.muted}>{label}: not run yet</Text>;
   if (r.running) return <Text style={ui.body}>{label}: running…</Text>;
   return (

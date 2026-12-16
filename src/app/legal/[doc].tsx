@@ -4,10 +4,11 @@ import { ScrollView, Text, View } from 'react-native';
 import { brand } from '../../brand';
 import { parseMarkdown } from '../../legal/markdown';
 import { LEGAL_TEXTS } from '../../legal/texts.generated';
-import { ui } from '../../ui/theme';
+import { useTheme } from '../../ui/AppearanceProvider';
 
 /** PRIV-3: privacy policy and terms, from docs/legal/*.md (bundled by scripts/build-legal.js). */
 export default function LegalPage() {
+  const { ui } = useTheme();
   const { doc } = useLocalSearchParams<{ doc: string }>();
   const key = doc === 'terms' ? 'terms' : 'privacy';
   const blocks = parseMarkdown(LEGAL_TEXTS[key], {

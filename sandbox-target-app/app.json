@@ -3,7 +3,14 @@
     "name": "Agent Sandbox",
     "slug": "phone-agent-sandbox",
     "version": "0.1.0",
-    "android": { "package": "dev.balraj.phoneagent.sandbox" },
-    "extra": { "eas": {} }
+    "android": {
+      "package": "dev.balraj.phoneagent.sandbox"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "30b81abf-06d5-4f25-b3e4-a6a523639f26"
+      }
+    },
+    "owner": "balrajdhawan"
   }
 }

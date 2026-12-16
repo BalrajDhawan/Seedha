@@ -26,4 +26,10 @@ export interface AgentDevice {
    * and stop waiting at once (AGT-4: halt within 1 s). Returns an unsubscribe function.
    */
   onStopRequested?(listener: () => void): () => void;
+  /**
+   * ONB-2: can the agent act on this phone at all (Accessibility service on and running)?
+   * Checked once before the first step; false ends the task with PERMISSION_MISSING.
+   * Required, so a device wrapper cannot silently drop the check (fail closed).
+   */
+  isReady(): boolean | Promise<boolean>;
 }

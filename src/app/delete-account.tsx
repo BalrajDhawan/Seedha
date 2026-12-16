@@ -5,10 +5,11 @@ import { ScrollView, Text, TextInput } from 'react-native';
 import { deleteMyAccount } from '../backend/account';
 import { getSupabase } from '../backend/supabase';
 import { Button } from '../ui/Button';
-import { colors, ui } from '../ui/theme';
+import { useTheme } from '../ui/AppearanceProvider';
 
 /** PRIV-1: delete account + all backend data + everything on this phone. */
 export default function DeleteAccount() {
+  const { colors, ui } = useTheme();
   const sb = getSupabase();
   const router = useRouter();
   const [typed, setTyped] = useState('');

@@ -4,7 +4,7 @@ import { ActivityIndicator, Platform, Text, View } from 'react-native';
 
 import { completeOAuthRedirect } from '../backend/auth';
 import { getSupabase } from '../backend/supabase';
-import { colors, ui } from '../ui/theme';
+import { useTheme } from '../ui/AppearanceProvider';
 
 /**
  * Landing screen for `<scheme>://auth-callback?code=…` (emailed sign-in links, and
@@ -12,6 +12,7 @@ import { colors, ui } from '../ui/theme';
  * the user on to consent or home. On web supabase-js exchanges the code itself.
  */
 export default function AuthCallback() {
+  const { colors, ui } = useTheme();
   const params = useLocalSearchParams<{ code?: string; error?: string; error_description?: string }>();
   const [exchangeError, setExchangeError] = useState('');
   const urlError = params.error_description ?? params.error;
