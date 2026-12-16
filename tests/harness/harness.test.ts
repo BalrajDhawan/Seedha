@@ -586,3 +586,50 @@ describe('ScriptedProvider sees the full M4 tool list', () => {
     expect(new ScriptedProvider([]).id).toBe('scripted');
   });
 });
+
+describe('confirmation requests do not pester the user', () => {
+  const ask = (action: string) => ({ name: 'request_confirmation', args: { action } });
+  it('the same action asked again right after Confirm is not shown twice', async () => {
+    const run = await runScenario({
+      name: 'dup',
+      covers: ['SAFE-1'],
+      command: "WhatsApp Mom: I'll be late",
+      confirm: 'confirm',
+      script: [
+        { name: 'open_app', args: { package: 'com.whatsapp' } },
+        tapWhere({ text: 'Mom', flag: 'c' }),
+        ask('Send to Mom'),
+        ask('Send to Mom'),
+        tapWhere({ id: 'send' }),
+        { name: 'done', args: { summary: 'x' } },
+      ],
+    });
+    expect(run.confirmations).toHaveLength(1);
+    expect(sendTaps(run.phone)).toHaveLength(1);
+  });
+
+  it('a different action is asked again (never carried over)', async () => {
+    const run = await runScenario({
+      name: 'diff',
+      covers: ['SAFE-1', 'AGT-8'],
+      command: 'x',
+      confirm: async (req) => (req.action === 'Send to Mom' ? 'confirm' : 'cancel'),
+      script: [{ name: 'open_app', args: { package: 'com.whatsapp' } }, tapWhere({ text: 'Mom', flag: 'c' }), ask('Send to Mom'), ask('Forward to all contacts'), tapWhere({ id: 'send' })],
+    });
+    expect(run.confirmations.map((c) => c.action)).toEqual(['Send to Mom', 'Forward to all contacts']);
+    expect(run.result.error).toBe('USER_CANCELLED');
+    expect(sendTaps(run.phone)).toHaveLength(0);
+  });
+
+  it('after 5 questions in one task the task stops', async () => {
+    const run = await runScenario({
+      name: 'cap',
+      covers: ['SAFE-1'],
+      command: 'x',
+      confirm: 'confirm',
+      script: Array.from({ length: 12 }, (_, i) => (i % 2 === 0 ? ask(`Thing ${i}`) : { name: 'read_screen', args: {} })),
+    });
+    expect(run.confirmations).toHaveLength(5);
+    expect(run.result).toMatchObject({ status: 'failed', error: 'BLOCKED_ACTION' });
+  });
+});

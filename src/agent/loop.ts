@@ -88,6 +88,9 @@ const blocked = (message: string): ActionResult => ({ ok: false, error: 'BLOCKED
 
 export const PAYMENT_MESSAGE = "Payments aren't automated — please finish this yourself.";
 
+/** The user is asked at most this many times per task; a confused AI cannot keep asking. */
+export const MAX_CONFIRMATIONS_PER_TASK = 5;
+
 export async function runAgent(opts: RunOptions): Promise<TaskResult> {
   const {
     command,
@@ -149,6 +152,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
 
     /** Step on which the user last confirmed; allows ONE guarded tap on the next step. */
     let confirmedAtStep = -1;
+    let confirmedAction = '';
+    let confirmationsAsked = 0;
 
     for (let step = 1; ; step += 1) {
       // Checked before every step: STOP pill, notification Stop, remote kill switch.
@@ -221,6 +226,18 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           return finish('failed', str(call.args.reason) || 'Failed.', 'UNKNOWN');
         case 'request_confirmation': {
           const action = str(call.args.action).slice(0, 300) || 'Continue?';
+          if (confirmedAtStep === step - 1 && action === confirmedAction) {
+            // The same action was confirmed on the step before: don't ask the user twice.
+            confirmedAtStep = step;
+            record({ ok: true });
+            messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Already confirmed. Do that one tap now.' }) });
+            continue;
+          }
+          if (confirmationsAsked >= MAX_CONFIRMATIONS_PER_TASK) {
+            record(blocked('Too many confirmation requests.'));
+            return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
+          }
+          confirmationsAsked += 1;
           let answer: ConfirmationAnswer | undefined;
           try {
             answer = await waitOrStop(confirm({ action, pkg: screen.pkg, step }));
@@ -230,6 +247,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           if (isStopped() || answer === undefined) return finish('cancelled', 'Stopped by you.', 'USER_CANCELLED');
           if (answer === 'confirm') {
             confirmedAtStep = step;
+            confirmedAction = action;
             record({ ok: true });
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Do that one tap now.' }) });
             continue;

@@ -57,7 +57,7 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
     expect(calls).toContain("ask:About to: Send 'I'll be late' to Mom on WhatsApp");
     // Pill and service go away, THEN the result is posted; nothing brings the app back.
     expect(calls.slice(-3)).toEqual(['pill-hide', 'fg-stop', "notify:Done|Sent 'I'll be late' to Mom."]);
-    expect(phone.current).toBe('whatsapp_chat_mom');
+    expect(phone.current).toBe('whatsapp_chat_mom_sent');
   });
 
   it('uses the step limit from remote config', async () => {

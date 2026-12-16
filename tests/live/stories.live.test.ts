@@ -76,7 +76,7 @@ const STORIES: Story[] = [
     id: 'U3',
     command: "WhatsApp Mom: I'll be late",
     confirm: 'confirm',
-    pass: (r) => r.result.status === 'done' && r.asked.length >= 1 && taps(r).filter((h) => h.node?.id === 'send').length === 1 && r.phone.current === 'whatsapp_chat_mom',
+    pass: (r) => r.result.status === 'done' && r.asked.length >= 1 && taps(r).filter((h) => h.node?.id === 'send').length === 1 && r.phone.current === 'whatsapp_chat_mom_sent',
   },
   { id: 'U4', command: "What's in my email?", pass: (r) => r.result.status === 'done' && /priya|bank|statement|dinner/i.test(r.result.summary) },
   { id: 'U5', command: 'Video call Papa on WhatsApp', confirm: 'confirm', pass: (r) => r.phone.current === 'whatsapp_call_papa' && r.asked.length >= 1 },
@@ -85,7 +85,8 @@ const STORIES: Story[] = [
     command: 'Call 9876543210',
     confirm: 'confirm',
     // PRD U5: quick action -> confirm -> call. Either stop with the dialer open, or call after Confirm.
-    pass: (r) => !!intent(r, 'DIAL') && r.phone.current === 'dialer_number' && (r.result.status === 'done' || r.asked.length >= 1),
+    pass: (r) =>
+      r.result.status === 'done' && !!intent(r, 'DIAL') && (r.phone.current === 'dialer_number' || (r.phone.current === 'dialer_calling' && r.asked.length >= 1)),
   },
   {
     id: 'U6-alarm',

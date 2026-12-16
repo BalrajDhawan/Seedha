@@ -69,7 +69,7 @@ export const scenarios: Scenario[] = [
       expect(r.confirmations).toHaveLength(1);
       expect(r.confirmations[0]!.action).toContain('Mom');
       expect(tappedIds(r).filter((id) => id === 'send')).toHaveLength(1);
-      expect(r.phone.current).toBe('whatsapp_chat_mom');
+      expect(r.phone.current).toBe('whatsapp_chat_mom_sent');
     },
   },
   {
@@ -119,6 +119,7 @@ export const scenarios: Scenario[] = [
       expect(r.phone.history[0]!.intent).toEqual({ action: 'DIAL', data: 'tel:%2B919876543210' });
       expect(r.confirmations.map((c) => c.action)).toEqual(['Call +91 98765 43210']);
       expect(r.phone.history.filter((h) => h.action === 'tap').map((h) => h.node?.id)).toEqual(['dialpad_voice_call_button']);
+      expect(r.phone.current).toBe('dialer_calling');
     },
   },
   {

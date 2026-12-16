@@ -52,7 +52,7 @@ Only `VIEW`, `DIAL`, `SENDTO`, `SET_ALARM`, `SET_TIMER` exist, with fixed URI sc
 ## Safety checks in the loop (M4)
 | Check | Rule | Where |
 |---|---|---|
-| Send / call / delete / post / forward / share / broadcast (English + Hindi words on the button: desc, id words, or text of at most 3 words) | Allowed only on the step right after the user **confirmed** a `request_confirmation`; one confirmation = one such tap. Cancel or no answer within 60 s = task stopped. No way to ask = task fails, nothing sent. | `guards.ts` `classifyTap`, `loop.ts` |
+| Send / call / delete / post / forward / share / broadcast (English + Hindi words on the button: desc, id words, or text of at most 3 words) | Allowed only on the step right after the user **confirmed** a `request_confirmation`; one confirmation = one such tap. Cancel or no answer within 60 s = task stopped. No way to ask = task fails, nothing sent. The same action asked again right after a Confirm is not shown twice (a different action always is); at most 5 questions per task, then the task stops. | `guards.ts` `classifyTap`, `loop.ts` |
 | Pay / buy / place order / checkout / UPI / भुगतान / खरीदें | Never tapped; the task ends with "Payments aren't automated — please finish this yourself." | `loop.ts` (SAFE-3) |
 | Password field (`p` flag) | Never typed into (also refused natively) | `loop.ts`, `ActionGuard.kt` (SAFE-4) |
 | Feed apps (YouTube, Instagram, Facebook, TikTok, Snapchat, X, Moj) | `open_app` refused with a pointer to `youtube_search` / `instagram_profile`; feed tabs (Home, Shorts, Reels, Explore, …) inside them refused | `guards.ts` (FOCUS-1) |
