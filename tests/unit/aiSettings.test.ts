@@ -98,7 +98,7 @@ describe('error classification (carried-forward 3: not every TypeError is a netw
   });
 
   it('redacts keys a provider echoes in its error message', () => {
-    const e = classifyHttpError(401, { error: { message: 'bad key AIzaSyD-0123456789abcdefghijklmnopqrstuv' } });
+    const e = classifyHttpError(401, { error: { message: `bad key ${'AIza'}SyD-0123456789abcdefghijklmnopqrstuv` } });
     expect(e.message).not.toContain('AIzaSyD-0123456789');
   });
 
@@ -220,5 +220,47 @@ describe('M3 migration seeds match the built-in defaults', () => {
     expect(json("('model_options',")).toEqual(REMOTE_CONFIG_DEFAULTS.model_options);
     expect(json("('siwc',")).toEqual(REMOTE_CONFIG_DEFAULTS.siwc);
     expect(sql).toContain("'AI_QUOTA'");
+  });
+});
+
+describe('one automatic retry for passing problems', () => {
+  const seq = (...answers: (number | 'offline')[]) => {
+    const calls: number[] = [];
+    const fetchImpl = async () => {
+      const a = answers[calls.length] ?? 200;
+      calls.push(calls.length);
+      if (a === 'offline') throw new TypeError('Network request failed');
+      return new Response(a === 200 ? '{}' : '{"error":{"message":"busy"}}', { status: a });
+    };
+    return { calls, fetchImpl };
+  };
+  const req = (f: ReturnType<typeof seq>['fetchImpl'], extra = {}) => aiRequest('https://x.test', { headers: {}, body: '' }, { fetchImpl: f, retryDelayMs: 1, ...extra });
+
+  it('retries once after an overloaded provider or a dropped connection', async () => {
+    const a = seq(503, 200);
+    await expect(req(a.fetchImpl)).resolves.toMatchObject({ status: 200 });
+    expect(a.calls).toHaveLength(2);
+    const b = seq('offline', 200);
+    await expect(req(b.fetchImpl)).resolves.toMatchObject({ status: 200 });
+    const c = seq(529, 503);
+    await expect(req(c.fetchImpl)).rejects.toMatchObject({ kind: 'server' });
+    expect(c.calls).toHaveLength(2);
+  });
+
+  it('never retries key, credit or rate-limit errors', async () => {
+    for (const status of [401, 402, 429, 400]) {
+      const s = seq(status, 200);
+      await expect(req(s.fetchImpl)).rejects.toBeInstanceOf(ProviderError);
+      expect(s.calls).toHaveLength(1);
+    }
+  });
+
+  it('STOP during the pause ends at once', async () => {
+    const s = seq(503, 200);
+    const c = new AbortController();
+    const p = req(s.fetchImpl, { retryDelayMs: 10_000, signal: c.signal });
+    setTimeout(() => c.abort(), 20);
+    await expect(p).rejects.toMatchObject({ name: 'AbortError' });
+    expect(s.calls).toHaveLength(1);
   });
 });

@@ -12,10 +12,57 @@ export const DEFAULT_TIMEOUT_MS = 90_000;
  *  - HTTP error → classifyHttpError
  * Returns the response body as text (JSON or SSE; the caller parses it).
  */
+export type AiRequestOptions = {
+  signal?: AbortSignal;
+  fetchImpl?: FetchLike;
+  timeoutMs?: number;
+  provider?: string;
+  /** Extra attempts after a short pause for "busy" (5xx/529) or dropped-connection failures. Default 1. */
+  retries?: number;
+  retryDelayMs?: number;
+};
+
+/**
+ * aiRequest with one automatic retry for passing problems (provider overloaded, connection
+ * dropped). Not retried: key/credit/rate-limit errors, timeouts (already waited long), STOP.
+ */
 export async function aiRequest(
   url: string,
   init: { method?: string; headers: Record<string, string>; body: string },
-  opts: { signal?: AbortSignal; fetchImpl?: FetchLike; timeoutMs?: number; provider?: string } = {},
+  opts: AiRequestOptions = {},
+): Promise<{ status: number; text: string }> {
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await aiRequestOnce(url, init, opts);
+    } catch (e) {
+      const retryable = e instanceof ProviderError && (e.kind === 'server' || (e.kind === 'network' && !/timed out/.test(e.message)));
+      if (!retryable || attempt >= (opts.retries ?? 1) || opts.signal?.aborted) throw e;
+      attempt += 1;
+      await pause(opts.retryDelayMs ?? 1500, opts.signal);
+    }
+  }
+}
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(done, ms);
+    function done() {
+      signal?.removeEventListener('abort', stop);
+      resolve();
+    }
+    function stop() {
+      clearTimeout(t);
+      reject(abortError());
+    }
+    signal?.addEventListener('abort', stop);
+  });
+}
+
+async function aiRequestOnce(
+  url: string,
+  init: { method?: string; headers: Record<string, string>; body: string },
+  opts: AiRequestOptions,
 ): Promise<{ status: number; text: string }> {
   const fetchImpl = opts.fetchImpl ?? ((u, i) => fetch(u, i));
   const controller = new AbortController();
