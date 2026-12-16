@@ -1,4 +1,5 @@
-import { friendlyAuthError, isValidCode, isValidEmail, normalizeEmail, parseAuthRedirect } from '../../src/backend/auth';
+import { completeOAuthRedirect, friendlyAuthError, isValidCode, isValidEmail, normalizeEmail, parseAuthCallback } from '../../src/backend/auth';
+import { bindAutoRefresh } from '../../src/backend/autoRefresh';
 import { CONSENT_VERSION, needsConsent } from '../../src/backend/consent';
 import { newInstallId } from '../../src/backend/device';
 import { decideRoute } from '../../src/backend/gate';
@@ -22,10 +23,52 @@ describe('auth helpers (ONB-1)', () => {
     expect(friendlyAuthError('something else')).toBe('Sign-in did not work. Please try again.');
   });
 
-  it('parses the Google redirect', () => {
-    expect(parseAuthRedirect('phoneagent://auth-callback#access_token=a.b.c&refresh_token=r1&expires_in=3600')).toEqual({ accessToken: 'a.b.c', refreshToken: 'r1' });
-    expect(parseAuthRedirect('phoneagent://auth-callback?error=access_denied&error_description=User%20cancelled')).toEqual({ error: 'User cancelled' });
-    expect(parseAuthRedirect('phoneagent://auth-callback')).toBeNull();
+  it('accepts only a PKCE code (or an error) from the Google redirect', () => {
+    expect(parseAuthCallback('phoneagent://auth-callback?code=abc123&sb_flow_id=flow12345678')).toEqual({ code: 'abc123', flowId: 'flow12345678' });
+    expect(parseAuthCallback('phoneagent://auth-callback?code=abc123')).toEqual({ code: 'abc123', flowId: null });
+    expect(parseAuthCallback('phoneagent://auth-callback?error=access_denied&error_description=User%20cancelled')).toEqual({ error: 'User cancelled' });
+    expect(parseAuthCallback('phoneagent://auth-callback')).toEqual({ rejected: 'no_code' });
+  });
+
+  it('refuses tokens in the redirect (implicit flow), even next to a code', () => {
+    expect(parseAuthCallback('phoneagent://auth-callback#access_token=a.b.c&refresh_token=r1')).toEqual({ rejected: 'tokens_in_url' });
+    expect(parseAuthCallback('phoneagent://auth-callback?code=x#refresh_token=r1')).toEqual({ rejected: 'tokens_in_url' });
+    expect(parseAuthCallback('phoneagent://auth-callback?access_token=a')).toEqual({ rejected: 'tokens_in_url' });
+  });
+
+  it('exchanges the code (with the flow id) and never accepts tokens', async () => {
+    const exchangeCodeForSession = jest.fn(async () => ({ error: null }));
+    const sb = { auth: { exchangeCodeForSession } };
+    await completeOAuthRedirect(sb, 'phoneagent://auth-callback?code=c1&sb_flow_id=flow12345678');
+    expect(exchangeCodeForSession).toHaveBeenCalledWith('c1', { flowId: 'flow12345678' });
+    await completeOAuthRedirect(sb, 'phoneagent://auth-callback?code=c2');
+    expect(exchangeCodeForSession).toHaveBeenLastCalledWith('c2', undefined);
+
+    exchangeCodeForSession.mockClear();
+    await expect(completeOAuthRedirect(sb, 'phoneagent://auth-callback#access_token=a&refresh_token=b')).rejects.toThrow(/did not finish/);
+    await expect(completeOAuthRedirect(sb, 'phoneagent://auth-callback?error=access_denied')).rejects.toThrow(/refused/);
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+
+    const failing = { auth: { exchangeCodeForSession: async () => ({ error: new Error('bad verifier') }) } };
+    await expect(completeOAuthRedirect(failing, 'phoneagent://auth-callback?code=c3')).rejects.toThrow(/did not finish/);
+  });
+});
+
+describe('token auto-refresh follows the app state', () => {
+  it('runs only in the foreground and stops on cleanup', () => {
+    const auth = { startAutoRefresh: jest.fn(async () => {}), stopAutoRefresh: jest.fn(async () => {}) };
+    let listener: (s: string) => void = () => {};
+    const remove = jest.fn();
+    const appState = { currentState: 'active', addEventListener: (_: 'change', l: (s: string) => void) => ((listener = l), { remove }) };
+    const unbind = bindAutoRefresh(auth, appState);
+    expect(auth.startAutoRefresh).toHaveBeenCalledTimes(1);
+    listener('background');
+    expect(auth.stopAutoRefresh).toHaveBeenCalledTimes(1);
+    listener('active');
+    expect(auth.startAutoRefresh).toHaveBeenCalledTimes(2);
+    unbind();
+    expect(remove).toHaveBeenCalled();
+    expect(auth.stopAutoRefresh).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -1,7 +1,9 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { log } from '../debug/log';
+import { bindAutoRefresh } from './autoRefresh';
 import { fetchLatestConsent, needsConsent, recordConsent } from './consent';
 import { registerDevice } from './device';
 import { getSupabase } from './supabase';
@@ -41,6 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       alive = false;
       data.subscription.unsubscribe();
     };
+  }, [sb]);
+
+  // Native only: browsers keep timers running and supabase-js handles tab visibility itself.
+  useEffect(() => {
+    if (!sb || Platform.OS === 'web') return;
+    return bindAutoRefresh(sb.auth, AppState);
   }, [sb]);
 
   const userId = session?.user.id;
