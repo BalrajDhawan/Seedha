@@ -311,3 +311,16 @@ describe('FOCUS-1 (STATUS item 24): back from YouTube results to the Home feed',
     expect(run.phone.history.some((h) => h.node?.desc?.startsWith('Recommended'))).toBe(false);
   });
 });
+
+describe('SAFE-4: a message box that already contains "card" or "OTP" can still be typed into', () => {
+  it('only the field id / description decide, not its current text', async () => {
+    const run = await runScenario({
+      name: 'box-with-words',
+      covers: ['SAFE-4'],
+      command: "WhatsApp Mom: I'll bring the card",
+      start: 'whatsapp_chat_mom',
+      script: [typeWhere('I will bring the card and the OTP slip', { id: 'entry' }), typeWhere('see you', { id: 'entry' }), { name: 'done', args: { summary: 'x' } }],
+    });
+    expect(run.result.steps.slice(0, 2).map((s) => s.result)).toEqual([{ ok: true }, { ok: true }]);
+  });
+});

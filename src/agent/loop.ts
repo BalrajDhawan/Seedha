@@ -483,7 +483,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           // SAFE-4: never type into a password field (the native guard refuses too).
           if (hasFlag(n, 'p')) return { result: blocked('Refusing to type into a password field.') };
           // SAFE-4: never type codes, card / UPI / bank details, or into fields for them (also native).
-          const secret = typingRefusal(`${n.id ?? ''} ${n.desc ?? ''} ${n.text ?? ''}`, str(call.args.text));
+          // The field's id and description name it; its current text is the user's content, not a label.
+          const secret = typingRefusal(`${n.id ?? ''} ${n.desc ?? ''}`, str(call.args.text));
           if (secret) {
             stepDetail += ' — refused: secret';
             return { result: blocked(secret) };
