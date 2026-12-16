@@ -24,12 +24,6 @@ class AgentForegroundService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
-      ACTION_STOP -> {
-        releaseWakeLock()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
-        return START_NOT_STICKY
-      }
       ACTION_UPDATE -> {
         notificationManager().notify(NOTIFICATION_ID, build(intent.getStringExtra(EXTRA_TEXT) ?: ""))
         return START_NOT_STICKY
@@ -96,7 +90,6 @@ class AgentForegroundService : Service() {
   companion object {
     const val CHANNEL_ID = "agent_task"
     const val NOTIFICATION_ID = 4711
-    const val ACTION_STOP = "dev.balraj.phoneagent.core.STOP_FOREGROUND"
     const val ACTION_UPDATE = "dev.balraj.phoneagent.core.UPDATE_FOREGROUND"
     const val EXTRA_TEXT = "text"
     const val MAX_TASK_MS = 10 * 60 * 1000L
@@ -106,14 +99,20 @@ class AgentForegroundService : Service() {
       context.startForegroundService(intent)
     }
 
+    /** Best effort: a failed notification update must never break the running task. */
     fun update(context: Context, text: String) {
-      context.startService(
-        Intent(context, AgentForegroundService::class.java).setAction(ACTION_UPDATE).putExtra(EXTRA_TEXT, text),
-      )
+      try {
+        context.startService(
+          Intent(context, AgentForegroundService::class.java).setAction(ACTION_UPDATE).putExtra(EXTRA_TEXT, text),
+        )
+      } catch (_: Exception) {
+        // e.g. background start restrictions if the service already stopped
+      }
     }
 
+    /** stopService is allowed from the background, unlike startService. */
     fun stop(context: Context) {
-      context.startService(Intent(context, AgentForegroundService::class.java).setAction(ACTION_STOP))
+      context.stopService(Intent(context, AgentForegroundService::class.java))
     }
   }
 }
