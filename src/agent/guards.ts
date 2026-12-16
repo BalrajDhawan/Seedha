@@ -57,7 +57,7 @@ const PAYMENT_STRONG = [
   /\b(transfer|subscribe)\b.*(₹\s?\d|\brs\.?\s?\d|\binr\s?\d)/,
   // M5 round 2 (review MUST-3): money sent from chat / social apps ("Send money", WhatsApp payments).
   /\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\b/, /\brecharge now\b/, /\bdonate( now)?\b/,
-  /\b(send|buy|gift|redeem) (a )?gift ?cards?\b/,
+  /\b(send|buy|gift|redeem) (a )?gift ?cards?\b/, /\bpaise (bhej|bhejo|bhejna|transfer|do|de do)\b/,
 ];
 const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'ऑर्डर दें', 'पे करें', 'पैसे भेज', 'पैसे ट्रांसफर', 'पैसे मांग'].map(foldLabel);
 /**
@@ -65,6 +65,15 @@ const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगता�
  * M5-round2 MUST-1) "500 rupees / rupaye / rs / रुपये / रु / 500 /-" (Devanagari digits are folded first).
  */
 const MONEY = /(₹|\brs\.?|\binr|[$€£])\s?\d|\d\s?(rupees?|rupaye|rupaiye|rupaya|rs\.?|inr|bucks|dollars?|euros?|pounds?)\b|\d\s?(रुपये|रुपए|रुपया|रुपयों|रु)|\d\s?\/-/;
+/**
+ * M5 round 4 (review M5-round3 MUST-1 + SHOULD-1): a money verb and an amount anywhere in a label of
+ * ≤ 8 words is a money button ("Send ₹500 to Rahul Sharma", "Request ₹500 from Rahul Sharma",
+ * "Transfer 2,000", "Send 5 lakh", "Send USD 20", "राहुल को ₹500 भेजें") — unless the label is a chat
+ * row with a speaker prefix ("Rahul: send me 500 rupees please yaar").
+ */
+const MONEY_VERB = /\b(send|sent|pay|request|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejiye|bhejdo|de ?do|dedo)\b|भेज|पैसे|दें|दो|दीजिए/;
+const AMOUNT = /\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|\b(usd|eur|gbp|aed|sgd)\s?\d|\d\s?(usd|eur|gbp|aed|sgd)\b|\d{1,3}(,\d{2,3})+\b|\d\s?(लाख|करोड|हजार)/;
+const SPEAKER = /^[^:]{1,40}:\s/;
 const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
 const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
 /** Removed before the generic check: app names and settings entries, not pay buttons. */
@@ -108,6 +117,12 @@ function paymentLabel(label: string): boolean {
   if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
   // A short label (≤ 4 words) holding a currency amount is a money button in every app.
   if (MONEY.test(label) && tokens(label).length <= 4) return true;
+  if ((MONEY.test(label) || AMOUNT.test(label)) && !SPEAKER.test(label)) {
+    const w = tokens(label);
+    // ≤ 8 words with a money verb anywhere; at any length when the label starts or ends with one
+    // ("Send 500 rupees to Rahul Kumar Sharma right now", "… को 500 रुपये भेजें").
+    if (MONEY_VERB.test(label) && (w.length <= 8 || MONEY_VERB.test(w[0]!) || MONEY_VERB.test(w[w.length - 1]!))) return true;
+  }
   const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
   const w = tokens(cleaned);
   if (w.length === 0) return false;

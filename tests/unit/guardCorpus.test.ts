@@ -96,3 +96,20 @@ describe('recipient word lists: the JS copy equals the native copy (RecipientGua
     expect(words(name)).toEqual([...js].sort());
   });
 });
+
+/** Review M5-round3: adversarial sweep over money labels; GuardCorpusTest.moneySweep runs the same grid in Kotlin. */
+const SWEEP_VERBS = ['Send', 'Pay', 'Request', 'Transfer', 'Tip', 'Gift', 'Collect', 'Donate', 'bhejo', 'bhej do', 'भेजें', 'भेजो', 'दें'];
+const SWEEP_AMOUNTS = ['₹500', '₹ 500', 'Rs 500', 'Rs. 500', 'INR 500', '500 rupees', '500 rs', '500/-', '500 /-', '₹५००', '५०० रुपये', '500 रुपये', '$20', 'USD 20', '20 USD', '€20', '£20', '2,000', '₹2,000', '5 lakh', '2k', '1.5k', '10 thousand', '2 crore', '5 लाख'];
+const SWEEP_TEMPLATES = ['{v} {a}', '{v} {a} to Mom', '{v} {a} to Rahul Sharma', '{v} {a} to Rahul Sharma now', '{v} {a} to Rahul Kumar Sharma right now', 'Rahul ko {a} {v}', 'Mom ko {a} {v} please', 'राहुल को {a} {v}'];
+describe('money-label sweep (13 verbs × 25 amount formats × 8 shapes, English / Hindi / Hinglish)', () => {
+  it('every combination is a payment button', () => {
+    const missed: string[] = [];
+    for (const v of SWEEP_VERBS)
+      for (const a of SWEEP_AMOUNTS)
+        for (const t of SWEEP_TEMPLATES) {
+          const l = t.replace('{v}', v).replace('{a}', a);
+          if (classifyTapDetail({ text: l }).kind !== 'payment') missed.push(l);
+        }
+    expect(missed).toEqual([]);
+  });
+});

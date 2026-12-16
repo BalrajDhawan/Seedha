@@ -98,6 +98,8 @@ export function typingRefusal(fieldLabel: string, text: string): string | null {
     return 'This field is for a password, code, card, UPI or bank detail. Those are never typed by the assistant.';
   }
   const t = foldDigits(text.trim());
+  // Round 4 (review M5-round3 SHOULD-3): a code typed as 4–5 single digits ("4 8 2 9"), in any field.
+  if (/^[0-9](?:[ -][0-9]){3,4}$/.test(t)) return 'That looks like a one-time code. Codes are never typed by the assistant.';
   if (containsCardNumber(t)) return 'That contains a card number. Card details are never typed.';
   if (!plainNumberIsFine(field, t)) {
     if (ONLY_CODE.test(t) || /^[0-9]{4,5}$/.test(t) || redactCodes(t) !== t) {

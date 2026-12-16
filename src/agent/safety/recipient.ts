@@ -68,8 +68,11 @@ export const STOP_WORDS = new Set(
 );
 export const KO = new Set(['ko', 'को']);
 export const SKIP_AT_START = new Set(['the', 'my', 'a', 'chat', 'group', 'contact', 'video', 'voice'].map(foldLabel));
+/** Emoji, skin tones, flags, variation selectors, joiners and keycaps — also when glued to a name ("Mom❤️"). */
+const EMOJI = /[\p{So}\p{Sk}\p{Cs}\u{1F3FB}-\u{1F3FF}\uFE0E\uFE0F\u200D\u20E3]/gu;
 const tokenize = (s: string) =>
   s
+    .replace(EMOJI, ' ')
     .split(/\s+/)
     .map((w) => w.replace(/^[^\p{L}\p{M}\p{N}+]+|[^\p{L}\p{M}\p{N}]+$/gu, ''))
     // a token needs a letter or digit (an emoji with a variation selector, "❤️", drops out)
