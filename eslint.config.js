@@ -5,7 +5,8 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'android/*', 'ios/*', 'sandbox-target-app/*', 'coverage/*', 'playwright-report/*', 'test-results/*'],
+    // Deno entry points are checked with `npm run check:functions` (deno check) instead.
+    ignores: ['supabase/functions/*/index.ts', 'dist/*', 'android/*', 'ios/*', 'sandbox-target-app/*', 'coverage/*', 'playwright-report/*', 'test-results/*'],
   },
   {
     files: ['tests/**/*.ts', 'e2e/**/*.ts'],

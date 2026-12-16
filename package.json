@@ -12,7 +12,9 @@
     "test": "jest",
     "test:harness": "jest tests/harness",
     "test:web": "playwright test",
-    "prebuild:android": "APP_VARIANT=development expo prebuild -p android --no-install"
+    "prebuild:android": "APP_VARIANT=development expo prebuild -p android --no-install",
+    "check:functions": "cd supabase/functions && npx -y deno check remote-config/index.ts delete-account/index.ts",
+    "test:db": "scripts/test-db.sh"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
