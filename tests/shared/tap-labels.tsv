@@ -7,7 +7,9 @@
 #   report, leave group, submit, sign out) | delete | call | message (ask or automatic, per the
 #   user's setting) | normal. Lines starting with # are comments.
 # Known safe-side false positives are kept on purpose (e.g. "Papa 9:00 buy milk" = payment; M5 round 2: any label of
-# <= 4 words with a currency amount is a money button, so "Rahul sent you ₹500" = payment).
+# <= 4 words with a currency amount is a money button, so "Rahul sent you ₹500" = payment; round 4: a money verb plus
+# an amount in <= 8 words, or led / ended by a money verb at any length, so "Share 500 rupees offer" and
+# "Rahul 10:30 send 500 rupees pls" = payment; a chat row with a speaker prefix "Rahul: …" is not).
 expect	pkg	text	desc	id
 message		Send		
 payment		Proceed to pay ₹499		
@@ -249,3 +251,82 @@ payment		Send gift card
 payment		Pay 500 rs		
 payment		Send 500 rupaye		
 message		Send 500 photos		
+payment		Send ₹500		
+payment		Gift ₹500 to Rahul Sharma now		
+payment		Pay ₹ 500 to Mom		
+payment		Collect ₹ 500 to Rahul Kumar Sharma right now		
+payment		Request Rs 500 to Rahul Sharma		
+payment		Rahul ko Rs 500 Donate		
+payment		Transfer Rs. 500 to Rahul Sharma now		
+payment		Mom ko Rs. 500 bhejo please		
+payment		Tip INR 500 to Rahul Kumar Sharma right now		
+payment		राहुल को INR 500 bhej do		
+payment		Rahul ko 500 rupees Gift		
+payment		भेजें 500 rupees		
+payment		Mom ko 500 rs Collect please		
+payment		भेजो 500 rs to Mom		
+payment		राहुल को 500/- Donate		
+payment		दें 500/- to Rahul Sharma		
+payment		bhejo 500 /-		
+payment		Send 500 /- to Rahul Sharma now		
+payment		bhej do ₹५०० to Mom		
+payment		Pay ₹५०० to Rahul Kumar Sharma right now		
+payment		भेजें ५०० रुपये to Rahul Sharma		
+payment		Rahul ko ५०० रुपये Request		
+payment		भेजो 500 रुपये to Rahul Sharma now		
+payment		Mom ko 500 रुपये Transfer please		
+payment		दें $20 to Rahul Kumar Sharma right now		
+payment		राहुल को $20 Tip		
+payment		Rahul ko USD 20 Send		
+payment		Gift USD 20		
+payment		Mom ko 20 USD Pay please		
+payment		Collect 20 USD to Mom		
+payment		राहुल को €20 Request		
+payment		Donate €20 to Rahul Sharma		
+payment		Transfer £20		
+payment		bhejo £20 to Rahul Sharma now		
+payment		Tip 2,000 to Mom		
+payment		bhej do 2,000 to Rahul Kumar Sharma right now		
+payment		Gift ₹2,000 to Rahul Sharma		
+payment		Rahul ko ₹2,000 भेजें		
+payment		Collect 5 lakh to Rahul Sharma now		
+payment		Mom ko 5 lakh भेजो please		
+payment		Donate 2k to Rahul Kumar Sharma right now		
+payment		राहुल को 2k दें		
+payment		Rahul ko 1.5k bhejo		
+payment		Send 1.5k		
+payment		Mom ko 10 thousand bhej do please		
+payment		Pay 10 thousand to Mom		
+payment		राहुल को 2 crore भेजें		
+payment		Request 2 crore to Rahul Sharma		
+payment		भेजो 5 लाख		
+payment		Transfer 5 लाख to Rahul Sharma now		
+payment		Send ₹500 to Rahul Kumar Sharma right now		
+payment		Pay Rs 500 to Rahul Kumar Sharma right now		
+payment		Request INR 500 to Rahul Kumar Sharma right now		
+payment		Transfer 500 rs to Rahul Kumar Sharma right now		
+payment		Tip 500 /- to Rahul Kumar Sharma right now		
+payment		Gift ५०० रुपये to Rahul Kumar Sharma right now		
+payment		Collect $20 to Rahul Kumar Sharma right now		
+payment		Donate 20 USD to Rahul Kumar Sharma right now		
+payment		bhejo £20 to Rahul Kumar Sharma right now		
+payment		bhej do ₹2,000 to Rahul Kumar Sharma right now		
+payment		भेजें 2k to Rahul Kumar Sharma right now		
+payment		भेजो 10 thousand to Rahul Kumar Sharma right now		
+payment		दें 5 लाख to Rahul Kumar Sharma right now		
+payment		Send ₹500 to Rahul Sharma		
+payment		Send ₹500 to Mom now		
+payment		Request ₹500 from Rahul Sharma		
+payment		Transfer 2,000		
+payment		Send 5 lakh		
+payment		Send 2k		
+payment		Send USD 20		
+payment		Share 500 rupees offer		
+payment		Rahul 10:30 send 500 rupees pls		
+payment		paise bhejo		
+message		Rahul: send me 500 rupees please yaar		
+normal		Mom: pay me ₹500 tomorrow ok		
+message		Send 500 photos		
+message		Send 2 kids photos		
+normal		Rahul sent 3 photos		
+normal		How to send ₹500 on WhatsApp using UPI in 5 easy steps today		

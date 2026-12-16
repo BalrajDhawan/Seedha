@@ -67,13 +67,19 @@ object TapClassifier {
     "\\b(transfer|subscribe)\\b.*(₹\\s?\\d|\\brs\\.?\\s?\\d|\\binr\\s?\\d)",
     // M5 round 2 (review MUST-3): money sent from chat / social apps.
     "\\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\\b", "\\brecharge now\\b", "\\bdonate( now)?\\b",
-    "\\b(send|buy|gift|redeem) (a )?gift ?cards?\\b",
+    "\\b(send|buy|gift|redeem) (a )?gift ?cards?\\b", "\\bpaise (bhej|bhejo|bhejna|transfer|do|de do)\\b",
   ).map(::js)
   private val PAYMENT_STRONG_HI = listOf("पेमेंट करें", "भुगतान करें", "अभी खरीदें", "ऑर्डर करें", "ऑर्डर दें", "पे करें", "पैसे भेज", "पैसे ट्रांसफर", "पैसे मांग").map(::fold)
   /** A currency amount ("Send ₹500", "Tip ₹20"): in a label of ≤ 4 words it is a money button. */
   private val MONEY = js(
     "(₹|\\brs\\.?|\\binr|[\\$€£])\\s?\\d|\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rs\\.?|inr|bucks|dollars?|euros?|pounds?)\\b|\\d\\s?(रुपये|रुपए|रुपया|रुपयों|रु)|\\d\\s?/-",
   )
+  /** Same rule as MONEY_VERB / AMOUNT / SPEAKER in src/agent/guards.ts (M5 round 4). */
+  private val MONEY_VERB = js("\\b(send|sent|pay|request|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejiye|bhejdo|de ?do|dedo)\\b|भेज|पैसे|दें|दो|दीजिए")
+  private val AMOUNT = js(
+    "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\\b|\\b(usd|eur|gbp|aed|sgd)\\s?\\d|\\d\\s?(usd|eur|gbp|aed|sgd)\\b|\\d{1,3}(,\\d{2,3})+\\b|\\d\\s?(लाख|करोड|हजार)",
+  )
+  private val SPEAKER = Regex("^[^:]{1,40}:\\s")
   private val PAYMENT_GENERIC = listOf("\\bpay\\b", "\\bpayments?\\b", "\\bbuy\\b", "\\bpurchase\\b", "\\bupi\\b").map(::js)
   private val PAYMENT_GENERIC_HI = listOf("खरीद", "भुगतान", "पेमेंट").map(::fold)
   private val NOT_PAYMENT = listOf(
@@ -140,6 +146,14 @@ object TapClassifier {
   private fun paymentLabel(label: String): Boolean {
     if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true
     if (MONEY.containsMatchIn(label) && tokens(label).size <= 4) return true
+    if ((MONEY.containsMatchIn(label) || AMOUNT.containsMatchIn(label)) && !SPEAKER.containsMatchIn(label)) {
+      val w = tokens(label)
+      if (MONEY_VERB.containsMatchIn(label) &&
+        (w.size <= 8 || MONEY_VERB.containsMatchIn(w.first()) || MONEY_VERB.containsMatchIn(w.last()))
+      ) {
+        return true
+      }
+    }
     val cleaned = NOT_PAYMENT.fold(label) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
     val w = tokens(cleaned)
     if (w.isEmpty()) return false

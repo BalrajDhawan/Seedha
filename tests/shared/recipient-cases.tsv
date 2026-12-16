@@ -60,3 +60,10 @@ tell Rahul hi	Rahul Group	not_named
 Tell mummy I'll be late	Mummy	named
 Message Mom and Papa: dinner at 8	Mom Papa	not_named
 मम्मी को बोलो कि पापा को कॉल करें	पापा	not_named
+Send hi to mom	Mom❤️	named
+Send hi to mom	Mom️	named
+Send hi to mom	Mom👩‍👧	named
+Call papa	Papa👍🏽	named
+Text didi	🌸Didi🌸	named
+Send hi to mom	Mom❤️Papa	not_named
+Call Rahul	Rahul🇮🇳	named

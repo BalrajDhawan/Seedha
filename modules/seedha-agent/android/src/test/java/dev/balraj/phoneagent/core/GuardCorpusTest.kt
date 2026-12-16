@@ -121,4 +121,23 @@ class GuardCorpusTest {
       }
     }, { it[4] })
   }
+
+  /** Same grid as the money-label sweep in tests/unit/guardCorpus.test.ts (review M5-round3). */
+  @Test fun moneySweep() {
+    val verbs = listOf("Send", "Pay", "Request", "Transfer", "Tip", "Gift", "Collect", "Donate", "bhejo", "bhej do", "भेजें", "भेजो", "दें")
+    val amounts = listOf(
+      "₹500", "₹ 500", "Rs 500", "Rs. 500", "INR 500", "500 rupees", "500 rs", "500/-", "500 /-", "₹५००", "५०० रुपये", "500 रुपये",
+      "\$20", "USD 20", "20 USD", "€20", "£20", "2,000", "₹2,000", "5 lakh", "2k", "1.5k", "10 thousand", "2 crore", "5 लाख",
+    )
+    val templates = listOf(
+      "{v} {a}", "{v} {a} to Mom", "{v} {a} to Rahul Sharma", "{v} {a} to Rahul Sharma now", "{v} {a} to Rahul Kumar Sharma right now",
+      "Rahul ko {a} {v}", "Mom ko {a} {v} please", "राहुल को {a} {v}",
+    )
+    val missed = ArrayList<String>()
+    for (v in verbs) for (a in amounts) for (t in templates) {
+      val l = t.replace("{v}", v).replace("{a}", a)
+      if (TapClassifier.classify(l, null, null).kind != TapClassifier.Kind.PAYMENT) missed += l
+    }
+    assertTrue("missed: $missed", missed.isEmpty())
+  }
 }

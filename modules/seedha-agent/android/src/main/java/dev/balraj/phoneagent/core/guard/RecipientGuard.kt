@@ -68,7 +68,9 @@ object RecipientGuard {
   private val PHONE_ONLY = Regex("^[+0-9 ()-]+$")
 
   private val HAS_LETTER_OR_DIGIT = Regex("[\\p{L}\\p{N}]")
-  private fun tokenize(s: String) = s.split(Regex("\\s+")).map { TRAIL.replace(LEAD.replace(it, ""), "") }.filter { HAS_LETTER_OR_DIGIT.containsMatchIn(it) }
+  /** Same as EMOJI in recipient.ts: emoji, skin tones, flags, variation selectors, joiners, keycaps. */
+  private val EMOJI = Regex("[\\p{So}\\p{Sk}\\p{Cs}\\x{1F3FB}-\\x{1F3FF}\\uFE0E\\uFE0F\\u200D\\u20E3]")
+  private fun tokenize(s: String) = EMOJI.replace(s, " ").split(Regex("\\s+")).map { TRAIL.replace(LEAD.replace(it, ""), "") }.filter { HAS_LETTER_OR_DIGIT.containsMatchIn(it) }
   private fun digitsOf(s: String) = s.filter { it in '0'..'9' }
 
   data class Wanted(val names: List<List<String>>, val emails: List<String>, val phones: List<String>)

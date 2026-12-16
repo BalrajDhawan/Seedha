@@ -60,6 +60,7 @@ object SecretGuard {
   }
   private val CARD_RUN = Regex("[0-9](?:[ -]?[0-9]){12,18}")
   private val FOUR_FIVE = Regex("^[0-9]{4,5}$")
+  private val SPACED_SHORT = Regex("^[0-9](?:[ -][0-9]){3,4}$")
   private val UPI_ID = Regex("^[a-z0-9._-]{2,}@[a-z]{2,}$", RegexOption.IGNORE_CASE)
   private val UPI_IN_TEXT = Regex("(^|\\s)[a-z0-9._-]{2,}@[a-z]{2,}(?=\\s|$|[,!?])", RegexOption.IGNORE_CASE)
   private val IFSC = Regex("^[a-z]{4}0[a-z0-9]{6}$", RegexOption.IGNORE_CASE)
@@ -91,6 +92,7 @@ object SecretGuard {
       return "This field is for a password, code, card, UPI or bank detail. Those are never typed by the assistant."
     }
     val t = foldDigits(text.trim())
+    if (SPACED_SHORT.matches(t)) return "That looks like a one-time code. Codes are never typed by the assistant."
     if (containsCardNumber(t)) return "That contains a card number. Card details are never typed."
     if (!plainNumberIsFine(field, t) && (ONLY_CODE.matches(t) || FOUR_FIVE.matches(t) || redactCodes(t) != t)) {
       return "That looks like (or contains) a one-time code. Codes are never typed by the assistant."
