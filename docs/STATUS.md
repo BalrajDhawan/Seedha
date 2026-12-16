@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M5 — Safety: **STOPPED at the 5-round limit** (round 5 CHANGES_REQUESTED, 1 MUST) — round 6 (scoped fix, QUESTIONS 15 option a) in progress |
+| Current milestone | M5 — Safety: **STOPPED at the 5-round limit** (round 5 CHANGES_REQUESTED, 1 MUST) — **STOPPED after the extra round 6** (final fresh review CHANGES_REQUESTED, `docs/review/M5-round6.md`) — handed back to the owner (QUESTIONS 16) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -12,7 +12,7 @@
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST) — **stop rule reached** (see "M5 stopped" below). **Needs a new APK** (native safety guard, Undo countdown, grants, withheld screens, code hiding) |
-| Next | M5 round 6 + final fresh review; phone checkpoints 1 + 2 with the checkpoint-2 APK (owner); checkpoint 3 needs an M5 APK after the M5 merge |
+| Next | Owner decides QUESTIONS 16 (M5); phone checkpoints 1 + 2 with the checkpoint-2 APK (owner); checkpoint 3 needs an M5 APK after the M5 merge |
 
 ## M5 stopped at the 5-round limit (plain words)
 **What happened:** M5 (the safety rules) went through 5 review rounds, the most the project rules allow without asking you. Each round closed the problems found, and each round the reviewer found a new, smaller way a payment button could be mistaken for an ordinary button. Round 1 had 5 required fixes; rounds 2–5 had 2, 1, 1 and 1.
@@ -24,6 +24,13 @@
 **Why it matters less than it sounds, and why it still must be fixed:** real money still needs your UPI PIN, which the agent can never type; but the project rule is that payment buttons are blocked natively in every mode, so it cannot ship like this.
 
 **Decision (QUESTIONS 15, answered by the session watcher on the owner's behalf; owner to confirm):** option (a) — one more short round 6, scoped to this gap only, then a final review by a fresh reviewer. If round 6 fails, stop and hand back to the owner.
+
+**Round 6 result (final fresh review, `docs/review/M5-round6.md`): CHANGES_REQUESTED, handed back to the owner.**
+- The round-6 fix works for every card round 5 named, with every separator tried, in both layers (the reviewer compiled the Kotlin rule separately and got the same answer as JS on 68 labels).
+- **Still open (MUST-1, SAFE-3):** the one remaining exception — "a chat message asking *you* for money" — is checked on the last field only, so a first-person word there hides the payment card: "To: Rahul Sharma · Send ₹500 · Note: mujhe wapas dena" or "… · Note: pay me back" is treated as an ordinary tap in both layers. Real money still needs the UPI PIN (never typed), but the rule "payment buttons blocked in every mode" is broken.
+- **MUST-2 (docs only):** round 6 did not update `safety.md`, TRACEABILITY and STATUS test counts.
+- SAFE-1, 2, 4, 5, 6 hold in each layer on its own; U1–U7 still usable.
+- **Pattern:** every round since round 3 found a new way around an *exception* to the payment rule (short labels, speaker prefixes, first-person requests). See QUESTIONS 16 for the suggested way to end this.
 
 ## M5 — Safety (rounds 1–5)
 **Round 5 (review M5-round4, 1 MUST), in plain words:**
