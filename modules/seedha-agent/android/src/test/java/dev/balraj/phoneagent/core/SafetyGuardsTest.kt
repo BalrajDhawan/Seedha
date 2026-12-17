@@ -3,6 +3,7 @@ package dev.balraj.phoneagent.core
 import dev.balraj.phoneagent.core.guard.ActionGuard
 import dev.balraj.phoneagent.core.guard.GrantStore
 import dev.balraj.phoneagent.core.guard.IntentGuard
+import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.SafetyLists
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
 import dev.balraj.phoneagent.core.guard.TapClassifier
@@ -40,7 +41,8 @@ class SafetyGuardsTest {
     grant: Boolean = false,
     pkg: String = "com.whatsapp",
     nav: Boolean = false,
-  ) = TapPolicy.decide(TapPolicy.Input(pkg, classes, screen, H, nav, command, policy, grant))
+    money: Boolean = false,
+  ) = TapPolicy.decide(TapPolicy.Input(pkg, classes, screen, H, nav, command, policy, grant, money))
 
   private fun blocked(d: TapPolicy.Decision, error: String = "BLOCKED_ACTION"): String {
     assertTrue("expected Block, got $d", d is TapPolicy.Decision.Block)
@@ -49,16 +51,46 @@ class SafetyGuardsTest {
   }
 
   @Test fun paymentButtonsAreRefusedInEveryModeEvenWithAGrant() {
-    val pay = TapClassifier.classify("Proceed to pay ₹499", null, null, "in.amazon.mShop.android.shopping")
+    val pay = TapClassifier.classify("Proceed to pay", null, null, "x.shop")
     for (p in listOf(SafetyPolicy.DEFAULT, auto)) {
-      assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(pay), p, grant = true, pkg = "in.amazon.mShop.android.shopping")))
+      assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(pay), p, grant = true, pkg = "x.shop")))
     }
     // A harmless child text, but the clickable parent Android really clicks is the Pay bar (review SHOULD-2).
     val child = TapClassifier.classify("₹499", null, null)
     val parent = TapClassifier.classify("1 item ₹499 Proceed to pay", null, "checkout_bar")
     assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(child, parent), pkg = "x.shop")))
-    // Hand-off to a payment app.
+    // Hand-off to a payment app, and a payment app's icon on a launcher (never opened, QUESTIONS 16).
     assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(TapClassifier.classify("Continue with PhonePe", null, null)), pkg = "x.shop")))
+    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(TapClassifier.classify("PhonePe", "PhonePe", null, "com.google.android.apps.nexuslauncher")), pkg = "com.google.android.apps.nexuslauncher")))
+  }
+
+  /** Owner decision 2026-12-17 (QUESTIONS 16): payments paused. */
+  @Test fun moneyOnScreenOrAPaymentTaskStopsEveryTapEvenOrdinaryOnesAndWithAGrant() {
+    for (p in listOf(SafetyPolicy.DEFAULT, auto)) {
+      assertEquals(MoneyGuard.MONEY_MESSAGE, blocked(decide(listOf(TapClassifier.NORMAL), p, money = true)))
+      assertEquals(MoneyGuard.MONEY_MESSAGE, blocked(decide(listOf(send), p, grant = true, money = true)))
+      assertEquals(MoneyGuard.PAYMENT_TASK_MESSAGE, blocked(decide(listOf(TapClassifier.NORMAL), p, command = "Send ₹500 to Rahul")))
+      assertEquals(MoneyGuard.PAYMENT_TASK_MESSAGE, blocked(decide(listOf(TapClassifier.NORMAL), p, command = "rahul ko paise bhejo")))
+    }
+    // A chat message about money in the window stops the task too (false stops are fine).
+    val chat = RawNode<String>(ref = "r", left = 0, top = 0, right = 1080, bottom = 2400, children = listOf(
+      RawNode(ref = "m", text = "Rahul: send me 500 rupees please", left = 0, top = 100, right = 1080, bottom = 200),
+    ))
+    assertTrue(MoneyGuard.windowShowsMoney(chat))
+    // Hidden (not visible) elements count too: fail closed.
+    val hidden = RawNode<String>(ref = "r", left = 0, top = 0, right = 1080, bottom = 2400, children = listOf(
+      RawNode(ref = "m", desc = "Total ₹499", visible = false, left = 0, top = 0, right = 0, bottom = 0),
+    ))
+    assertTrue(MoneyGuard.windowShowsMoney(hidden))
+    val plain = RawNode<String>(ref = "r", left = 0, top = 0, right = 1080, bottom = 2400, children = listOf(
+      RawNode(ref = "m", text = "10 minute meditation · 2.3M views · 10K likes", left = 0, top = 100, right = 1080, bottom = 200),
+    ))
+    assertFalse(MoneyGuard.windowShowsMoney(plain))
+    // Typing: refused with money on screen, during a payment task, and in a payment app.
+    val p = SafetyPolicy.DEFAULT
+    assertEquals(ActionGuard.Verdict.Block("BLOCKED_ACTION", MoneyGuard.MONEY_MESSAGE), ActionGuard.checkTypeText(false, "entry", "hi", "com.whatsapp", p, "WhatsApp Mom hi", moneyOnScreen = true))
+    assertEquals(ActionGuard.Verdict.Block("BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE), ActionGuard.checkTypeText(false, "entry", "hi", "com.whatsapp", p, "UPI Rahul 500"))
+    assertEquals(ActionGuard.Verdict.Block("BLOCKED_APP", MoneyGuard.PAYMENT_MESSAGE), ActionGuard.checkTypeText(false, "entry", "hi", "net.one97.paytm", p, "hi"))
   }
 
   @Test fun askFirstNeedsAGrantForThatElement() {
@@ -104,11 +136,11 @@ class SafetyGuardsTest {
   @Test fun offLimitsAppsAndTheKillSwitch() {
     val normal = listOf(TapClassifier.NORMAL)
     blocked(decide(normal, pkg = "com.google.android.apps.authenticator2"), "BLOCKED_APP")
-    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(normal, pkg = "com.phonepe.app")))
+    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(normal, pkg = "com.phonepe.app"), "BLOCKED_APP"))
     blocked(decide(normal, SafetyPolicy.DEFAULT.copy(agentDisabled = true)))
     val remote = SafetyPolicy.fromMap(mapOf("disabledApps" to listOf("com.whatsapp"), "paymentApps" to listOf("com.example.bank")))
     blocked(decide(normal, remote), "BLOCKED_APP")
-    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(normal, remote, pkg = "com.example.bank")))
+    assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(normal, remote, pkg = "com.example.bank"), "BLOCKED_APP"))
   }
 
   @Test fun remoteListsCanOnlyAddAndBadValuesFallBackToSafeDefaults() {

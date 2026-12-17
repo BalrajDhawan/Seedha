@@ -27,11 +27,24 @@ object ActionGuard {
   /**
    * M5: the full typing check — never into a password field, never into a field for codes, PINs,
    * card / UPI / bank details, and never a value that looks like one ([SecretGuard]); never in an
-   * off-limits app or while the agent is switched off ([policy]).
+   * off-limits app or while the agent is switched off ([policy]); never during a payment task or
+   * with money on the screen (payments paused).
    */
-  fun checkTypeText(isPasswordField: Boolean, fieldLabel: String, text: String, pkg: String, policy: SafetyPolicy): Verdict {
+  fun checkTypeText(
+    isPasswordField: Boolean,
+    fieldLabel: String,
+    text: String,
+    pkg: String,
+    policy: SafetyPolicy,
+    command: String? = null,
+    moneyOnScreen: Boolean = false,
+  ): Verdict {
     if (policy.agentDisabled) return Verdict.Block("BLOCKED_ACTION", "The assistant is switched off for now.")
+    // Payments paused (owner decision, QUESTIONS 16): a payment task, a payment app, money on screen.
+    if (MoneyGuard.isPaymentCommand(command)) return Verdict.Block("BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
+    if (policy.isPaymentApp(pkg)) return Verdict.Block("BLOCKED_APP", MoneyGuard.PAYMENT_MESSAGE)
     if (policy.withheld(pkg) != null) return Verdict.Block("BLOCKED_APP", "The assistant does not type in this app.")
+    if (moneyOnScreen) return Verdict.Block("BLOCKED_ACTION", MoneyGuard.MONEY_MESSAGE)
     checkTypeText(isPasswordField).let { if (it is Verdict.Block) return it }
     SecretGuard.typingRefusal(fieldLabel, text)?.let { return Verdict.Block("BLOCKED_ACTION", it) }
     return Verdict.Allow

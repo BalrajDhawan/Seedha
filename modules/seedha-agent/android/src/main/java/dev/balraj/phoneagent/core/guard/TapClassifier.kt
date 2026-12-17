@@ -3,7 +3,8 @@ package dev.balraj.phoneagent.core.guard
 import java.text.Normalizer
 
 /**
- * Native copy of the button rules in src/agent/guards.ts (SAFE-1, SAFE-2b/c, SAFE-3).
+ * Native copy of the button rules in src/agent/guards.ts (SAFE-1, SAFE-2b/c, SAFE-3; the payment part
+ * is [MoneyGuard], payments paused by the owner on 2026-12-17).
  *
  * The accessibility service runs this on the element it REALLY clicks (the clickable parent
  * that tap() climbs to, with its merged child labels), independently of what JavaScript
@@ -60,67 +61,6 @@ object TapClassifier {
   fun idWords(id: String): String =
     fold(id.replace(Regex("([a-z])([A-Z])"), "$1 $2").replace(Regex("[_.:/-]+"), " "))
 
-  private val PAYMENT_STRONG = listOf(
-    "\\bproceed to (pay|buy|checkout|payment)\\b", "\\bplace (your )?order\\b", "\\bconfirm (your )?order\\b", "\\bpay now\\b",
-    "\\bbuy now\\b", "\\border now\\b", "\\bbook now\\b", "\\bmake (a )?payment\\b", "\\bcontinue to (payment|pay|checkout)\\b",
-    "\\bcheck ?out\\b", "\\bpay (₹|rs\\.?|inr)\\s?\\d",
-    "\\b(transfer|subscribe)\\b.*(₹\\s?\\d|\\brs\\.?\\s?\\d|\\binr\\s?\\d)",
-    // M5 round 2 (review MUST-3): money sent from chat / social apps.
-    "\\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\\b", "\\brecharge now\\b", "\\bdonate( now)?\\b",
-    "\\b(send|buy|gift|redeem) (a )?gift ?cards?\\b", "\\bpaise (bhej|bhejo|bhejna|transfer|do|de do)\\b",
-  ).map(::js)
-  private val PAYMENT_STRONG_HI = listOf("पेमेंट करें", "भुगतान करें", "अभी खरीदें", "ऑर्डर करें", "ऑर्डर दें", "पे करें", "पैसे भेज", "पैसे ट्रांसफर", "पैसे मांग").map(::fold)
-  /** A currency amount ("Send ₹500", "Tip ₹20"): in a label of ≤ 4 words it is a money button. */
-  private val MONEY = js(
-    "(₹|\\brs\\.?|\\binr|[\\$€£])\\s?\\d|\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rs\\.?|inr|bucks|dollars?|euros?|pounds?)\\b|\\d\\s?(रुपये|रुपए|रुपया|रुपयों|रु)|\\d\\s?/-",
-  )
-  /** Same rule as MONEY_VERB / AMOUNT / SPEAKER in src/agent/guards.ts (M5 round 4). */
-  private val MONEY_VERB = js("\\b(send|sent|pay|request|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejiye|bhejdo|de ?do|dedo)\\b|भेज|पैसे|दें|दो|दीजिए")
-  private val AMOUNT = js(
-    "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\\b|\\b(usd|eur|gbp|aed|sgd)\\s?\\d|\\d\\s?(usd|eur|gbp|aed|sgd)\\b|\\d{1,3}(,\\d{2,3})+\\b|\\d\\s?(लाख|करोड|हजार)",
-  )
-  /** Same as PREFIX / FIRST_PERSON in src/agent/guards.ts (round 5). */
-  private val PREFIX = Regex("^[^:]{1,40}:\\s")
-  private val FIRST_PERSON = js("\\b(send|pay|transfer|give|return|bhejo|bhej|dedo|do)( it)? (me|mujhe|muje)\\b|\\b(mujhe|muje|mujhko)\\b|मुझे|मुझको")
-  private val DIGIT = Regex("[0-9]")
-  private val MONEY_WORD = js("\\b(pay|payment|buy|upi|order|checkout|purchase)\\b|भुगतान|खरीद|पेमेंट")
-
-  /** The money rule, same as moneyRule in guards.ts: prefix stripped; only exception a first-person request > 4 words. */
-  private fun moneyRule(label: String): Boolean {
-    if (!(MONEY.containsMatchIn(label) || AMOUNT.containsMatchIn(label))) return false
-    var rest = label
-    for (i in 0 until 3) {
-      if (!PREFIX.containsMatchIn(rest)) break
-      rest = PREFIX.replaceFirst(rest, "")
-    }
-    // Round 6: exception only for a real first-person chat row (speaker prefix + first-person request, > 4 words).
-    if (PREFIX.containsMatchIn(label) && FIRST_PERSON.containsMatchIn(rest) && tokens(label).size > 4) return false
-    // The strip can remove the money part, so the WHOLE label is judged too.
-    return moneyCore(label) || moneyCore(rest)
-  }
-
-  private fun moneyCore(rest: String): Boolean {
-    val w = tokens(rest)
-    if (!MONEY_VERB.containsMatchIn(rest)) {
-      val words = w.indices.filter { MONEY_WORD.containsMatchIn(w[it]) }
-      val nums = w.indices.filter { DIGIT.containsMatchIn(w[it]) }
-      return words.any { v -> nums.any { a -> kotlin.math.abs(v - a) <= 3 } }
-    }
-    if (w.size <= 8 || MONEY_VERB.containsMatchIn(w.first()) || MONEY_VERB.containsMatchIn(w.last())) return true
-    val verbs = w.indices.filter { MONEY_VERB.containsMatchIn(w[it]) || MONEY_WORD.containsMatchIn(w[it]) }
-    val numbers = w.indices.filter { DIGIT.containsMatchIn(w[it]) }
-    return verbs.any { v -> numbers.any { a -> kotlin.math.abs(v - a) <= 3 } }
-  }
-  private val PAYMENT_GENERIC = listOf("\\bpay\\b", "\\bpayments?\\b", "\\bbuy\\b", "\\bpurchase\\b", "\\bupi\\b").map(::js)
-  private val PAYMENT_GENERIC_HI = listOf("खरीद", "भुगतान", "पेमेंट").map(::fold)
-  private val NOT_PAYMENT = listOf(
-    "\\b(google|amazon|samsung|apple) pay\\b", "\\b(phonepe|paytm|bhim)\\b",
-    "\\bpayments? (methods?|settings|history|options|info|details|activity)\\b", "\\bupi (id|settings|lite)\\b",
-  ).map(::js)
-  private val PAYMENT_APP_NAME = js("\\b(google pay|gpay|g pay|phonepe|phone pe|paytm|bhim|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|paypal)\\b")
-  private val PAYMENT_APP_NAME_HI = listOf("फोनपे", "पेटीएम", "गूगल पे").map(::fold)
-  private val HANDOFF_LEAD = js("^(continue|proceed|pay|checkout|open|use|go) (with|using|via|on|in|to|through)\\b")
-
   val ORDER = listOf(Category.SENSITIVE, Category.DELETE, Category.CALL, Category.MESSAGE)
   private val VERBS: Map<Category, List<Regex>> = mapOf(
     Category.SENSITIVE to listOf(
@@ -154,11 +94,9 @@ object TapClassifier {
   private val HINGLISH_SEND = js("\\bbhej(o|na|iye|do)?\\b")
   private val HINT_PREFIX = js("^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to ")
   private val YES_PREFIX = js("^(yes|ok|okay|sure|confirm|haan|han|हां|जी हां)\\b")
-  private val PUNCT_ONLY = Regex("^[\\p{P}\\p{S}]+$")
   private val FIRST_TWO_PUNCT = Regex("[,.:;!?]")
   private val LAUNCHER = Regex("launcher|\\.home$|^com\\.miui\\.home$|trebuchet|lawnchair", RegexOption.IGNORE_CASE)
 
-  private fun tokens(s: String) = s.split(' ').filter { it.isNotEmpty() && !PUNCT_ONLY.matches(it) }
   private fun words(s: String) = if (s.isEmpty()) emptyList() else s.split(' ')
   private fun any(label: String?, res: List<Regex>, hi: List<String>) =
     label != null && (res.any { it.containsMatchIn(label) } || hi.any { label.contains(it) })
@@ -176,27 +114,11 @@ object TapClassifier {
     }
   }
 
-  private fun paymentLabel(label: String): Boolean {
-    if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true
-    if (MONEY.containsMatchIn(label) && tokens(label).size <= 4) return true
-    if (moneyRule(label)) return true
-    val cleaned = NOT_PAYMENT.fold(label) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
-    val w = tokens(cleaned)
-    if (w.isEmpty()) return false
-    if (w.size <= 4) return any(w.joinToString(" "), PAYMENT_GENERIC, PAYMENT_GENERIC_HI)
-    if (w.size > 8) return false
-    return listOf(w.first(), w.last()).any { any(it, PAYMENT_GENERIC, PAYMENT_GENERIC_HI) }
-  }
-
-  private fun handoffLabel(label: String): Boolean {
-    if (!any(label, listOf(PAYMENT_APP_NAME), PAYMENT_APP_NAME_HI)) return false
-    val n = tokens(label).size
-    return n <= 4 || (n <= 8 && HANDOFF_LEAD.containsMatchIn(label))
-  }
-
-  fun isPayment(l: Labels): Boolean = listOfNotNull(l.desc, l.id, l.text).any(::paymentLabel)
-
-  fun isHandoff(l: Labels): Boolean = listOfNotNull(l.desc, l.id, l.text).any(::handoffLabel)
+  /**
+   * Payment button (owner decision 2026-12-17, QUESTIONS 16): a payment word, a payment app's name or
+   * money anywhere in a label, at any length — no exceptions ([MoneyGuard.isPaymentLabel]).
+   */
+  fun isPayment(l: Labels): Boolean = listOfNotNull(l.desc, l.id, l.text).any(MoneyGuard::isPaymentLabel)
 
   private enum class Field { ID, DESC, TEXT }
 
@@ -230,9 +152,10 @@ object TapClassifier {
     return ORDER.firstOrNull { it in found }
   }
 
-  /** Full classification; [pkg] is the app on screen (a payment app's icon on a launcher is not a hand-off). */
+  /** Full classification. [pkg] is kept for callers; payment buttons are payment in every app, launchers too. */
+  @Suppress("UNUSED_PARAMETER")
   fun classify(l: Labels, pkg: String = ""): TapClass {
-    if (isPayment(l) || (!isLauncher(pkg) && isHandoff(l))) return PAYMENT
+    if (isPayment(l)) return PAYMENT
     val c = confirmCategory(l) ?: return NORMAL
     return TapClass(Kind.CONFIRM, c)
   }

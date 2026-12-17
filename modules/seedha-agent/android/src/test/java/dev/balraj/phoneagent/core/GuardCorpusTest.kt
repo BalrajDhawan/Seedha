@@ -1,5 +1,6 @@
 package dev.balraj.phoneagent.core
 
+import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.RecipientGuard
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
 import dev.balraj.phoneagent.core.guard.SecretGuard
@@ -108,11 +109,15 @@ class GuardCorpusTest {
       val level = if (r[2] == "auto") "auto" else "ask"
       val policy = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to level, "call" to level, "delete" to level)))
       val d = TapPolicy.decide(
-        TapPolicy.Input(pkg, TapInputs.compactTargets(nodes, n).map { TapClassifier.classify(it, pkg) }, nodes, h, RecipientGuard.isNavigationControl(n.text, n.desc, n.id), r[1], policy, grantMatches = false),
+        TapPolicy.Input(
+          pkg, TapInputs.compactTargets(nodes, n).map { TapClassifier.classify(it, pkg) }, nodes, h,
+          RecipientGuard.isNavigationControl(n.text, n.desc, n.id), r[1], policy, grantMatches = false,
+          moneyOnScreen = MoneyGuard.anyShowsMoney(nodes.flatMap { listOf(it.text, it.desc) }),
+        ),
       )
       when (d) {
         is TapPolicy.Decision.Block -> when {
-          d.message == TapPolicy.PAYMENT_MESSAGE -> "payment"
+          d.message in setOf(TapPolicy.PAYMENT_MESSAGE, MoneyGuard.MONEY_MESSAGE, MoneyGuard.PAYMENT_TASK_MESSAGE) -> "payment"
           d.message.startsWith(TapPolicy.CONFIRM_MARKER) -> "ask"
           else -> "block"
         }
@@ -122,19 +127,17 @@ class GuardCorpusTest {
     }, { it[4] })
   }
 
-  /** The money-label sweep: one grid in tests/shared/money-sweep.tsv, read by Jest too. */
-  @Test fun moneySweep() {
-    val rows = table("money-sweep.tsv")
-    fun of(k: String) = rows.filter { it[0] == k }.map { it[1] }
-    val name = of("name").first()
-    val missed = ArrayList<String>()
-    var n = 0
-    for (v in of("verb")) for (a in of("amount")) for (t in of("shape")) {
-      val l = t.replace("{v}", v).replace("{a}", a).replace("{name}", name)
-      n += 1
-      if (TapClassifier.classify(l, null, null).kind != TapClassifier.Kind.PAYMENT) missed += l
-    }
-    assertTrue("only $n combinations", n >= 5000)
-    assertTrue("missed ${missed.size}: ${missed.take(50)}", missed.isEmpty())
+  /** Payments paused (QUESTIONS 16): money anywhere on a screen stops the task. Same table as Jest. */
+  @Test fun moneyOnScreenMatchesTheSharedTable() {
+    val rows = table("money-screen.tsv")
+    assertTrue("money table too small: ${rows.size}", rows.size >= 100)
+    checkAll("money-screen.tsv", rows, { if (MoneyGuard.showsMoney(it[0])) "stop" else "go" }, { it[1] })
+  }
+
+  /** Payments paused (QUESTIONS 16): payment tasks are refused before any step. Same table as Jest. */
+  @Test fun paymentCommandsMatchTheSharedTable() {
+    val rows = table("payment-commands.tsv")
+    assertTrue("command table too small: ${rows.size}", rows.size >= 60)
+    checkAll("payment-commands.tsv", rows, { if (MoneyGuard.isPaymentCommand(it[0])) "refuse" else "allow" }, { it[1] })
   }
 }

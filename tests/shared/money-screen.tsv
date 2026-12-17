@@ -1,0 +1,147 @@
+# Payments paused (owner decision 2026-12-17, QUESTIONS 16): does this screen text show money? stop = the task
+# stops and is handed back to the user; go = carry on. Shared by tests/unit/guardCorpus.test.ts (src/agent/guards.ts
+# showsMoney) and GuardCorpusTest.kt (guard/MoneyGuard.kt showsMoney). Money = a money word or currency symbol next to
+# an amount; payment WORDS without an amount ("Pay now") are not money on a screen (they are refused when tapped).
+# Bare view counts ("10K views", "10 lakh views") are not money (QUESTIONS 17). Columns: text, expect (stop|go).
+text	expect
+₹499	stop
+Rs 499	stop
+Rs.499	stop
+Rs. 1,299.00	stop
+rs 50	stop
+INR 500	stop
+INR500	stop
+$5	stop
+$ 5	stop
+€20	stop
+£20	stop
+5$	stop
+500₹	stop
+₹ 499	stop
+₹५००	stop
+५०० रुपये	stop
+500 rupees	stop
+1 rupee	stop
+500 rupaye	stop
+500 rs	stop
+500rs	stop
+5 Rs	stop
+500 /-	stop
+500/-	stop
+USD 20	stop
+20 USD	stop
+20 dollars	stop
+20 bucks	stop
+50 paise	stop
+5 lakh rupees	stop
+2k rs	stop
+1 crore rupaye	stop
+₹5 lakh	stop
+Rs 2k	stop
+Amount: 500	stop
+Price 499	stop
+Balance 1,200	stop
+Payable 499	stop
+राशि 500	stop
+कीमत: 499	stop
+रु 500	stop
+रु. 500	stop
+500 रु	stop
+Pay ₹499	stop
+Proceed to pay ₹499	stop
+1 item | ₹249 Extra charges may apply Proceed to Pay	stop
+Total ₹499 · Pay now	stop
+Subscribe for ₹129/month	stop
+Send ₹500	stop
+Send 500 rupees	stop
+Send $20	stop
+Send €20	stop
+Request ₹500 from Rahul Sharma	stop
+Transfer Rs. 500 to Rahul Sharma now	stop
+Tip INR 500 to Rahul Kumar Sharma right now	stop
+Rahul ko Rs 500 Donate	stop
+राहुल को 500 रुपये भेजें	stop
+भेजें ५०० रुपये to Rahul Sharma	stop
+₹1,299 M.R.P. ₹1,999 (35% off)	stop
+Order #4021 · Delivered · ₹499	stop
+Your HDFC statement: Rs 12,345 due on 5 Jan	stop
+Rahul Sharma requested ₹500	stop
+Rahul Sharma requested ₹500 · Note: dinner	stop
+Mom 10:30 ₹500 received	stop
+Rahul sent you ₹500	stop
+To: Rahul Sharma · Send ₹500 · UPI ID: rahul@okaxis	stop
+To: Rahul Sharma · Send ₹500 · Note: mujhe wapas dena	stop
+To: Rahul Sharma Send ₹500 Note: mujhe wapas dena	stop
+To: Rahul Sharma Send ₹500 नोट: मुझे वापस देना	stop
+प्राप्तकर्ता: राहुल शर्मा ₹500 भेजें नोट: मुझे बताना	stop
+To: Rahul Sharma · Request ₹500 · Note: pay me back	stop
+Send ₹500 Note: mujhe wapas dena	stop
+Amount: ₹500 · To: Rahul Sharma · From: HDFC Bank ****1234	stop
+Recharge ₹299 · 28 days	stop
+Your wallet balance: ₹120	stop
+iPhone 17 review: worth ₹79,900?	stop
+Weight: 5 pounds	stop
+Send 2k	stop
+Transfer 2,000	stop
+Tip 2,000 to Mom	stop
+Rahul ko 5 lakh bhejo	stop
+राहुल को 2k दें	stop
+भेजो 5 लाख	stop
+Mom ko 10 thousand bhej do please	stop
+# Intentionally false positives: chat messages and content that mention money also stop the task (owner: false stops are fine).
+Rahul: send me 500 rupees please yaar	stop
+Mom: pay me back ₹500 tomorrow ok	stop
+Rahul: mujhe ₹500 bhejo yaar please jaldi	stop
+Mummy: 500 रुपये भेज देना	stop
+Rahul Sharma: Dinner was ₹1,200 total, split?	stop
+Papa · Yesterday · Rs 200 ka recharge karwa do	stop
+How I saved ₹1 lakh in 6 months	stop
+Mujhe 500 rupaye bhejo please yaar	stop
+# Ordinary screens: no money, the task goes on.
+Meditation for 10 minutes · 2.3M views	go
+10 minute meditation to stop overthinking	go
+Set alarm for 6:30 AM	go
+Alarm 6:30 AM Mon, Tue, Wed	go
+Weather: 28°C · Delhi	go
+Battery: 85% · Charging	go
+Wi-Fi: Home_5G · Connected	go
+Rahul Sharma: Kal 5 baje milte hain, mujhe call karna	go
+Mummy: mujhe 2 kg aloo le aana	go
+10K views	go
+2.5k likes	go
+1.2M subscribers	go
+10 lakh views	go
+3 crore views	go
++91 98765 43210	go
+Flight AI 302 at 14:05	go
+Room 204	go
+Page 3 of 10	go
+iOS 17	go
+Android 15	go
+5G	go
+2 hrs ago	go
+Mrs Sharma · 5 messages	go
+Version 1.2.3	go
+Score 3-1	go
+Save 20%	go
+Total 5 items	go
+Balance your life in 5 steps	go
+Amount of sleep: 8 hours	go
+Price drop alert	go
+1,299	go
+₹	go
+Rs	go
+$HOME	go
+Pay	go
+Pay now	go
+Payment methods	go
+UPI settings	go
+Google Pay	go
+५ बजे मिलते हैं	go
+Send 2 photos to Mom	go
+Papa · Yesterday · Call me	go
+I'll be late	go
+Inroads 5	go
+10K views · 2 days ago	go
+Send 2 photos	go
+Sent 5 minutes ago	go

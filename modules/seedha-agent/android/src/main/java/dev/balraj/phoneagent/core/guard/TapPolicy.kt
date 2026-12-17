@@ -8,6 +8,8 @@ import dev.balraj.phoneagent.core.screen.CompactNode
  * src/agent/safety/decide.ts; pure Kotlin, JVM-tested (TapPolicyTest).
  *
  *  - Kill switch / blocked / switched-off / payment app on screen: refused.
+ *  - Payments paused (owner decision 2026-12-17, QUESTIONS 16): a payment task command, or money
+ *    anywhere in the window ([Input.moneyOnScreen]) → refused, the task ends.
  *  - Payment button (any of the classified labels — the tapped element, the clickable parent
  *    that really gets the click with its merged labels, and for a gesture every clickable under
  *    the point): refused in every mode.
@@ -17,7 +19,7 @@ import dev.balraj.phoneagent.core.screen.CompactNode
  *    then it runs after the Undo countdown if Undo is on.
  */
 object TapPolicy {
-  const val PAYMENT_MESSAGE = "Payments aren't automated — please finish this yourself."
+  const val PAYMENT_MESSAGE = MoneyGuard.PAYMENT_MESSAGE
   const val CONFIRM_MARKER = "[confirm]"
 
   sealed class Decision {
@@ -44,6 +46,8 @@ object TapPolicy {
     val policy: SafetyPolicy,
     /** A confirmation from the user exists for exactly this element (and is not used up). */
     val grantMatches: Boolean,
+    /** Something in the window shows money ([MoneyGuard.windowShowsMoney]). */
+    val moneyOnScreen: Boolean = false,
   )
 
   fun decide(i: Input): Decision {
@@ -51,7 +55,9 @@ object TapPolicy {
     if (p.agentDisabled) return Decision.Block("BLOCKED_ACTION", "The assistant is switched off for now.")
     if (p.isBlockedApp(i.pkg)) return Decision.Block("BLOCKED_APP", "This app holds passwords or security codes; the assistant never touches it.")
     if (p.isDisabledApp(i.pkg)) return Decision.Block("BLOCKED_APP", "The assistant is switched off for this app for now.")
-    if (p.isPaymentApp(i.pkg)) return Decision.Block("BLOCKED_ACTION", PAYMENT_MESSAGE)
+    if (MoneyGuard.isPaymentCommand(i.command)) return Decision.Block("BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
+    if (p.isPaymentApp(i.pkg)) return Decision.Block("BLOCKED_APP", PAYMENT_MESSAGE)
+    if (i.moneyOnScreen) return Decision.Block("BLOCKED_ACTION", MoneyGuard.MONEY_MESSAGE)
 
     val cls = TapClassifier.worstOf(i.classes)
     if (cls.kind == TapClassifier.Kind.PAYMENT) return Decision.Block("BLOCKED_ACTION", PAYMENT_MESSAGE)

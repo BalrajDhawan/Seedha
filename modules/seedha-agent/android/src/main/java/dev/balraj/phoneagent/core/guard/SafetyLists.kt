@@ -1,12 +1,15 @@
 package dev.balraj.phoneagent.core.guard
 
 /**
- * Built-in app lists, compiled into the APK (SAFE-3, SAFE-4; STATUS carried-forward 7).
+ * Built-in app lists, compiled into the APK (SAFE-3, SAFE-4; STATUS carried-forward 7; owner decision 2026-12-17).
  * Remote config and the user can only ADD to them (via [SafetyPolicy]); nothing can remove a
  * built-in entry. Same lists as src/agent/safety/lists.ts — a Jest test compares the two copies.
  */
 object SafetyLists {
-  /** Payment, UPI, wallet, banking and broker apps: may be opened, then nothing inside is read or touched. */
+  /**
+   * Payment, UPI, wallet, banking and broker apps — a BLOCK list (payments paused, owner decision
+   * 2026-12-17, QUESTIONS 16): never opened, never read, never touched; on screen, the task stops.
+   */
   val BUILTIN_PAYMENT_APPS: Set<String> = setOf(
     "com.google.android.apps.nbu.paisa.user", // Google Pay (India)
     "com.google.android.apps.walletnfcrel", // Google Wallet
@@ -31,6 +34,7 @@ object SafetyLists {
     "money.super.payments", // super.money (UPI) — unverified: owner checks on phone
     "com.zerodha.kite3",
     "com.nextbillion.groww", // unverified: owner checks on phone
+    "in.amazon.mShop.android.shopping", // Amazon shopping (hosts Amazon Pay; QUESTIONS 12/17)
   )
 
   /** Password managers and authenticators: never opened, read or touched. */

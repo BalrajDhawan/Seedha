@@ -25,7 +25,7 @@ data class SafetyPolicy(
   fun isBlockedApp(pkg: String) = pkg in SafetyLists.BUILTIN_BLOCKED_APPS || pkg in extraBlockedApps
   fun isDisabledApp(pkg: String) = pkg in disabledApps
 
-  /** "payment" / "secret" / "disabled" when the app's screen must be withheld, else null. */
+  /** "payment" / "secret" / "disabled" when the app's screen must be withheld, else null (payment apps: never opened, QUESTIONS 16). */
   fun withheld(pkg: String): String? = when {
     isBlockedApp(pkg) -> "secret"
     isDisabledApp(pkg) -> "disabled"
