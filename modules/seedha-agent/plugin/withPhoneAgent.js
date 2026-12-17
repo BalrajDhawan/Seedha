@@ -4,7 +4,10 @@
 //  - permissions: FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, WAKE_LOCK,
 //    RECORD_AUDIO (voice commands, ONB-2c) and REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (ONB-2e: the system
 //    "let this app run in the background" dialog), SET_ALARM (quick actions set_alarm / set_timer)
-//  - a <queries> entry so the agent can open any app with a launcher icon (Android 11+)
+//  - <queries> entries so the agent can open any app with a launcher icon, and the phone's speech
+//    recogniser and text-to-speech engine are visible to the app (Android 11+; CMD-2, CMD-3)
+//  - M6 (CMD-4): AssistActivity, an invisible activity for intent action ASSIST (long-press home once
+//    the user picked the app as the digital assistant) that opens the app on its voice deep link
 //  - string resources for the service label (the brand name) and description
 // Kept in plain CommonJS so app.config.ts can load it without a build step.
 const fs = require('fs');
@@ -53,8 +56,10 @@ function upsertByName(list, item) {
   else list.push(item);
 }
 
-/** Pure manifest edit, exported for unit tests. */
-function applyManifest(manifest) {
+const QUERY_ACTIONS = ['android.speech.RecognitionService', 'android.intent.action.TTS_SERVICE'];
+
+/** Pure manifest edit, exported for unit tests. `assistUri` = the app's `<scheme>://ask?voice=1` link (CMD-4). */
+function applyManifest(manifest, { assistUri } = {}) {
   const root = manifest.manifest;
   root['uses-permission'] = root['uses-permission'] || [];
   for (const p of PERMISSIONS) {
@@ -78,8 +83,15 @@ function applyManifest(manifest) {
     });
   }
 
+  for (const action of QUERY_ACTIONS) {
+    if (!q.intent.some((i) => i.action?.some((a) => a.$['android:name'] === action) && !i.category)) {
+      q.intent.push({ action: [{ $: { 'android:name': action } }] });
+    }
+  }
+
   const app = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
   app.service = app.service || [];
+  app.activity = app.activity || [];
   app.receiver = app.receiver || [];
 
   upsertByName(app.service, {
@@ -121,6 +133,28 @@ function applyManifest(manifest) {
   upsertByName(app.receiver, {
     $: { 'android:name': `${PKG}.StopReceiver`, 'android:exported': 'false' },
   });
+
+  // CMD-4: long-press home → this app, when the user chose it as the digital assistant.
+  if (assistUri) {
+    if (!/^[a-z][a-z0-9+.-]{1,30}:\/\/ask\?voice=1$/.test(assistUri)) throw new Error(`withPhoneAgent: bad assistUri ${assistUri}`);
+    upsertByName(app.activity, {
+      $: {
+        'android:name': `${PKG}.launch.AssistActivity`,
+        'android:exported': 'true',
+        'android:excludeFromRecents': 'true',
+        'android:noHistory': 'true',
+        'android:taskAffinity': '',
+        'android:theme': '@android:style/Theme.Translucent.NoTitleBar',
+      },
+      'intent-filter': [
+        {
+          action: [{ $: { 'android:name': 'android.intent.action.ASSIST' } }],
+          category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
+        },
+      ],
+      'meta-data': [{ $: { 'android:name': 'dev.balraj.phoneagent.ASSIST_URI', 'android:value': assistUri } }],
+    });
+  }
   return manifest;
 }
 
@@ -144,9 +178,11 @@ function applyStrings(strings, { serviceLabel }) {
 
 const withPhoneAgent = (config, props = {}) => {
   const serviceLabel = props.serviceLabel || config.name || 'Phone agent';
+  const scheme = Array.isArray(config.scheme) ? config.scheme[0] : config.scheme;
+  const assistUri = props.assistUri || (scheme ? `${scheme}://ask?voice=1` : undefined);
 
   config = withAndroidManifest(config, (c) => {
-    c.modResults = applyManifest(c.modResults);
+    c.modResults = applyManifest(c.modResults, { assistUri });
     return c;
   });
 

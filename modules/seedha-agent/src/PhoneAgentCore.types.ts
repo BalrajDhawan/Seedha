@@ -48,8 +48,22 @@ export type NativeSafetyPolicy = {
   agentDisabled: boolean;
 };
 
+/**
+ * CMD-2 speech recognition events (SpeechInput.kt). `error` names: NETWORK, AUDIO, CLIENT, NO_SPEECH,
+ * NO_MATCH, BUSY, PERMISSION, LANGUAGE, UNAVAILABLE, UNKNOWN. Every session ends with `end`.
+ */
+export type NativeSpeechEvent =
+  | { type: 'ready' | 'processing' | 'end' }
+  | { type: 'partial'; text: string }
+  | { type: 'final'; text: string | null }
+  | { type: 'error'; error: string };
+
+/** CMD-4: one long-press-the-icon / home-screen shortcut. `uri` must be the app's own `<scheme>://ask` link. */
+export type NativeShortcut = { id: string; label: string; uri: string };
+
 export type PhoneAgentCoreEvents = {
   onStop: (e: { at: number }) => void;
+  onSpeech: (e: NativeSpeechEvent) => void;
   onNativeLoopFinished: (e: { result: string }) => void;
   onServiceStateChanged: (e: { enabled: boolean }) => void;
 };
@@ -126,6 +140,32 @@ export interface PhoneAgentCoreNative {
    */
   awaitLoopbackCallback(port: number, path: string, state: string, timeoutMs: number, returnUrl: string): Promise<NativeLoopbackResult>;
   cancelLoopbackCallback(): void;
+  /** CMD-2: the phone has a speech recogniser. */
+  isSpeechAvailable(): boolean;
+  /** CMD-2: start listening in [language] ("en-IN", "hi-IN", "pa-IN"); results come as `onSpeech` events. */
+  startListening(language: string): void;
+  /** CMD-2: stop and deliver what was heard. */
+  stopListening(): void;
+  /** CMD-2: stop without a result. */
+  cancelListening(): void;
+  /** CMD-2: languages the recogniser supports (Android 13+), or null when the phone can't tell. */
+  getSpeechLanguages(): Promise<string[] | null>;
+  /** CMD-3: speak [text] with the phone's text-to-speech (JS decides what may be spoken). */
+  speak(text: string, language: string): void;
+  stopSpeaking(): void;
+  /** CMD-4: the "Ask <app>" notification. False when notifications are off. */
+  showAskNotification(title: string, voiceLabel: string, typeLabel: string, voiceUri: string, typeUri: string): boolean;
+  hideAskNotification(): void;
+  /** CMD-4: long-press-the-app-icon shortcuts. */
+  setLaunchShortcuts(items: NativeShortcut[]): boolean;
+  /** CMD-4: asks the launcher to add a shortcut to the home screen. */
+  pinShortcut(id: string, label: string, uri: string): boolean;
+  /** CMD-4: the user picked this app as the digital assistant (long-press home). */
+  isDefaultAssistant(): boolean;
+  /** CMD-4: opens the phone's "digital assistant app" setting. False if it has none. */
+  openAssistantSettings(): boolean;
+  /** CMD-5: brings the app to the front on its own ask link (a question waits in the chat). */
+  showApp(uri: string): boolean;
   addListener<K extends keyof PhoneAgentCoreEvents>(
     event: K,
     listener: PhoneAgentCoreEvents[K],

@@ -1,5 +1,7 @@
 import type {
   NativePermissionStates,
+  NativeShortcut,
+  NativeSpeechEvent,
   PhoneAgentCoreNative,
 } from '../../modules/seedha-agent/src/PhoneAgentCore.types';
 
@@ -47,6 +49,23 @@ export type MockControl = {
   command?: string | null;
   /** Result notifications posted (AGT-7). */
   notified?: { title: string; text: string }[];
+  /**
+   * M6 pretend speech recogniser (CMD-2). Each startListening takes the next entry of `results`
+   * (partial = its first word, then final); `error` makes it fail with that name instead;
+   * `waitForStop` holds the final result until stopListening (hold-to-talk); `available: false`
+   * = no recogniser on this phone; `languages` = what getSpeechLanguages answers (default null).
+   */
+  speech?: { results?: string[]; error?: string; waitForStop?: boolean; available?: boolean; languages?: string[] | null };
+  /** Languages startListening was called with, and 'stop' / 'cancel' calls. */
+  listened?: string[];
+  /** Text-to-speech calls (CMD-3). */
+  spoken?: { text: string; language: string }[];
+  /** CMD-4: the "Ask" notification (null when hidden), shortcuts, pin requests, assistant state, showApp calls. */
+  askNotification?: { title: string; voiceLabel: string; typeLabel: string; voiceUri: string; typeUri: string } | null;
+  shortcuts?: NativeShortcut[];
+  pinned?: NativeShortcut[];
+  defaultAssistant?: boolean;
+  shown?: string[];
 };
 
 function control(): MockControl & { opened: string[] } {
@@ -72,6 +91,11 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
   const stopListeners = new Set<(e: { at: number }) => void>();
   const sleepers = new Set<() => void>();
   let loopbackCancelled = false;
+  const speechListeners = new Set<(e: NativeSpeechEvent) => void>();
+  const emitSpeech = (e: NativeSpeechEvent) => speechListeners.forEach((l) => l(e));
+  /** The final text a hold-to-talk session delivers on stopListening. */
+  let heldResult: string | null = null;
+  let listening = false;
   const refused = async () => ({ ok: false, error: 'PERMISSION_MISSING', message: 'Not on an Android phone' });
   /** Screen action: refused unless a test set a pretend screen, then recorded. */
   const act =
@@ -182,10 +206,92 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
     cancelLoopbackCallback: () => {
       loopbackCancelled = true;
     },
-    addListener: ((event: string, listener: (e: { at: number }) => void) => {
+    isSpeechAvailable: () => control().speech?.available !== false,
+    startListening: (language) => {
+      const c = control();
+      (c.listened ??= []).push(language);
+      listening = true;
+      const sp = c.speech ?? {};
+      setTimeout(() => {
+        emitSpeech({ type: 'ready' });
+        if (sp.available === false || sp.error) {
+          listening = false;
+          emitSpeech({ type: 'error', error: sp.available === false ? 'UNAVAILABLE' : sp.error! });
+          emitSpeech({ type: 'end' });
+          return;
+        }
+        const text = sp.results?.shift() ?? null;
+        if (text) emitSpeech({ type: 'partial', text: text.split(' ')[0]! });
+        if (sp.waitForStop) {
+          heldResult = text;
+          return;
+        }
+        setTimeout(() => {
+          if (!listening) return;
+          listening = false;
+          if (text) emitSpeech({ type: 'final', text });
+          else emitSpeech({ type: 'error', error: 'NO_SPEECH' });
+          emitSpeech({ type: 'end' });
+        }, 50);
+      }, 30);
+    },
+    stopListening: () => {
+      (control().listened ??= []).push('stop');
+      if (!listening || control().speech?.waitForStop !== true) return;
+      listening = false;
+      const text = heldResult;
+      heldResult = null;
+      setTimeout(() => {
+        if (text) emitSpeech({ type: 'final', text });
+        else emitSpeech({ type: 'error', error: 'NO_MATCH' });
+        emitSpeech({ type: 'end' });
+      }, 20);
+    },
+    cancelListening: () => {
+      (control().listened ??= []).push('cancel');
+      if (!listening) return;
+      listening = false;
+      heldResult = null;
+      emitSpeech({ type: 'end' });
+    },
+    getSpeechLanguages: async () => control().speech?.languages ?? null,
+    speak: (text, language) => {
+      (control().spoken ??= []).push({ text, language });
+    },
+    stopSpeaking: () => {},
+    showAskNotification: (title, voiceLabel, typeLabel, voiceUri, typeUri) => {
+      const c = control();
+      if (!mockStates().notifications) return false;
+      c.askNotification = { title, voiceLabel, typeLabel, voiceUri, typeUri };
+      return true;
+    },
+    hideAskNotification: () => {
+      control().askNotification = null;
+    },
+    setLaunchShortcuts: (items) => {
+      control().shortcuts = items;
+      return true;
+    },
+    pinShortcut: (id, label, uri) => {
+      (control().pinned ??= []).push({ id, label, uri });
+      return true;
+    },
+    isDefaultAssistant: () => control().defaultAssistant === true,
+    openAssistantSettings: () => opened('assistant'),
+    showApp: (uri) => {
+      (control().shown ??= []).push(uri);
+      return true;
+    },
+    addListener: ((event: string, listener: (e: never) => void) => {
+      if (event === 'onSpeech') {
+        const l = listener as (e: NativeSpeechEvent) => void;
+        speechListeners.add(l);
+        return { remove: () => speechListeners.delete(l) };
+      }
       if (event !== 'onStop') return { remove: () => {} };
-      stopListeners.add(listener);
-      return { remove: () => stopListeners.delete(listener) };
+      const l = listener as (e: { at: number }) => void;
+      stopListeners.add(l);
+      return { remove: () => stopListeners.delete(l) };
     }) as PhoneAgentCoreNative['addListener'],
   };
 }

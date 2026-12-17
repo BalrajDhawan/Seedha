@@ -6,9 +6,12 @@ import android.provider.Settings
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
+import dev.balraj.phoneagent.core.launch.QuickLaunch
 import dev.balraj.phoneagent.core.loopback.LoopbackServer
 import dev.balraj.phoneagent.core.permissions.PermissionProbe
 import dev.balraj.phoneagent.core.screen.ScreenCompactor
+import dev.balraj.phoneagent.core.voice.Speaker
+import dev.balraj.phoneagent.core.voice.SpeechInput
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
@@ -27,6 +30,12 @@ class PhoneAgentModule : Module() {
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   private fun service(): AgentAccessibilityService? = AgentAccessibilityService.instance
+
+  /** CMD-2 / CMD-3: created on first use, released when the module is destroyed. */
+  private var speech: SpeechInput? = null
+  private var speaker: Speaker? = null
+  private fun speechInput(): SpeechInput = speech ?: SpeechInput(context) { sendEvent("onSpeech", it) }.also { speech = it }
+  private fun speakerInstance(): Speaker = speaker ?: Speaker(context).also { speaker = it }
 
   private fun notConnected() = mapOf(
     "ok" to false,
@@ -55,7 +64,7 @@ class PhoneAgentModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PhoneAgentCore")
 
-    Events("onStop", "onNativeLoopFinished", "onServiceStateChanged")
+    Events("onStop", "onNativeLoopFinished", "onServiceStateChanged", "onSpeech")
 
     OnCreate {
       AgentRuntime.onStopPressed = { sendEvent("onStop", mapOf("at" to System.currentTimeMillis())) }
@@ -67,6 +76,10 @@ class PhoneAgentModule : Module() {
       AgentRuntime.onStopPressed = null
       AgentRuntime.onNativeLoopFinished = null
       AgentRuntime.onServiceStateChanged = null
+      speech?.destroy()
+      speech = null
+      speaker?.shutdown()
+      speaker = null
     }
 
     /** True when the system has our service enabled AND it is connected. */
@@ -251,6 +264,81 @@ class PhoneAgentModule : Module() {
 
     Function("getNativeLoopResult") {
       NativeLoopTest.lastResult(context)
+    }
+
+
+    // --- CMD-2 voice input (the phone's own speech recognition) ---
+
+    /** True when the phone has a speech recogniser. */
+    Function("isSpeechAvailable") {
+      try {
+        android.speech.SpeechRecognizer.isRecognitionAvailable(context)
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    /** Starts listening in [language] ("en-IN", "hi-IN", "pa-IN"); results arrive as onSpeech events. */
+    Function("startListening") { language: String ->
+      speaker?.stop() // never listen to our own voice
+      speechInput().start(language)
+    }
+
+    /** Stops listening and delivers what was heard (hold-to-talk release, second tap). */
+    Function("stopListening") {
+      speech?.stop()
+    }
+
+    /** Stops listening without a result. */
+    Function("cancelListening") {
+      speech?.cancel()
+    }
+
+    /** Language tags the recogniser supports (Android 13+), or null when the phone can't tell. */
+    AsyncFunction("getSpeechLanguages") Coroutine { ->
+      speechInput().supportedLanguages()
+    }
+
+    // --- CMD-3 spoken replies (the phone's own text-to-speech) ---
+
+    Function("speak") { text: String, language: String ->
+      speakerInstance().speak(text, language)
+    }
+
+    Function("stopSpeaking") {
+      speaker?.stop()
+    }
+
+    // --- CMD-4 quick launch ---
+
+    Function("showAskNotification") { title: String, voiceLabel: String, typeLabel: String, voiceUri: String, typeUri: String ->
+      QuickLaunch.showAskNotification(context, title, voiceLabel, typeLabel, voiceUri, typeUri)
+    }
+
+    Function("hideAskNotification") {
+      QuickLaunch.hideAskNotification(context)
+    }
+
+    /** Long-press-the-icon shortcuts: a list of {id, label, uri}; only `<scheme>://ask` links. */
+    Function("setLaunchShortcuts") { items: List<Map<String, Any?>> ->
+      QuickLaunch.setShortcuts(context, items)
+    }
+
+    Function("pinShortcut") { id: String, label: String, uri: String ->
+      QuickLaunch.requestPin(context, id, label, uri)
+    }
+
+    Function("isDefaultAssistant") {
+      QuickLaunch.isDefaultAssistant(context)
+    }
+
+    Function("openAssistantSettings") {
+      QuickLaunch.openAssistantSettings(context)
+    }
+
+    /** CMD-5: brings the app to the front on its ask link (a question waits in the chat). */
+    Function("showApp") { uri: String ->
+      QuickLaunch.open(service() ?: context, uri)
     }
 
     /**
