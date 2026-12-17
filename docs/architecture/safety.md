@@ -2,7 +2,7 @@
 
 **In short:** You choose, separately for messages/emails, calls and deleting, whether the assistant asks you first ("About to: send 'I'll be late' to Mom on WhatsApp — Confirm / Cancel", the default) or does it by itself with a 3-second Undo on the floating pill. Some limits stay on whatever you choose: it only messages or calls people you named, forwarding and sending to several chats always ask, and privacy/security settings always ask. **Payments are paused** (your decision, 17 Dec 2026): it refuses any task about paying, sending money, UPI, banking or wallets; it never opens payment, UPI, bank or wallet apps; and if a screen shows money anywhere (an amount with ₹, Rs, $ …), it stops and hands the task back to you — even if that is just a chat message (false stops are fine). Passwords, one-time codes and card/UPI/bank details are never touched. Every rule is checked **twice**: by the app (JavaScript, can be updated over the air) and again by the Android part that actually presses the button (Kotlin, needs a new APK). Both layers are tested against the same tables, so they can't drift apart. Everything the assistant did is kept in an activity log on your phone (last 50 tasks), never uploaded.
 
-Diagram: `../diagrams/agent-loop.drawio` (safety checks and the native guard). Code: `src/agent/safety/`, `src/agent/guards.ts`, `src/agent/loop.ts`; native `modules/seedha-agent/android/.../core/guard/`.
+Diagram: `../diagrams/agent-loop.drawio` (safety checks and the native guard; M6: voice input and clarifying questions enter the same path). Code: `src/agent/safety/`, `src/agent/guards.ts`, `src/agent/loop.ts`; native `modules/seedha-agent/android/.../core/guard/`.
 
 ## The two layers
 | | JavaScript layer (`src/agent/`) | Native layer (`modules/seedha-agent/.../guard/`) |
@@ -86,6 +86,13 @@ Every step becomes one plain line ("Tapped "Send" — confirmed by you", "Typed 
 
 ## Settings (`settings.ts`, `src/app/safety.tsx`)
 `safety.settings.v1` in AsyncStorage: `levels` (message / call / delete: `ask` | `auto`, default `ask`), `undo` (default on), `paymentApps`, `blockedApps`. Anything unreadable becomes the safe default. The screen lists the always-on limits in plain words.
+
+## Voice and the chat (M6)
+- **Voice is only another way to type.** A spoken command or answer becomes text in the same command box and goes through the same `send()` → `runTask` → `runAgent` path as typed text: payment refusal, SAFE-1…6 and both layers apply unchanged (harness: a spoken-style Hindi payment command is refused before any AI call).
+- **Answers to questions (CMD-5) count as the user's words; the AI's questions never do** (`userWords`): the payment refusal and the named-recipient check (JS and native via `setTaskCommand`) read the command plus the answers. A name only the AI mentioned stays "not named" → asks, also in Fully automatic. Answers with codes / card numbers / UPI IDs / IFSC are refused before any AI call.
+- **Questions never ask for secrets or money:** an `ask_user` that asks for a password, PIN, code, card, UPI or bank detail, or mentions money / an amount, is not shown; the task stops.
+- **Spoken replies** never read money amounts or codes (`src/voice/speakable.ts`): a sentence showing money is replaced by "I left out an amount of money."; codes become "a code".
+- **Quick-launch entries only open the app** on its own `<scheme>://ask` link (native `LaunchLogic`, build-time check in the plugin) — they never start a task by themselves; a task still needs the user's command.
 
 ## Known limits (honest)
 - The per-quick-action kill switch is enforced in JS only (the native side sees intents, not tool names; its intents are limited by `IntentGuard` anyway).
