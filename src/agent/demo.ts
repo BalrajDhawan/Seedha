@@ -30,7 +30,7 @@ export function withScreenTap(device: AgentDevice): { device: AgentDevice; lates
       latest = await device.readScreen();
       return latest;
     },
-    tap: (sid, i) => device.tap(sid, i),
+    tap: (sid, i, note) => device.tap(sid, i, note),
     typeText: (sid, i, text) => device.typeText(sid, i, text),
     scroll: (sid, i, dir) => device.scroll(sid, i, dir),
     back: () => device.back(),

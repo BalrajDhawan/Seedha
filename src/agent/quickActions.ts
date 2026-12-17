@@ -239,8 +239,13 @@ export function checkIntentSpec(spec: IntentSpec): string | null {
       const m = /^https:\/\/([^/?#:@]+)(?=[/?#]|$)(\/[^?#]*)?/i.exec(spec.data ?? '');
       const host = m?.[1]?.toLowerCase() ?? '';
       if (!m || !(host in INTENT_HTTPS_HOSTS)) return `host ${host} is not allowed`;
-      const path = INTENT_HTTPS_HOSTS[host];
-      if (path && !(m?.[2] ?? '').startsWith(path)) return `host ${host} is only allowed for ${path}`;
+      const path = m?.[2] ?? '';
+      // M5 (review M4-round2 SHOULD-5): no "..", also percent-encoded; no YouTube redirect links.
+      if (/(^|\/)(\.|%2e){2}(\/|$)/i.test(path) || /%2f|%5c|\\/i.test(path)) return 'path not allowed';
+      if (/youtube\.com$/.test(host) && /^\/redirect(\/|$)/i.test(path)) return 'YouTube redirect links are not allowed';
+      const prefix = INTENT_HTTPS_HOSTS[host];
+      // "/maps" only as a whole path segment: /maps or /maps/… ("/mapsevil" is refused).
+      if (prefix && !(path === prefix || path.startsWith(`${prefix}/`))) return `host ${host} is only allowed for ${prefix}`;
     }
     if (['tel', 'smsto', 'sms'].includes(scheme) && !/^[a-z]+:(\+|%2B)?[0-9]{3,20}$/i.test(spec.data ?? '')) {
       return 'only a plain phone number is allowed';
@@ -249,4 +254,26 @@ export function checkIntentSpec(spec: IntentSpec): string | null {
   if (spec.package !== undefined && !INTENT_PACKAGES.includes(spec.package)) return `package ${spec.package} is not allowed`;
   for (const k of Object.keys(spec.extras ?? {})) if (!INTENT_EXTRA_KEYS.includes(k)) return `extra ${k} not allowed`;
   return spec.fallback ? checkIntentSpec(spec.fallback) : null;
+}
+
+/** Apps a quick-action intent can land in (SAFE-5: a switched-off app target is refused). */
+const HOST_PACKAGES: Record<string, string> = {
+  'www.youtube.com': PKG.youtube,
+  'm.youtube.com': PKG.youtube,
+  'youtube.com': PKG.youtube,
+  'www.instagram.com': PKG.instagram,
+  'instagram.com': PKG.instagram,
+  'wa.me': PKG.whatsapp,
+  'www.google.com': PKG.maps,
+  'maps.google.com': PKG.maps,
+};
+export function intentTargetPackages(spec: IntentSpec): string[] {
+  const out = new Set<string>();
+  for (let s: IntentSpec | undefined = spec; s; s = s.fallback) {
+    if (s.package) out.add(s.package);
+    const host = /^https:\/\/([^/?#:@]+)/i.exec(s.data ?? '')?.[1]?.toLowerCase();
+    if (host && HOST_PACKAGES[host]) out.add(HOST_PACKAGES[host]!);
+    if (/^(google\.navigation|geo):/i.test(s.data ?? '')) out.add(PKG.maps);
+  }
+  return [...out];
 }

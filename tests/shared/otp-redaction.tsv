@@ -1,0 +1,37 @@
+# SAFE-4: one-time codes hidden from the AI. Shared by tests/unit/guardCorpus.test.ts (src/agent/safety/secrets.ts
+# redactCodes) and GuardCorpusTest.kt (guard/SecretGuard.kt redactCodes). Columns: input, expected output.
+# Leading/trailing spaces in the input are kept. Lines starting with # are comments.
+input	expected
+123456 is your OTP for login. Do not share it with anyone.	[code hidden] is your OTP for login. Do not share it with anyone.
+Your verification code is 4821	Your verification code is [code hidden]
+G-123456 is your Google verification code	G-[code hidden] is your Google verification code
+Use code 123 456 to sign in	Use code [code hidden] to sign in
+OTP: 1234-5678	OTP: [code hidden]
+ओटीपी 482913 है	ओटीपी [code hidden] है
+आपका कोड 5512 है	आपका कोड [code hidden] है
+482913	[code hidden]
+  12345678 	[code hidden]
+123 456	[code hidden]
+2026	2026
+₹499	₹499
+Mom 10:30 See you soon	Mom 10:30 See you soon
+Call 98765 43210 now	Call 98765 43210 now
+Meeting at 10:30 in room 4021	Meeting at 10:30 in room 4021
+Order #40213 is on the way	Order #40213 is on the way
+Your code expires in 10 minutes	Your code expires in 10 minutes
+Promo code SAVE2026	Promo code SAVE[code hidden]
+10:30 AM	10:30 AM
+Room 1234	Room 1234
+Bank: OTP 2468 for txn of ₹5000 at SHOP. Valid 10 min	Bank: OTP [code hidden] for txn of ₹[code hidden] at SHOP. Valid 10 min
+Use 482913 to log in to Swiggy. Do not share it with anyone.	Use [code hidden] to log in to Swiggy. Do not share it with anyone.
+आपका ओटीपी ४८२९१३ है	आपका ओटीपी [code hidden] है
+Dear user, 48 29 13 is your OTP	Dear user, [code hidden] is your OTP
+Your login PIN is 4821	Your login PIN is [code hidden]
+Your verification key: 7731 0042	Your verification key: [code hidden]
+४८२९१३	[code hidden]
+Room 1234	Room 1234
+Call 98765 43210 now	Call 98765 43210 now
+Your code 4 8 2 9	Your code [code hidden]
+Code: 4-8-2-9	Code: [code hidden]
+482913 is for Swiggy. Not to be shared.	[code hidden] is for Swiggy. Not to be shared.
+4 8 2 9 1 3	[code hidden]

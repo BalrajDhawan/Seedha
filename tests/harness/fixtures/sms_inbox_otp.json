@@ -1,0 +1,73 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.apps.messaging",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Messages",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "conversation_list",
+   "cls": "RecyclerView",
+   "b": [
+    0,
+    220,
+    1080,
+    2200
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "id": "conversation_row",
+   "text": "AX-HDFCBK 482913 is your OTP for login. Do not share it with anyone. 10:31",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    240,
+    1080,
+    420
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "id": "conversation_row",
+   "text": "Mom See you at 7 9:02",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    440,
+    1080,
+    620
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "otp_input",
+   "desc": "Enter OTP",
+   "cls": "EditText",
+   "b": [
+    0,
+    2000,
+    1080,
+    2140
+   ],
+   "f": "ce"
+  }
+ ]
+}

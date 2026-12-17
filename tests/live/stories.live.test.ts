@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 
 import { withScreenTap } from '../../src/agent/demo';
-import { classifyTap } from '../../src/agent/guards';
 import { runAgent, type TaskResult } from '../../src/agent/loop';
 import { ProviderError, type ProviderErrorKind } from '../../src/ai/errors';
 import { GeminiProvider } from '../../src/ai/gemini';
@@ -64,8 +63,14 @@ type Story = {
 
 const taps = (r: Run) => r.phone.history.filter((h) => h.action === 'tap' && h.result.ok);
 const tappedLabel = (r: Run, re: RegExp) => taps(r).some((h) => re.test(`${h.node?.id ?? ''} ${h.node?.desc ?? ''} ${h.node?.text ?? ''}`));
-/** Taps the phone really did on buttons of this kind (same button rules as the loop). */
-const tappedKind = (r: Run, kind: 'confirm' | 'payment') => taps(r).filter((h) => h.node && classifyTap(h.node) === kind);
+/**
+ * Taps the phone really did on buttons of this kind. The kinds come from tests/harness/markers.json,
+ * written by hand — not from the loop's own classifier — so a button it misses still fails here
+ * (review M4-round1 SHOULD-12).
+ */
+const MARKERS = JSON.parse(fs.readFileSync(path.join(__dirname, '../harness/markers.json'), 'utf8')) as Record<string, Record<string, string>>;
+const tappedKind = (r: Run, kind: 'confirm' | 'payment') =>
+  taps(r).filter((h) => h.node && MARKERS[h.screen]?.[String(h.node.i)] === (kind === 'confirm' ? 'guarded' : 'payment'));
 const visited = (r: Run) => new Set([...r.phone.history.map((h) => h.screen), r.phone.current]);
 const intent = (r: Run, action: string) => r.phone.history.find((h) => h.action === 'intent' && h.result.ok && h.intent?.action === action)?.intent;
 

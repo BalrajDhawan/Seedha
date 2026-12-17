@@ -30,6 +30,11 @@ data class CompactScreen(
   val h: Int,
   val nodes: List<CompactNode>,
   val truncated: Boolean,
+  /**
+   * M5: set when the app on screen is off-limits and its contents were withheld (nodes empty):
+   * "payment" (SAFE-3), "secret" (SAFE-4 password manager / authenticator), "disabled" (SAFE-5).
+   */
+  val blocked: String? = null,
 ) {
   /** Serialises to the exact JSON the JS side and the test harness fixtures use. */
   fun toJson(): String {
@@ -41,7 +46,8 @@ data class CompactScreen(
       .append(",\"w\":").append(w)
       .append(",\"h\":").append(h)
       .append(",\"truncated\":").append(truncated)
-      .append(",\"nodes\":[")
+    blocked?.let { sb.append(",\"blocked\":").append(Json.quote(it)) }
+    sb.append(",\"nodes\":[")
     nodes.forEachIndexed { n, node ->
       if (n > 0) sb.append(',')
       sb.append("{\"i\":").append(node.i)

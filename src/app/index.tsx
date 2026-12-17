@@ -9,6 +9,7 @@ import { isAiPracticeVisible, runPractice } from '../ai/practice';
 import { brand } from '../brand';
 import { runSandboxDemo } from '../agent/demo';
 import { addToHistory, loadHistory, type HistoryItem } from '../agent/history';
+import { loadSafetySettings } from '../agent/safety/settings';
 import { runTask } from '../agent/task';
 import type { RunOptions, TaskResult } from '../agent/loop';
 import { buildInfo } from '../config/build';
@@ -70,6 +71,8 @@ export default function Home() {
       try {
         const r = await runTask({
           command: text,
+          // SAFE-1: the user's levels (Settings → Safety); Ask first if never set.
+          safety: await loadSafetySettings(AsyncStorage),
           device: createNativeDevice(),
           ai: active,
           config: () => getRemoteConfigClient().current.config,
@@ -216,6 +219,9 @@ export default function Home() {
               <Text style={ui.muted}>{h.summary}</Text>
             </View>
           ))}
+          <Link href="/activity" style={ui.link} testID="go-activity-home">
+            Activity log
+          </Link>
         </View>
       )}
 

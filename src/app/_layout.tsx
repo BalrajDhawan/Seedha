@@ -62,6 +62,8 @@ function Gate() {
         <Stack.Screen name="permissions" options={{ title: 'Phone setup' }} />
         <Stack.Screen name="tutorial" options={{ title: 'Try these first' }} />
         <Stack.Screen name="display" options={{ title: 'Text and display' }} />
+        <Stack.Screen name="safety" options={{ title: 'Safety' }} />
+        <Stack.Screen name="activity" options={{ title: 'Activity log' }} />
         <Stack.Screen name="ai" options={{ title: 'AI connection' }} />
         <Stack.Screen name="ai-help/[provider]" options={{ title: 'Get a key' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete my account' }} />

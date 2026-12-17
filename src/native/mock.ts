@@ -39,6 +39,12 @@ export type MockControl = {
   actions?: string[];
   /** How the pill confirmation answers (default 'unavailable'). */
   confirm?: 'confirm' | 'cancel' | 'timeout' | 'unavailable';
+  /** Last confirmation question shown on the pill (M5). */
+  asked?: string[];
+  /** Safety policy pushed to the native guard (M5). */
+  policy?: unknown;
+  /** Command given to the native recipient check (M5). */
+  command?: string | null;
   /** Result notifications posted (AGT-7). */
   notified?: { title: string; text: string }[];
 };
@@ -103,7 +109,16 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
     home: act('home'),
     openApp: act('openApp'),
     openIntent: act('openIntent'),
-    askConfirmation: async () => control().confirm ?? 'unavailable',
+    askConfirmation: async (question) => {
+      (control().asked ??= []).push(question);
+      return control().confirm ?? 'unavailable';
+    },
+    setSafetyPolicy: (policy) => {
+      control().policy = policy;
+    },
+    setTaskCommand: (command) => {
+      control().command = command;
+    },
     notifyResult: (title, text) => {
       (control().notified ??= []).push({ title, text });
     },

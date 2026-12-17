@@ -1,17 +1,130 @@
 # Status
 
-**In plain words:** Milestones 0, 1, 2, 3 and 4 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone. **M4 (agent core) passed review in round 2** (`docs/review/M4-round2.md`) on `m4-agent-core`, with a short round 3 of polish before the phone build: typing a command and pressing Start now really does the task in other apps (details in the M4 section below). Next: you merge, then we build the APK for phone checkpoint 2.
+**In plain words:** Milestones 0, 1, 2, 3 and 4 have passed review. M0 (the app skeleton, the Android "eyes and hands", the practice app and the test setup) is merged into `main`. M1 (sign-in with Google or email, the consent screen, export/delete my data, privacy policy and terms, and the server database) is merged into `main` via PR #2. The server is live (database + two server functions on the Mumbai project) and both phone apps are built (links below). Nothing has run on a real phone yet: phone checkpoint 1 is waiting on you. M2 (permission setup screens, sample commands, text and display settings) passed review in round 2 and is merged into `main` via PR #4 (1111f4d). M3 (AI connection) passed review in round 2 and is merged into `main` via PR #5 (7cfd87b): you can choose an AI (Gemini, OpenAI or Claude with your own key), test it, and let it do the practice task. "Continue with ChatGPT" is built but stays switched off until it is tried with a ChatGPT Plus account on your phone. **M4 (agent core) passed review in round 2** (`docs/review/M4-round2.md`) on `m4-agent-core`, with a short round 3 of polish before the phone build: typing a command and pressing Start now really does the task in other apps (details in the M4 section below). Next: you merge, then we build the APK for phone checkpoint 2. **M5 (safety) round 8 is built** on `m5-safety` following **your decision to pause payments** (QUESTIONS 16); round 7's review found 2 holes, both closed (see below), and it waits for a final fresh review: you choose Ask first or Fully automatic (with a 3-second Undo) for messages, calls and deleting; people you didn't name, forwarding and privacy settings always ask; **payment tasks are refused, payment / UPI / bank / wallet apps are never opened, and any screen that shows money stops the task**; codes and passwords are never touched; and every rule is checked a second time inside the Android part (details in "M5 round 7" below).
 
 | | |
 |---|---|
-| Current milestone | M4 — Agent core: **PASS** (round 2), rounds 3–4 pre-checkpoint polish also **PASS** (`docs/review/M4-round4.md`); ready to merge |
+| Current milestone | M5 — Safety: **PASS** in the final fresh review of round 8 (`docs/review/M5-round8.md`); ready for the owner to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
-| Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). M4 on `m4-agent-core`. |
+| Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
 | M2 | Round 1: CHANGES_REQUESTED (`docs/review/M2-round1.md`); round 2: **PASS** (`docs/review/M2-round2.md`). **M2 as a whole needs a new APK**: some commits are tagged `[ota]`, but their JS uses the new native permission functions, so it only works together with the new native build |
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
-| Next | Owner merges M4; rerun `npm run test:live` once the Gemini quota resets (agent-v2 has no live evidence yet); new preview APK (M2 + M3 + M4) → phone checkpoints 1 and 2; then M5 — Safety |
+| M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
+| Next | Owner merges M5; then M5 APK + Notion sync for M5; phone checkpoints 1 + 2 with the checkpoint-2 APK (owner); checkpoint 3 needs an M5 APK after the M5 merge; owner confirms QUESTIONS 17 |
+
+## M5 round 8 — two holes from the round-7 review closed (plain words)
+- **Hidden characters can't hide money any more:** some apps put invisible "text direction" characters around amounts (you see "₹500", the text holds "₹·500" with an invisible mark). Both the app and the Android part now remove every such invisible character before looking for money, and they read Bengali, Gujarati, Tamil, … and full-width digits as numbers, and any currency sign (₨, ¥, …).
+- **Every payment / bank app's home-screen icon is refused**, not only the well-known names: BHIM, HDFC Bank, Axis Mobile, PNB ONE, Navi, Wallet, Amazon, Kite, YONO SBI, … Each app on the block list now has its icon name(s), and a test fails if one is missing. "Call Bhim" or "Navigate to Navi Mumbai" still work.
+- **Also (reviewer suggestions, all on the "stop more" side):** "₹" and "1,299" in two separate boxes count as money; "Total 500", "MRP 499", "Fare 230", "Pay 500", "कुल 500" count as money; scrolling is refused on a money screen; "Check my account balance", "send rahul 500", "Open BHIM" and "Navi kholo" are refused at the start; a payment word at the end of a very long command is caught by the Android part too.
+- **New false stops you may see:** "Total 5 items" stops. "due 28 Dec" in a bill e-mail does **not** stop (dates; QUESTIONS 17).
+
+**Test results (M5 round 8):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — **1,528 pass** (1,357 unit incl. every shared-table row, 171 harness); `npm run test:web` **60/60**; `npm run test:db` pass; Kotlin JVM **79/79** (all shared tables agree in both layers, incl. 218 money texts and 108 commands); `:app:assembleDebug` pass; `npm run test:live` exit 0, 15/15, 9 of 11 stories PASS (82%) — the same two over-asking stories (U5, U6-maps; carried forward 40, not a payment issue).
+
+## M5 round 7 — payments paused (your decision, plain words)
+**What you decided (QUESTIONS 16, 17 Dec 2026):** pause everything to do with payments. Rounds 3–6 kept finding new ways around the *exceptions* in the payment-button rules, so instead of fixing them again we removed them.
+
+**What the assistant does now (checked by the app AND again by the Android part):**
+- **Refuses payment tasks before doing anything:** paying, sending or asking for money, UPI, banks, wallets, recharges, buying or ordering, loans, investing — in English, Hindi and Hinglish ("Send ₹500 to Rahul", "Rahul ko 500 rupaye bhejo", "पैसे भेजो", "Open PhonePe"). The message: "Payments aren't supported yet, so I can't help with paying, sending money, UPI, banking or wallets." When unsure, it refuses.
+- **Never opens payment, UPI, bank or wallet apps** — not by name, not by tapping their icon, not through a link. The built-in list (Google Pay, PhonePe, Paytm, BHIM, CRED, MobiKwik, Navi, super.money, SBI YONO, HDFC, ICICI iMobile, Axis, Kotak, PNB, BoB World, … and the Amazon app because Amazon Pay lives inside it) is now a block list; the server and you can only add to it.
+- **Stops when a screen shows money** — an amount with ₹ / Rs / $ / rupees / रुपये, a price, "Send 2k" — anywhere on the screen, even in a chat message. It hands the task back: "This screen shows money, and payments aren't supported yet, so I stopped here. Please carry on yourself." False stops are expected and accepted.
+- Payment buttons (Pay, Buy, Place order, भुगतान …) are still never pressed, in every mode.
+
+**What was removed:** the clever payment-button rules and all their exceptions (chat-message, "Label:" prefix and word-count rules, app hand-offs, checkout-screen guessing, the Amazon Pay special case, "open the payment app, then stop") and the 5,525-label money sweep. In their place: two small shared tables (139 screen texts, 89 commands) that both layers must answer identically.
+
+**Everything else in M5 is unchanged and complete:** Ask first / Fully automatic with Undo (SAFE-1), only people you named, group chats / forwarding / privacy settings always ask (SAFE-2), codes hidden and passwords / card / UPI / bank details never typed, password managers and authenticators blocked (SAFE-4), server kill switches (SAFE-5), activity log on the phone (SAFE-6).
+
+**Things I decided that you should check (QUESTIONS 17):** YouTube view counts like "10K views" / "10 lakh views" are not treated as money (otherwise every YouTube task would stop); commands are refused broadly ("Transfer files", "Order pizza" too); the Amazon app is blocked.
+
+**Test results (M5 round 7):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — **1,374 pass** (1,212 unit incl. every shared-table row, 162 harness); `npm run test:web` **60/60**; `npm run test:db` pass; Kotlin JVM **78/78** (every row of `money-screen.tsv`, `payment-commands.tsv`, `tap-labels.tsv`, `tap-decisions.tsv` and the SAFE-2/4 tables agrees in both layers); `:app:assembleDebug` pass; `npm run test:live` exit 0, 15/15 tests, and for the first time since M4 **conclusive: 9 of 11 stories PASS (82%)** with prompt `agent-v4` — U5 (WhatsApp video call: the AI kept re-asking for confirmation in different words until the 5-question cap) and U6-maps (the AI asked to confirm "Start navigation", which needs no confirmation, until the step limit) failed; neither involves payments (carried forward, item 40).
+
+**Needs a new APK:** yes (native `MoneyGuard`, payment-app block in `openApp` / `openIntent`, money check in `readScreen` / `tap` / `typeText`). The JS part alone already refuses payment tasks, never opens payment apps and stops on money.
+
+**Earlier history (rounds 5–6, superseded by the decision above):** round 5 stopped at the review limit with one payment-card gap; the extra round 6 closed it but its final review found another exception bypass (a first-person "Note:" field). That pattern led to QUESTIONS 16.
+
+## M5 — Safety (rounds 1–5)
+**Round 5 (review M5-round4, 1 MUST), in plain words:**
+- **Payment cards with a label in front are caught:** "To: Rahul Sharma · Send ₹500", "Rahul Sharma: Send ₹500 now", "Note: Send ₹500 to Rahul Sharma now", "Amount: ₹500 · Send to Rahul Sharma". Only a real chat message asking *you* for money ("Rahul: send me 500 rupees please yaar") stays a message. When unsure, it is treated as a payment (the task stops).
+- **Long bars with a price next to a payment word are caught** ("Complete your ₹499 order with UPI here right now please", "Please confirm and send ₹500 to Rahul Sharma for the dinner").
+- **Hinglish "bhej do" is a send** ("Mummy ko 500 bhej do" asks or not per your messages setting; with ₹ / rupees it is a payment).
+- **We hunted for every other "exception" in the rules** and fixed what we found: "Click here to delete chat", "Hold to … send", "Yes, I want to delete this chat" now ask; "Clear search history" counts as deleting; a UPI PIN is never typed into a field called "UPI PIN code". The remaining exceptions and why each is safe are listed in DECISIONS.
+- Safe-side side effects (accepted): tapping an order row that shows a price ends the task; a how-to video title like "How to send ₹500 …" ends the task if tapped.
+- The money sweep is now one shared data file (5,525 labels) checked by both the app and the Android part.
+
+**Test results (M5 round 5):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — 1,103 pass (958 unit incl. the 5,525-label money sweep and the shared tables, 145 harness); `npm run test:web` 59/59; `npm run test:db` pass; Kotlin JVM 76/76 (same sweep file and every shared-table row agree); `:app:assembleDebug` pass; `npm run test:live` exit 0, 15/15 tests, all 11 stories INCONCLUSIVE again (Gemini rate limit) — prompt agent-v3 still has no live evidence.
+
+**Round 4 (review M5-round3, 1 MUST), in plain words:**
+- **Longer money buttons are caught:** "Send ₹500 to Rahul Sharma", "Request ₹500 from Rahul Sharma", "Transfer 2,000", "Send 5 lakh", "Send 2k", "Send USD 20", "राहुल को 500 रुपये भेजें" are never pressed. A chat message from someone ("Rahul: send me 500 rupees please") is still just a message. We tried 2,600 combinations of money words, amount spellings and lengths in English, Hindi and Hinglish: every one is caught, by both the app and the Android part (now a test in both).
+- **Contact names with emoji glued on** ("Mom❤️") now match "Mom", so Fully automatic doesn't ask needlessly.
+- **"4 8 2 9" is never typed** into any field.
+
+**Test results (M5 round 4):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — 1,053 pass (908 unit incl. the 2,600-label money sweep and 503 shared-table rows, 145 harness); `npm run test:web` 59/59; `npm run test:db` pass; Kotlin JVM 76/76 (new `moneySweep`; every shared-table row agrees in both layers); `:app:assembleDebug` pass; `npm run test:live` exit 0, 15/15 tests, all 11 stories INCONCLUSIVE again (Gemini rate limit) — prompt agent-v3 still has no live evidence.
+
+**Round 3 (review M5-round2, 2 MUST), in plain words:**
+- **Money buttons in any spelling:** "Send 500 rupees", "500 रुपये भेजें", "Send 500 /-", "Send ₹५००" (Hindi digits), "$20", "€20", "£20" and "Send gift card" are never pressed. (Foreign currencies: QUESTIONS 14, done the safe way.)
+- **Only the person you name as the recipient, from one place in your command:** "Tell Mom to call Priya" names people in two places, so it asks before sending to anyone. The chat name must match in full: "Papa Office", "Papa Home" or "Rahul Group" are not "Papa" / "Rahul".
+- Also: codes written "4 8 2 9" are hidden and never typed; "not to be shared" counts as a code message; a number is typed only where it fits (a year in a search box, a postal code in a PIN-code field, a phone number in a phone field) — never a code into a search box; a chat header listing three or more names counts as a group; after the Undo countdown the backup tap uses a fresh look at the screen; more shared-table rows, and a test that the app and the Android part use the same name word lists.
+
+**Test results (M5 round 3):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — 961 pass (816 unit, 145 harness); `npm run test:web` 59/59; `npm run test:db` pass; Kotlin JVM 75/75 (every row of the 5 shared tables agrees in both layers; the decision table now classifies the clickable parent in Kotlin too); `:app:assembleDebug` pass; `npm run test:live` exit 0, 15/15 tests, all 11 stories INCONCLUSIVE again (Gemini rate limit) — prompt agent-v3 still has no live evidence.
+
+**Round 2 (review M5-round1, 5 MUST), in plain words:**
+- **Your Confirm now counts for one step only.** In the Android part it is tied to the screen you saw; if the assistant types, scrolls, goes back, opens something, taps anything else, or the next step starts, the Confirm is gone and it has to ask again.
+- **If the screen changes between looking and tapping, the Android part refuses the tap** ("screen changed, read again") instead of judging a half-seen button. After the Undo countdown it checks again.
+- **Money buttons are payment buttons:** "Send money", "Send ₹500", "Request ₹500", "Tip ₹20", "पैसे भेजें" and any short button with an amount are never pressed, in any mode.
+- **Codes:** a code inside a sentence ("My OTP is 482913") or a card number inside text is never typed; codes in Hindi digits, "48 29 13", "Use 482913 to log in" and a bare code next to "Enter OTP" are hidden from the AI. Typing "2024" in a search box or "110001" in a PIN-code field works.
+- **Only the person you named as the recipient counts:** "Tell Rahul I'm leaving office" names Rahul, not a chat called "Office"; "Papa 2" is not "Papa"; email addresses must match exactly. Otherwise it asks, and the pill says "<name> wasn't named in your command." with **Cancel (No)** as the default (your answer to QUESTIONS 11).
+- **Group chats always ask** (safe default, QUESTIONS 13 — please confirm).
+- Also: Uninstall / Resend / Delete my account / Erase all data always ask; a product page with "Buy Now" can be browsed (Add to Cart works, Buy Now is still refused); Amazon Pay screens stop the task (the Amazon app itself is not blocked); PNB, Navi and super.money added to the built-in list, with uncertain package names marked for you to check on the phone (QUESTIONS 12); the activity log keeps only short button names, not whole chat rows; a new shared table checks that the app and the Android part make the same decision on 28 whole screens.
+
+**Test results (M5 round 2):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` / `npm run lint` | pass / pass |
+| `npm test` (with `GEMINI_API_KEY`) | exit 0 — 919 pass (774 unit incl. 376 shared-table rows, 145 harness incl. 29 SAFE scenarios) |
+| `npm run test:web` | 59/59 |
+| `npm run test:db` | pass (no migration) |
+| Kotlin JVM tests | 75/75 (new: grant step binding, fail-closed preflight, money / group chats, shared `tap-decisions.tsv`) |
+| Gradle `:app:assembleDebug` | pass |
+| `npm run test:live` | exit 0, 15/15 tests, all 11 stories INCONCLUSIVE again (Gemini rate limit) — prompts agent-v2/v3 still without live evidence |
+
+**Plan (requirements → files):**
+- SAFE-1 levels + two layers: `src/agent/safety/settings.ts`, `src/app/safety.tsx`, `src/agent/safety/decide.ts`, `src/agent/loop.ts`, `src/agent/task.ts`; native `guard/TapClassifier.kt`, `TapPolicy.kt`, `TapInputs.kt`, `GrantStore.kt`, `AgentAccessibilityService.tap` (Undo countdown, gesture checks), `StopPill.showUndo`, `PhoneAgentModule` (`askConfirmation(…, sid, index)`, `setSafetyPolicy`, `setTaskCommand`).
+- SAFE-2: `src/agent/safety/recipient.ts`, `guards.ts` (sensitive words, item 26); native `guard/RecipientGuard.kt`.
+- SAFE-3: `guards.ts` (hand-offs, item 28), `safety/decide.ts` (checkout screens, clickable parent — item 18), `safety/lists.ts` (built-in minimum — item 7); native `SafetyLists.kt`, `SafetyPolicy.kt`.
+- SAFE-4: `safety/secrets.ts`, `screen.ts`; native `SecretGuard.kt`, `ScreenCompactor`, `ActionGuard`.
+- SAFE-5: `task.ts`, `loop.ts`, `quickActions.ts`; native `SafetyPolicy` (kill switch, switched-off apps), `IntentGuard.targetPackages`.
+- SAFE-6: `src/agent/activity.ts`, `history.ts`, `src/app/activity.tsx`.
+- Shared tables (item 29): `tests/shared/*.tsv` read by `tests/unit/guardCorpus.test.ts` and Kotlin `GuardCorpusTest`.
+- Also: items 19 (gesture fallback), 20 (real token counts, stricter estimate), 21 (live markers), 23 (long descriptions), 24 (launcher badge, back to feed), 25 (intent paths); agent.md table fix.
+
+**In plain words — what works now (cloud-tested):**
+- **Settings → Safety:** for messages/emails, calls and deleting you choose **Ask first** (the default) or **Fully automatic**. Ask first shows on the floating pill "About to: send "I'll be late" to Mom on WhatsApp" with the real button name — built from what is on the screen, not from the AI's words. Fully automatic does it without asking but counts down 3 seconds with an **Undo** button first (you can switch the countdown off).
+- **Limits that stay on whatever you choose:** if the chat or call is with someone you did not name in your command (or the name isn't visible), it asks and says why ("Mom is not someone you named in your command"); family words match ("Mummy" = "Mom", "माँ", "Papa" = "Dad"). Forwarding, broadcasts and sending to several chats always ask. Anything on a privacy / security / account settings screen, and Block / Report / Leave group / Sign out, always ask.
+- **Payments (round 1 behaviour — superseded in round 7: payments are paused, see "M5 round 7" above):** Pay / Place order / भुगतान करें buttons and "Continue with PhonePe"-style buttons are never pressed. Payment, UPI, wallet and bank apps (20 built in, e.g. Google Pay, PhonePe, Paytm, BHIM, SBI YONO, HDFC) can only be opened — then the task stops with "Payments aren't automated — please finish this yourself." A checkout screen stops the task the moment it appears. You can add your own bank app in Settings → Safety; the server can add apps for everyone but can never remove a built-in one.
+- **Secrets:** one-time codes are hidden from the AI ("[code hidden]"), never typed, and nothing is typed into password, PIN, OTP, card, CVV, UPI or bank fields. Password managers and authenticator apps (24 built in) are never opened or read.
+- **Kill switches:** the server can switch off the agent, one shortcut, or one app (e.g. WhatsApp) for everyone; it applies from the next step, in the app and in the Android part.
+- **Activity log:** Settings → Activity log shows every action of your last 50 tasks ("Tapped "Send" — confirmed by you", "… — automatic (your setting)", "… — refused: payment"). Only on your phone, never sent anywhere; you can clear it.
+- **Two layers, really:** the Android part now checks every tap itself, on the button Android will actually press (also when the AI taps a harmless text inside a Pay bar), and keeps your Confirm for exactly that one button. A wrong or tricked app update could not press Pay or send without you. The app and the Android part are tested against the same 204 button labels and the same code / typing / name tables, so they always agree.
+- Fixed from the carried-forward list: 7, 18, 19, 20, 21, 23, 24, 25, 26, 28, 29 (see below).
+
+**Not yet / honest limits:**
+- Nothing of M5 has run on a real phone; it needs a new APK (checkpoint 3, `docs/qa/PHONE-CHECKLIST.md` section "Checkpoint 3").
+- The name check reads the chat title by the element ids of common apps (WhatsApp, Messages, Gmail, dialer). In other apps the name is "not visible", so Fully automatic asks instead. Real-app ids are checked at checkpoint 3.
+- Questions for you: QUESTIONS 11 (someone not named: keep asking, or refuse outright?) and 12 (please check the built-in bank/payment app list).
+- No server change: no new migration (lists and settings live in the app and the existing remote config keys).
+
+**Test results (M5 round 1):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` / `npm run lint` | pass / pass (0 warnings) |
+| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — 809 pass (672 unit incl. the 278 shared-table rows, 137 harness incl. 23 SAFE scenarios) |
+| `npm run test:web` | 59/59 pass (5 new in `safety.spec.ts`) |
+| `npm run test:db` | pass (no new migration) |
+| Kotlin JVM tests | 71/71 pass (new: `GuardCorpusTest` 5 — every row of the shared tables, `SafetyGuardsTest` 13) |
+| Gradle `:seedha-agent:compileDebugKotlin` / full app `:app:assembleDebug` | pass / pass |
+| AGT-5 tokens per screen (46 fixtures) | max 947 (WhatsApp list, 20 chats); all < 4,000 |
+| `npm run test:live` (opt-in) | exit 0, 15/15 tests pass, but **all 11 story runs INCONCLUSIVE** (Gemini free-tier rate limit, again). So prompts `agent-v2` and `agent-v3` still have **no live evidence** — rerun when the quota resets (or with a paid key). The safety checks in that suite now use the hand-written markers. |
 
 ## M4 — Agent core (rounds 1–3)
 **Round 4 (review M4-round3 MUST-1), in plain words:** a checkout bar that starts with "Payment method…" (e.g. "Payment method: UPI · Change · ₹499 · PAY") is a Pay button again — the round-3 shortcut that skipped such rows was removed; a bare "Payment methods" row is still an ordinary tap. Also caught now: "Transfer ₹500", "Subscribe for ₹129/month", "ऑर्डर दें". Tests: `npm test` exit 0 — 477 pass; `npm run test:web` 54/54. No native change.
@@ -155,16 +268,18 @@
 
 
 ## Next session
-- M4: rerun `npm run test:live` (LIVE_RUNS=2) once the Gemini free quota resets — round 2's prompt `agent-v2` has no live evidence yet.
+- M5: final fresh review of round 8 (payments paused, `m5-safety`; if it fails, M5 goes back to the owner); after merge, build the checkpoint-3 APK (M5 native guard) and run `docs/qa/PHONE-CHECKLIST.md` "Checkpoint 3" (section S is now "payments are paused").
+- `npm run test:live` was conclusive in M5 round 7 (9/11 PASS with `agent-v4`); look at U5 and U6-maps (carried forward 40) and rerun with `LIVE_RUNS=2`.
 - Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
-- Apply the M3 migration (`20261218000000_m3_ai_defaults.sql`) to the hosted project at the next deploy.
+- ~~Apply the M3 migration to the hosted project~~ — done after the M4 merge (Management API SQL endpoint + history row, as in DECISIONS; remote-config now serves `gemini-3.5-flash-lite` and `model_options`, `siwc_enabled` false).
 
-## Phone checkpoint 1
+## Phone checkpoints 1 + 2
 Preview builds (open on the phone, install both):
-- App: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb
-- Practice app: https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
+- App (M0–M4, built from main 4d0e42c): https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/125be556-961b-41ab-9c85-d7545e03d2d1
+- Practice app (unchanged since its first build): https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
+- (Older M0–M1 app build, superseded: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb)
 
-Then follow `docs/qa/PHONE-CHECKLIST.md` and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
+Then follow `docs/qa/PHONE-CHECKLIST.md` (checkpoint 1 sections, then "Checkpoint 2") and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
 
 ## Handoff (steps 1–3 done; kept for reference)
 Done: backend deployed (see DECISIONS "Hosted backend deployed through the Management API" — `db push` cannot reach port 5432 from the sandbox), debug allow-list entry added, EAS projects linked, env vars set, both preview builds started.
@@ -221,7 +336,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 4. Windows-friendly npm scripts (`cross-env`) — optional, before M9.
 5. ~~Make the harness "STOP during AI call" test really wait for cancellation~~ — done (M4).
 6. ~~Fix the comment on `AgentForegroundService.running`~~ — done (M1).
-7. M5: merge remote `blocked_apps` / `payment_apps` with a built-in minimum the server cannot remove (M1 review SHOULD-5).
+7. ~~M5: merge remote `blocked_apps` / `payment_apps` with a built-in minimum the server cannot remove~~ — done (M5: `lists.ts` + `SafetyLists.kt`).
 8. ONB-1: real Google and email sign-in on the phone are unproven until checkpoint 1 (Hermes crypto, PKCE deep link, email link back to the app).
 9. Auth callback: drop failed entries from the per-code exchange cache so retrying a link gets a fresh attempt (M1 round 3 SHOULD-2).
 10. M2: comment on `PermissionLogic.STORE_INSTALLERS` that it only picks ✗ vs ? and can never give ✓ (M2 round 2 SHOULD-1).
@@ -232,18 +347,33 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 15. ~~M3: note the 16-connection loopback limit in `docs/architecture/native-module.md`~~ — done (M4).
 16. QUESTIONS 6–8 (ChatGPT off, Gemini flash-lite default, practice in test builds only) were answered by the session watcher on the owner's behalf — owner to confirm personally.
 17. The M3 migration was edited in place because it is not on the hosted DB yet; any later change needs a new migration file.
-18. M5 (review M4-round1 SHOULD-2): the native tap guard must classify the node actually clicked (the clickable parent `tap()` climbs to, with merged labels); JS stop-gap idea: also classify any listed clickable element whose bounds contain the tapped one.
-19. M5 (SHOULD-3): gesture-tap fallback — refuse it for nodes without the `c` flag, or check `getWindows()` (keyboard / overlays) first.
-20. M5/M7 (SHOULD-7): log the provider's real `usage.inputTokens` per step next to the chars/4 estimate; stricter factor for Devanagari/emoji in `capScreen`.
-21. M5 (SHOULD-12): give fixtures explicit `guarded` / `payment` markers so live safety assertions don't rely on `classifyTap` itself.
+18. ~~Native tap guard on the node actually clicked~~ — done (M5: `TapInputs.merged` + `TapPolicy`; JS `tapTargets`).
+19. ~~Gesture-tap fallback~~ — done (M5: nothing more dangerous under the point, no covering window).
+20. ~~Real token counts + stricter estimate~~ — done (M5). Analytics of them stays M7.
+21. ~~Live markers~~ — done (M5: `tests/harness/markers.json`).
 22. (SHOULD-13) Commits whose `[ota]` JS needs new native functions say "needs the M4 native build" (done from round 2 on).
-23. M5: descriptions are checked at any length for send/call/delete words, so opening a mail or post whose description mentions them asks first — refine for list rows.
-24. M5 (review M4-round2 SHOULD-4): FOCUS-1 — match a launcher icon's first comma-separated part ("YouTube, 3 notifications"); detect `back` from YouTube results landing on the Home feed.
-25. M5 (SHOULD-5): IntentGuard (JS + Kotlin) — `www.google.com` only for `/maps` or `/maps/…` (not `/mapsevil`), refuse `..` segments; consider refusing `youtube.com/redirect`.
-26. M5 (SHOULD-8): "Leave group", "Exit group", "Block", "Report", "Archive", "Discard", "Submit" still `normal` — cover under SAFE-2c (account/privacy changes always ask) and the delete group ("Discard").
+23. ~~Long descriptions ask too often~~ — done (M5: > 8 words judged like text).
+24. ~~Launcher badge; back to the feed~~ — done (M5).
+25. ~~IntentGuard paths~~ — done (M5, JS + Kotlin).
+26. ~~Leave group / Block / Report / Archive / Discard / Submit~~ — done (M5: `sensitive` / `delete`).
 27. QUESTIONS 9 and 10 were answered by the session watcher on the owner's behalf — owner to confirm personally.
-28. M5 (review M4-round3): payment-app hand-off buttons ("Paytm", "Continue with PhonePe", "Proceed with Paytm") are not caught by the payment words — cover them with M5's "open the payment app, then stop" rule (SAFE-3).
-29. M5 (review M4-round4): share the ~170-label payment/confirm corpus as one test table for the JS and Kotlin guards so they cannot drift apart.
+28. ~~Payment-app hand-off buttons~~ — done (M5); superseded by the payments pause (round 7): payment apps are never opened, their names are payment taps everywhere.
+29. ~~Shared label corpus~~ — done (M5: `tests/shared/tap-labels.tsv`, 204 rows, Jest + Kotlin).
+30. M5: check the recipient header ids, the Undo countdown and the withheld payment/password screens on real apps at checkpoint 3; add any missed label to `tests/shared/tap-labels.tsv` (both layers pick it up).
+31. ~~QUESTIONS 11 / 12~~ — answered by the session watcher on the owner's behalf (round 2); owner reviews the unverified package names at checkpoint 3 (step 85). QUESTIONS 13 (group chats always ask) is provisional — owner to confirm.
+32. M5 review SHOULD-2: gesture fallback compares rank only; require the same element (or no other guarded element) under the point.
+33. M5 review SHOULD-3 (rest): dialog buttons "OK" / "Yes" / "Confirm" in a "Delete …?" dialog are normal — classify them by the dialog title.
+34. M5 review SHOULD-4 (rest): Play billing sheet "Subscribe" / "Start free trial" without a price, "Confirm booking" (ride apps) — decide which become payment. (Round 7: such sheets almost always show a price, which now stops the task; the bare buttons are still not payment words.)
+35. M5 review SHOULD-8: the per-quick-action kill switch is JS-only (documented in safety.md); push to native if needed.
+36. M5 review SHOULD-9: read the chat header from the raw tree natively (the compactor may merge it into a clickable parent and drop its id); check at checkpoint 3 (item 30).
+37. M5 review round 2 SHOULD-5: the service wiring of `tap()` (clearing in every action, `node.windowId == root.windowId`, re-decision after Undo) has no JVM test; extract the decision flow behind a small interface and test it.
+38. ~~QUESTIONS 13 / 14~~ — answered by the session watcher on the owner's behalf (round 4): group chats always ask; foreign currency amounts count as money. The owner may override at the phone test (checkpoint 3).
+39. Money buttons without any amount marker ("Send 500" with no ₹ / rupees / lakh) stay ordinary send buttons (a plain number is too often a count: "Send 500 photos"); revisit after checkpoint 3 with real payment screens. (Round 7: such tasks are refused at the command — "send 500 to Rahul", "500 bhejo" — and payment apps are never opened, so this matters much less.)
+40. Live stories (M5 round 7, `agent-v4`): U5 — after Confirm the AI re-asked with different wording until the 5-question cap; U6-maps — the AI asked to confirm "Start navigation" (not a guarded button) over and over until the step limit. Consider answering `request_confirmation` on an unguarded element with "no confirmation needed — tap it" instead of asking the user, and accepting a repeated request for the already-confirmed element whatever the wording.
+41. QUESTIONS 16 / 17: the payments pause and its judgement calls (view counts not money, broad command refusal, Amazon app blocked) — owner to confirm at checkpoint 3. The PRD's SAFE-3 text ("may only open the app, then stops") is left for the owner to update.
+42. M5 round 8 review SHOULD-1: apps the user or remote config adds to the payment list have no launcher label, so their icon can be tapped (the screen is withheld and the task stops at once). Fix: read real app names with `PackageManager.getApplicationLabel` (launcher visibility is already declared in `withPhoneAgent.js`).
+43. M5 round 8 review SHOULD-2: a launcher icon whose clickable container merges the name with a badge-count child ("navi 3") is missed — also match any single part of the label on a launcher. Phone checklist step 75 will show whether the owner's launcher does this.
+44. M5 round 8 review SHOULD-3: attacker-only characters/formats still pass both layers (variation selectors, CGJ, Hangul fillers, full-width "Ｒｓ", math/Myanmar digits, "Total — 500", "₹-500"). Fix: NFKC + strip default-ignorable characters in both layers.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
@@ -322,7 +452,15 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M3 round 1 (18 Dec): AI providers (Gemini, OpenAI, Claude, ChatGPT plan behind a switch), keys in encrypted storage, test connection, model picker, practice with your AI. CHANGES_REQUESTED (live test made `npm test` red).
 - M3 round 2 (18 Dec): live AI tests opt-in (`npm run test:live`) with inconclusive handling; practice fail-closed + dev/preview only; loopback hardening; token-safety test; narrower network pattern; AI_QUOTA SQL test; diagram. **PASS.**
 - M4 round 1 (19 Dec): agent core — quick actions, confirmation on the pill (always ask), payment/feed/password guards, versioned prompt, 4k screen cap, result screen + Recent tasks + notification, U1–U7 in the harness and live; phone checkpoint 2 checklist. Waiting for review.
+- M5 round 1 (20 Dec): safety — Ask first / Fully automatic + Undo per kind, named-recipient / several chats / settings limits, payment apps open-only + checkout stop, codes hidden and never typed, blocked apps, app-target kill switch, activity log; every rule also in the native tap path, both layers tested on shared tables. Waiting for review.
+- M5 round 1 review: CHANGES_REQUESTED (5 MUST). Round 2 (20 Dec): Confirm bound to one step natively, fail-closed tap guard, money buttons, codes in sentences / Hindi digits, recipient phrase only, group chats ask, owner answers to QUESTIONS 11–12 (13 provisional). Waiting for review.
+- M5 round 2 review: CHANGES_REQUESTED (2 MUST). Round 3 (20 Dec): amounts without ₹ / Hindi digits / foreign currency are money buttons; recipients from one place in the command, full-name match; narrower number exception, spaced codes, group headers with 3+ names, fresh screen for the gesture after Undo. Waiting for review.
+- M5 round 3 review: CHANGES_REQUESTED (1 MUST). Round 4 (20 Dec): money verb + amount up to 8 words (any length when verb-led / verb-final), lakh / k / USD / grouped amounts, 2,600-label sweep in both layers, glued emoji in names, spaced short codes. Waiting for review.
+- M5 round 4 review: CHANGES_REQUESTED (1 MUST). Round 5 (20 Dec): money rule after '<label>: ' prefixes (first-person exception only), payment word / verb near a number at any length, Hinglish bhej, shared sweep file, exception sweep (hints, yes-dialogs, clear history, UPI PIN fields). Waiting for the last review.
+- M5 round 5 review: CHANGES_REQUESTED (1 MUST, stop rule). Round 6 (extra, QUESTIONS 15): whole label judged too; review: CHANGES_REQUESTED (first-person "Note:" bypass) → handed back (QUESTIONS 16).
+- 17 Dec: owner paused payments (QUESTIONS 16). Round 7: payment tasks refused, payment apps a block list, money on screen stops the task — both layers, no exceptions; the payment classifier, checkout heuristics and money sweep removed; prompt agent-v4. Waiting for the final fresh review.
+- M5 round 7 review: CHANGES_REQUESTED (2 MUST: invisible bidi characters hid money; some payment apps' icons could be tapped). Round 8: both fixed in both layers, plus SHOULD-1–6 (split money, money words, scroll, commands, stale comment, full-command check). Waiting for the final fresh review.
 
 ## Notion
-M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). Notion sync pending for M4 (done after the M4 review PASS, as for earlier milestones).
+M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). Notion sync pending for M5 (after its review passes).
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).

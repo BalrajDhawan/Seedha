@@ -15,6 +15,13 @@ android {
   testOptions {
     unitTests.returnDefaultValues = true
   }
+  // M5: the guard tables shared with the Jest tests (tests/shared/*.tsv) are test resources here,
+  // so the JS and Kotlin guards are checked against the same file.
+  sourceSets {
+    test {
+      resources.srcDirs += ["${projectDir}/../../../tests/shared", "${projectDir}/../../../tests/harness/fixtures"]
+    }
+  }
 }
 
 dependencies {

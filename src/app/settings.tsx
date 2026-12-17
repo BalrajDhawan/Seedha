@@ -13,7 +13,7 @@ import { useTheme } from '../ui/AppearanceProvider';
 
 export const DEBUG_UNLOCK_TAPS = 7;
 
-/** Settings: account, AI connection (AI-1…5), phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
+/** Settings: account, AI connection (AI-1…5), safety levels and activity log (SAFE-1/3/6), phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
 export default function Settings() {
   const { colors, ui } = useTheme();
   const router = useRouter();
@@ -69,6 +69,16 @@ export default function Settings() {
         <Text style={ui.h2}>AI</Text>
         <Link href="/ai" style={ui.link} testID="go-ai">
           AI connection (choose AI, key, model)
+        </Link>
+      </View>
+
+      <View style={ui.card}>
+        <Text style={ui.h2}>Safety</Text>
+        <Link href="/safety" style={ui.link} testID="go-safety">
+          Safety: ask first or fully automatic, payment and blocked apps
+        </Link>
+        <Link href="/activity" style={ui.link} testID="go-activity-settings">
+          Activity log (what the assistant did)
         </Link>
       </View>
 

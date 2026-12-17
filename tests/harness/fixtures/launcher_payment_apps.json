@@ -1,0 +1,115 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.apps.nexuslauncher",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "BHIM",
+   "desc": "BHIM",
+   "cls": "TextView",
+   "b": [
+    60,
+    300,
+    280,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 1,
+   "text": "HDFC Bank",
+   "desc": "HDFC Bank",
+   "cls": "TextView",
+   "b": [
+    320,
+    300,
+    540,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "text": "Axis Mobile",
+   "desc": "Axis Mobile",
+   "cls": "TextView",
+   "b": [
+    580,
+    300,
+    800,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "PNB ONE",
+   "desc": "PNB ONE",
+   "cls": "TextView",
+   "b": [
+    840,
+    300,
+    1060,
+    500
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "text": "Navi",
+   "desc": "Navi",
+   "cls": "TextView",
+   "b": [
+    60,
+    600,
+    280,
+    800
+   ],
+   "f": "c"
+  },
+  {
+   "i": 5,
+   "text": "Amazon",
+   "desc": "Amazon",
+   "cls": "TextView",
+   "b": [
+    320,
+    600,
+    540,
+    800
+   ],
+   "f": "c"
+  },
+  {
+   "i": 6,
+   "text": "WhatsApp",
+   "desc": "WhatsApp",
+   "cls": "TextView",
+   "b": [
+    580,
+    600,
+    800,
+    800
+   ],
+   "f": "c"
+  },
+  {
+   "i": 7,
+   "text": "Kite",
+   "desc": "Kite",
+   "cls": "TextView",
+   "b": [
+    840,
+    600,
+    1060,
+    800
+   ],
+   "f": "c"
+  }
+ ]
+}

@@ -64,6 +64,11 @@ export class SimulatedPhone implements AgentDevice {
   accessibilityOn = true;
   /** Packages that are "not installed" (tests of the browser fallback). */
   readonly uninstalled = new Set<string>();
+  /**
+   * M5: pretend Undo on the pill. When true, a tap that carries a note (a send/call/delete the
+   * loop allowed) answers USER_CANCELLED like the native Undo countdown, and nothing is tapped.
+   */
+  pressUndo = false;
   /** Called before each readScreen; tests use it to press STOP mid-task. */
   onRead?: (phone: SimulatedPhone) => void;
 
@@ -130,10 +135,13 @@ export class SimulatedPhone implements AgentDevice {
     return e.result;
   }
 
-  async tap(sid: number, index: number): Promise<ActionResult> {
+  async tap(sid: number, index: number, note?: string): Promise<ActionResult> {
     const node = this.resolve(sid, index);
     if ('ok' in node) return this.record({ action: 'tap', result: node });
-    const result = this.record({ action: 'tap', node, result: { ok: true } });
+    if (note && this.pressUndo) {
+      return this.record({ action: 'tap', node, text: note, result: { ok: false, error: 'USER_CANCELLED', message: 'Undone' } });
+    }
+    const result = this.record({ action: 'tap', node, text: note, result: { ok: true } });
     const next = this.matchTap(node);
     if (next) this.go(next);
     return result;

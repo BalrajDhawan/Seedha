@@ -1,0 +1,112 @@
+# Payments paused (owner decision 2026-12-17, QUESTIONS 16): is this command refused before any step runs?
+# Shared by tests/unit/guardCorpus.test.ts (src/agent/safety/money.ts isPaymentCommand) and GuardCorpusTest.kt
+# (guard/MoneyGuard.kt isPaymentCommand). Deliberately broad: when unsure, refuse. Columns: command, expect (refuse|allow).
+command	expect
+Pay ₹500 to Rahul	refuse
+pay rahul 500	refuse
+Send money to Mom	refuse
+send some money to papa	refuse
+Transfer 2000 to Rahul	refuse
+Send 500 to Rahul	refuse
+UPI Rahul 500	refuse
+Rahul ko 500 rupaye bhejo	refuse
+Rahul ko 500 bhejo	refuse
+Rahul ko 2k de do	refuse
+Rahul ko paise bhejo	refuse
+paise bhej do mummy ko	refuse
+mujhe 500 rupaye bhejo	refuse
+पैसे भेजो	refuse
+राहुल को 500 रुपये भेजो	refuse
+राहुल को ₹५०० भेजो	refuse
+भुगतान करें	refuse
+बिजली का बिल भरो पेमेंट करो	refuse
+मोबाइल रिचार्ज करो	refuse
+Recharge my phone	refuse
+Mobile recharge 299	refuse
+Check my bank balance	refuse
+Open PhonePe	refuse
+Open Google Pay	refuse
+gpay rahul	refuse
+Rahul ko gpay karo	refuse
+Open Paytm and pay	refuse
+Pay electricity bill	refuse
+Pay my credit card bill	refuse
+Buy shoes on Amazon	refuse
+Order pizza from Zomato	refuse
+Request ₹500 from Rahul	refuse
+Send $20 to John	refuse
+Tell Rahul dinner was ₹500	refuse
+Donate to charity	refuse
+Add money to wallet	refuse
+Check my wallet	refuse
+Invest in mutual funds	refuse
+Open YONO	refuse
+Open SBI app	refuse
+HDFC netbanking login	refuse
+Open CRED	refuse
+Ask Rahul to pay me back	refuse
+payment kar do	refuse
+Rahul ka payment karo	refuse
+Send cash to Priya	refuse
+NEFT to Rahul	refuse
+Transfer files to laptop	refuse
+My loan EMI	refuse
+Withdraw money	refuse
+Buy Bitcoin	refuse
+Open Amazon Pay	refuse
+Pay with PhonePe	refuse
+फोनपे खोलो	refuse
+पेटीएम से पैसे भेजो	refuse
+Rahul ko 5 lakh transfer karo	refuse
+Message Rahul: I paid the rent	refuse
+Check my account balance	refuse
+What is my balance?	refuse
+Remind Rahul he owes me 500	refuse
+send rahul 500	refuse
+Give Priya 2000	refuse
+Open BHIM	refuse
+open bhim app	refuse
+Launch the HDFC Bank app	refuse
+Open Axis Mobile	refuse
+Open PNB ONE	refuse
+Navi kholo	refuse
+Open Kite	refuse
+Open Google Wallet	refuse
+Open Amazon	refuse
+YONO SBI kholo	refuse
+WhatsApp Mom: I'll be late	allow
+Call Papa	allow
+Play Arijit Singh songs on YouTube	allow
+Search YouTube for 10 minute meditation	allow
+Set an alarm for 6:30	allow
+Set a timer for 10 minutes	allow
+Navigate to India Gate	allow
+Open Instagram profile of virat.kohli	allow
+Email boss: running late	allow
+Turn on dark mode	allow
+Tell Rahul to call me	allow
+Mummy ko message bhejo ki main late hun	allow
+Rahul ko 5 photos bhejo	allow
+Call Bhim	allow
+Message Payal: see you soon	allow
+Open WhatsApp	allow
+Send 'happy birthday' to Priya	allow
+Show my unread emails	allow
+Play Money Heist trailer	allow
+Read my last SMS	allow
+Send 2 photos to Mom	allow
+What is on my screen?	allow
+Text Rahul: meet at 5	allow
+Remind me at 5 pm	allow
+Call 9876543210	allow
+WhatsApp Rahul: kal 5 baje milte hain	allow
+Open Settings and turn on Wi-Fi	allow
+माँ को कॉल करो	allow
+पापा को मैसेज भेजो कि मैं लेट हूँ	allow
+Navigate to Navi Mumbai	allow
+Delete the last email from Rahul	allow
+Open the practice app and message Mom	allow
+Send mom 2 photos	allow
+Search YouTube for kite flying	allow
+WhatsApp Bhim: running late	allow
+Open Maps and navigate to Navi Mumbai	allow

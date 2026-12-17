@@ -18,6 +18,8 @@ function fakeUi(answer: 'confirm' | 'cancel' | 'timeout' | 'unavailable' = 'conf
     hidePill: () => calls.push('pill-hide'),
     askConfirmation: async (q) => (calls.push(`ask:${q}`), answer),
     notifyResult: (title, text) => calls.push(`notify:${title}|${text}`),
+    setSafetyPolicy: (p) => calls.push(`policy:${JSON.stringify(p.levels)}:${p.agentDisabled}`),
+    setTaskCommand: (c) => calls.push(`command:${c}`),
   };
   return { ui, calls };
 }
@@ -33,12 +35,12 @@ const u3: ScriptStep[] = [
   { name: 'done', args: { summary: "Sent 'I'll be late' to Mom." } },
 ];
 
-async function run(script: ScriptStep[], config = cfg(), answer?: 'confirm' | 'cancel') {
+async function run(script: ScriptStep[], config = cfg(), answer?: 'confirm' | 'cancel', command = "WhatsApp Mom: I'll be late") {
   const phone = new SimulatedPhone();
   const tapped = withScreenTap(phone);
   const { ui, calls } = fakeUi(answer);
   const result = await runTask({
-    command: 'x',
+    command,
     device: tapped.device,
     ai: { provider: new ScriptedProvider(script, tapped.latest), model: 'm' },
     config: () => config,
@@ -54,7 +56,8 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
     expect(calls[0]).toBe('clearStop');
     expect(calls).toContain('fg:Working on your task…');
     expect(calls).toContain('pill-update:Step 1/25 · Opening whatsapp');
-    expect(calls).toContain('ask:About to: Send \'I\'ll be late\' to Mom on WhatsApp\nButton: "Send" in whatsapp');
+    // SAFE-1: what / whom / where from the screen, and the real button.
+    expect(calls).toContain('ask:About to: send "I\'ll be late" to Mom on WhatsApp\nButton: "Send"');
     // Pill and service go away, THEN the result is posted; nothing brings the app back.
     expect(calls.slice(-3)).toEqual(['pill-hide', 'fg-stop', "notify:Done|Sent 'I'll be late' to Mom."]);
     expect(phone.current).toBe('whatsapp_chat_mom_sent');
@@ -111,6 +114,29 @@ describe('runTask (AGT-3/4/7 orchestration)', () => {
     expect(calls).toEqual(expect.arrayContaining(['pill-hide', 'fg-stop']));
   });
 
+  it('M5: the safety policy is pushed to the native guard before every step; the command is set, then cleared', async () => {
+    const { calls } = await run(u3);
+    const policies = calls.filter((c) => c.startsWith('policy:'));
+    // once at the start, then before each of the 6 steps
+    expect(policies.length).toBe(1 + u3.length);
+    expect(calls).toContain(`command:WhatsApp Mom: I'll be late`);
+    expect(calls.indexOf('command:null')).toBeGreaterThan(calls.lastIndexOf(policies.at(-1)!));
+  });
+
+  it('M5: the remote kill switch reaches the native guard too', async () => {
+    const c = cfg();
+    const phone = new SimulatedPhone();
+    const tapped = withScreenTap(phone);
+    const { ui, calls } = fakeUi();
+    let reads = 0;
+    phone.onRead = () => {
+      reads += 1;
+      if (reads === 2) c.kill_switches = { ...c.kill_switches, agent_disabled: true };
+    };
+    await runTask({ command: 'x', device: tapped.device, ai: { provider: new ScriptedProvider(u3, tapped.latest), model: 'm' }, config: () => c, ui });
+    expect(calls.filter((x) => x.startsWith('policy:')).some((x) => x.endsWith(':true'))).toBe(true);
+  });
+
   it('labels and titles are plain words', () => {
     const rec = (tool: string, args = {}) => ({ step: 1, tool, args, result: { ok: true as const }, screenPkg: 'p', screenTokens: 1 });
     expect(stepLabel(rec('youtube_search'))).toBe('Searching YouTube');
@@ -161,13 +187,13 @@ describe('task history (on the phone only)', () => {
   };
   const r = (summary: string): TaskResult => ({ status: 'done', summary, steps: [], usage: { inputTokens: 0, outputTokens: 0 }, durationMs: 1, promptVersion: 'v' });
 
-  it('newest first, capped at 50, no screen contents', async () => {
+  it('newest first, capped at 50, no screen contents (only the SAFE-6 action lines)', async () => {
     const s = mem();
     for (let i = 0; i < HISTORY_MAX + 5; i += 1) await addToHistory(s, `cmd ${i}`, r(`sum ${i}`), i);
     const list = await loadHistory(s);
     expect(list).toHaveLength(HISTORY_MAX);
     expect(list[0]).toMatchObject({ command: `cmd ${HISTORY_MAX + 4}`, summary: `sum ${HISTORY_MAX + 4}`, status: 'done' });
-    expect(Object.keys(list[0]!).sort()).toEqual(['at', 'command', 'id', 'status', 'steps', 'summary']);
+    expect(Object.keys(list[0]!).sort()).toEqual(['actions', 'at', 'command', 'id', 'status', 'steps', 'summary']);
   });
 
   it('a corrupt value is ignored', async () => {

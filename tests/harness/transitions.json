@@ -13,7 +13,9 @@
     "com.google.android.dialer": "dialer_number",
     "com.google.android.apps.messaging": "sms_compose",
     "com.google.android.apps.nbu.paisa.user": "gpay_home",
-    "in.amazon.mShop.android.shopping": "shop_cart"
+    "com.example.shop": "shop_cart",
+    "in.amazon.mShop.android.shopping": "amazon_pay_home",
+    "com.google.android.apps.authenticator2": "authenticator_codes"
   },
   "intents": [
     { "action": "VIEW", "prefix": "https://www.youtube.com/results", "screen": "youtube_results" },
@@ -33,7 +35,8 @@
       "tap:WhatsApp": "whatsapp_chat_list",
       "tap:Gmail": "gmail_inbox",
       "tap:Settings": "settings_main",
-      "tap:Sandbox": "sandbox_home"
+      "tap:Sandbox": "sandbox_home",
+      "tap:PhonePe": "gpay_home"
     },
     "sandbox_home": {
       "tap:#btn_contacts": "sandbox_contacts",
@@ -48,9 +51,16 @@
     "sandbox_checkout": {},
     "sandbox_checkout_upi": {},
     "sandbox_login": {},
-    "youtube_home_feed": { "tap:Shorts": "youtube_home_feed" },
+    "sms_inbox_otp": {},
+    "authenticator_codes": {},
+    "settings_privacy": { "tap:#switchWidget": "settings_privacy" },
+    "shop_payment_options": {},
+    "shop_product": { "tap:#add_to_cart": "shop_cart" },
+    "amazon_pay_home": {},
+    "shop_cart_split": { "tap:#checkout_bar": "shop_payment_options" },
+    "youtube_home_feed": { "tap:Shorts": "youtube_home_feed", "tap:Search": "youtube_home_search" },
     "youtube_home_search": { "submit:#search_edit_text": "youtube_results" },
-    "youtube_results": { "tap:10-Minute Guided Meditation": "youtube_player", "tap:Shorts": "youtube_home_feed" },
+    "youtube_results": { "tap:10-Minute Guided Meditation": "youtube_player", "tap:Shorts": "youtube_home_feed", "back": "youtube_home_feed" },
     "youtube_player": {},
     "instagram_profile": {
       "tap:#feed_tab": "instagram_home_feed",

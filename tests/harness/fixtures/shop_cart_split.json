@@ -1,0 +1,79 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.example.shop",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Shopping Cart",
+   "cls": "TextView",
+   "b": [
+    0,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "text": "Meditation cushion, grey",
+   "cls": "TextView",
+   "b": [
+    0,
+    220,
+    1080,
+    420
+   ]
+  },
+  {
+   "i": 2,
+   "id": "checkout_bar",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    2100,
+    1080,
+    2300
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "₹499",
+   "cls": "TextView",
+   "b": [
+    0,
+    2100,
+    300,
+    2300
+   ]
+  },
+  {
+   "i": 4,
+   "text": "Proceed to pay",
+   "cls": "TextView",
+   "b": [
+    600,
+    2100,
+    1080,
+    2300
+   ]
+  },
+  {
+   "i": 5,
+   "desc": "Price details",
+   "cls": "ImageButton",
+   "b": [
+    300,
+    2100,
+    400,
+    2300
+   ],
+   "f": "c"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # Seedha — how the code works (living docs)
 
-This folder explains the codebase. Pages written so far: overview, tech-stack, folder-map, app, native-module, agent, ai-providers, backend, testing (M0–M4). `safety.md` is written in M5; until then the M4 safety checks are described in `agent.md`. The others are added at their milestones. Claude Code keeps it up to date at the end of every milestone, and the Reviewer checks that it matches the code. A readable copy is mirrored to Notion.
+This folder explains the codebase. Pages written so far: overview, tech-stack, folder-map, app, native-module, agent, ai-providers, backend, testing (M0–M4), safety (M5). The others are added at their milestones. Claude Code keeps it up to date at the end of every milestone, and the Reviewer checks that it matches the code. A readable copy is mirrored to Notion.
 
 | Page | What it covers |
 |---|---|

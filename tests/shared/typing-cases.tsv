@@ -1,0 +1,64 @@
+# SAFE-4: what the agent may type. Shared by tests/unit/guardCorpus.test.ts (secrets.ts typingRefusal) and
+# GuardCorpusTest.kt (SecretGuard.typingRefusal). Columns: field label (id / description / hint), text, expect (allow|block).
+field	text	expect
+entry	I'll be late	allow
+message_input	482913	block
+message_input	1234	block
+search	2026 olympics	allow
+entry	4111 1111 1111 1111	block
+entry	4111 1111 1111 1112	allow
+entry	rahul@okhdfcbank	block
+to	priya@example.com	allow
+entry	SBIN0001234	block
+upi_id	rahul	block
+UPI ID	x	block
+card_number	hello	block
+cvv	123	block
+Expiry (MM/YY)	12/27	block
+password	x	block
+Enter PIN	1	block
+PIN code	110001	allow
+pincode	110001	allow
+otp_input	x	block
+Account number	x	block
+IFSC	x	block
+search_edit_text	guided meditation	allow
+entry	Call me at 9876543210	allow
+entry	See you at 10:30	allow
+body	I'll be 10 minutes late.	allow
+पासवर्ड	x	block
+entry	98765 43210	allow
+subject	Running late	allow
+entry Message	My OTP is 482913	block
+entry	code 4829	block
+entry	Card 4111111111111111	block
+entry	4111-1111-1111-1111 exp 12/29 cvv 123	block
+search	2024	allow
+search_edit_text	1984	allow
+address_pin_code PIN code	110001	allow
+entry Message	2024	block
+entry	आपका ओटीपी ४८२९१३ है	block
+entry	Use 482913 to log in	block
+entry	pay rahul@okhdfcbank now	block
+entry	mail priya@example.com today	allow
+amount	500	allow
+entry	४८२९१३	block
+entry	Dear user, 48 29 13 is your OTP	block
+entry	4 8 2 9 1 3	block
+search	482913	block
+search	2024	allow
+phone_number Phone	9876543210	allow
+phone_number Phone	482913	block
+pincode	110001	allow
+pincode	4829	block
+amount	1500	allow
+entry Message	I live at house 4021 near the key shop	block
+entry	4 8 2 9	block
+search	4 8 2 9	block
+pincode	4-8-2-9	block
+phone_number Phone	4 8 2 9 1	block
+amount	4 8 2 9	block
+UPI PIN code	482913	block
+ATM PIN	1234	block
+Enter PIN code	560001	allow
+upi_pin	4829	block

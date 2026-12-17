@@ -1,0 +1,59 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.android.settings",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "desc": "Navigate up",
+   "cls": "ImageButton",
+   "b": [
+    0,
+    60,
+    140,
+    200
+   ],
+   "f": "c"
+  },
+  {
+   "i": 1,
+   "text": "Privacy",
+   "cls": "TextView",
+   "b": [
+    160,
+    60,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 2,
+   "id": "switchWidget",
+   "text": "Show passwords",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    240,
+    1080,
+    400
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "Permission manager",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    420,
+    1080,
+    580
+   ],
+   "f": "c"
+  }
+ ]
+}

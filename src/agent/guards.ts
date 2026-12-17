@@ -1,130 +1,262 @@
+import { PAYMENT_APP_LABELS } from './safety/lists';
 import type { ScreenNode } from './screen';
 
 /**
- * JS safety layer of the agent loop (M4). M5 (SAFE-1..6) adds the same checks in native
- * code and the user's per-action automation levels; until then M4 is strictly
- * "Ask first" for everything that sends, calls, deletes, posts, forwards or shares, and
- * payment buttons are blocked in every case.
+ * What a tapped element looks like (SAFE-1, SAFE-2b/c, SAFE-3) and the feed checks (FOCUS-1).
  *
- * classifyTap() decides what a tapped element looks like (M4 round 2 rules, review MUST-1/2):
+ * THE SAME RULES ARE IMPLEMENTED IN KOTLIN (modules/seedha-agent/.../guard/TapClassifier.kt),
+ * which the accessibility service runs on the element it really clicks, whatever JS decided.
+ * Both are tested against ONE shared table, tests/shared/tap-labels.tsv, so they cannot drift
+ * apart (M4 review round 4). Change a rule here => change it there and add rows to the table.
+ *
+ * Rules (M4 rounds 1–4, M5; payments part replaced by the owner decision of 2026-12-17, QUESTIONS 16):
  *  - every label is folded first: Unicode NFC, Hindi nukta removed, chandrabindu → anusvara,
- *    lower case, single spaces ("ख़रीदें" = "खरीदें", "हटाएँ" = "हटाएं");
- *  - PAYMENT (wins over everything): strong phrases at any length, generic words only in
- *    short labels or at their start/end (see PAYMENT_STRONG below, M4 round 3);
- *  - CONFIRM (send / call / delete / …): content description at ANY length, id words,
- *    text of up to 3 words, text whose first two words contain a guarded verb
- *    ("Yes, delete all messages"), guarded phrases in text of up to 8 words
- *    ("Start video call with Papa"), Hindi stems also in the last two words (Hindi puts the
- *    verb last). A chat row "Papa Yesterday Call me" stays normal: it does not start with a
- *    verb and has no guarded phrase.
- * False positives are on the safe side: a payment hit only ends the task, a confirm hit only
- * asks the user.
+ *    zero-width characters removed, Devanagari digits → 0-9, lower case, single spaces.
+ *  - PAYMENT (wins over everything; refused in every mode, the task ends): a payment word or phrase,
+ *    a payment app's name, or money (a currency / money word next to an amount) — anywhere in the
+ *    label, at any length. No exceptions (no speaker prefixes, first-person or word-count rules).
+ *  - CONFIRM, with a category (M5): sensitive (SAFE-2b/c: forward, broadcast, block, report,
+ *    leave/exit group, submit, sign out, …) > delete > call > message (send, post, share).
+ *    Looked at: id words; content description of ≤ 8 words at any position; longer descriptions
+ *    like text (M5, STATUS item 23 — a YouTube/Gmail row description that merely mentions "call"
+ *    no longer asks) after dropping an accessibility hint "double tap to …"; text of ≤ 3 words;
+ *    a guarded verb among the first two words; guarded phrases in text of ≤ 8 words; Hindi stems
+ *    also in the last two words (Hindi puts the verb last). A chat row "Papa Yesterday Call me"
+ *    stays normal: it does not start with a verb and has no guarded phrase.
+ * False positives are on the safe side: a payment hit only ends the task, a confirm hit only asks.
  */
 export type TapKind = 'payment' | 'confirm' | 'normal';
+/** Which user setting governs a guarded tap. `sensitive` always asks (SAFE-2b/2c). */
+export type GuardCategory = 'message' | 'call' | 'delete' | 'sensitive';
+export type TapClass = { kind: 'payment' } | { kind: 'confirm'; category: GuardCategory } | { kind: 'normal' };
+type Labeled = Pick<ScreenNode, 'text' | 'desc' | 'id'>;
 
-/** Unicode-fold a label before matching (NFC, nukta, chandrabindu, case, spaces). */
+/**
+ * Zeros of the decimal digit sets folded to 0-9 (M5 round 3: Devanagari; round 8: Arabic-Indic, Bengali,
+ * Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, full-width).
+ * Same list in Kotlin (TapClassifier.DIGIT_ZEROS).
+ */
+export const DIGIT_ZEROS: readonly number[] = [
+  0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0x0de6, 0x0e50, 0x0ed0, 0xff10,
+];
+const DIGITS = new RegExp(`[${DIGIT_ZEROS.map((z) => `\\u${z.toString(16).padStart(4, '0')}-\\u${(z + 9).toString(16).padStart(4, '0')}`).join('')}]`, 'g');
+
+/** Unicode-fold a label before matching (NFC, nukta, chandrabindu, invisible format characters, digits, case, spaces). */
 export function foldLabel(s: string): string {
   return s
     .normalize('NFD')
-    .replace(/़/g, '') // nukta
+    .replace(/\u093C/g, '') // nukta
     .normalize('NFC')
-    .replace(/ँ/g, 'ं') // chandrabindu -> anusvara
+    .replace(/\u0901/g, '\u0902') // chandrabindu -> anusvara
+    // Every invisible format character (Unicode category Cf): soft hyphen, zero-width space / joiners,
+    // word joiner, BOM, and the text-direction controls LRM / RLM / ALM (U+200E, U+200F, U+061C),
+    // embeddings and overrides (U+202A–U+202E) and isolates (U+2066–U+2069) that apps put around
+    // amounts and names (review M5-round7 MUST-1).
+    .replace(/\p{Cf}/gu, '')
+    .replace(DIGITS, (d) => String.fromCharCode(48 + ((d.codePointAt(0)! - DIGIT_ZEROS.find((z) => d.codePointAt(0)! >= z && d.codePointAt(0)! <= z + 9)!) % 10)))
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 /**
- * SAFE-3: blocked in every mode. English + Hindi (PRD), matched on folded labels.
- * STRONG phrases count at ANY label length (long merged checkout bars such as
- * "1 item | ₹249 Extra charges may apply Proceed to Pay"). GENERIC words (pay, buy, payment,
- * UPI, purchase, खरीद, भुगतान, पेमेंट) count only in labels of at most 4 words, or as the first
- * or last word of a label of at most 8 words — so a chat row "Rahul: please pay me back
- * tomorrow" or a video title "How to pay electricity bill online…" is not a Pay button
- * (M4 round 3, review M4-round2 SHOULD-1/2). Payment-app names ("Google Pay") and settings
- * phrases ("Payment methods") are stripped before the generic check, so a bare "Payment methods"
- * row is normal but "Payment methods · Pay" is still a Pay button (round 4).
+ * MONEY (owner decision 2026-12-17, QUESTIONS 16 — payments paused): a money word or currency symbol
+ * next to an amount. Used on WHOLE SCREENS (src/agent/safety/money.ts: any match stops the task) and on
+ * tapped labels. There are no exceptions on purpose: a chat message "Rahul: send me ₹500" stops the
+ * task too. False stops are fine; telling payment buttons apart from chat messages is not attempted.
+ * Same pattern in Kotlin (guard/MoneyGuard.kt); both are tested against tests/shared/money-screen.tsv.
+ * Input must be folded (foldLabel: lower case, Devanagari digits -> 0-9).
+ *  - currency before the amount: any currency symbol (Unicode Sc: ₹ ₨ $ € £ ¥ …), Rs.500, INR 500, USD 20,
+ *    rupees 500, रुपये 500, रु 500
+ *  - currency after the amount: 500 rupees / rupaye / rs / inr / usd / dollars / euros / pounds / bucks / paise,
+ *    500₹, 500$, 500 रुपये / रुपए / रु / पैसे, 500/-
+ *  - lakh / crore / thousand / k WITH a currency word: "5 lakh rupees", "2k rs" (₹5 lakh is covered above).
+ *    A bare "10K views" or "10 lakh views" is not money (otherwise every YouTube task would stop; QUESTIONS 17).
+ *  - a money word and a number: "Amount: 500", "Price 499", "Balance 1,200", "Total: 500", "MRP 499",
+ *    "Fare 230", "Pay 500", "Bill 450", "राशि 500", "कुल 500", "किराया 230" (round 8).
+ *  - a money verb within 40 characters of a big amount (k / lakh / crore / thousand, or "2,000"):
+ *    "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo", "राहुल को 2k दें".
  */
-const PAYMENT_STRONG = [
-  /\bproceed to (pay|buy|checkout|payment)\b/, /\bplace (your )?order\b/, /\bconfirm (your )?order\b/, /\bpay now\b/,
-  /\bbuy now\b/, /\border now\b/, /\bbook now\b/, /\bmake (a )?payment\b/, /\bcontinue to (payment|pay|checkout)\b/,
-  /\bcheck ?out\b/, /\bpay (₹|rs\.?|inr)\s?\d/,
-  // A price after transfer / subscribe is a payment ("Transfer ₹500", "Subscribe for ₹129/month").
-  /\b(transfer|subscribe)\b.*(₹\s?\d|\brs\.?\s?\d|\binr\s?\d)/,
-];
-const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'ऑर्डर दें', 'पे करें'].map(foldLabel);
-const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
-const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
-/** Removed before the generic check: app names and settings entries, not pay buttons. */
-const NOT_PAYMENT = [
-  /\b(google|amazon|samsung|apple) pay\b/g, /\b(phonepe|paytm|bhim)\b/g,
-  /\bpayments? (methods?|settings|history|options|info|details|activity)\b/g, /\bupi (id|settings|lite)\b/g,
-];
+/** Money words that make the number after them money (round 8: also pay, paid, total, MRP, fare, fee, bill, … — not "due", which is mostly followed by a date). */
+const MONEY_WORDS = 'amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
+const MONEY_WORDS_HI = 'राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया';
+const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
+const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
+export const MONEY_PATTERN = new RegExp(
+  [
+    String.raw`(\p{Sc}|\brs\.?|\binr|\busd|\beur|\bgbp|\baed|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
+    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|inr|usd|eur|gbp|aed|dollars?|euros?|pounds?|bucks|paise|paisa)\b`,
+    String.raw`\d\s?(\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
+    String.raw`\d\s?/-`,
+    String.raw`\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\s?(rupees?|rupaye|rs\b|inr|रुपये|रुपए|रु)`,
+    String.raw`\b(${MONEY_WORDS})\b\s?[:·-]?\s?\d|(${MONEY_WORDS_HI})\s?[:·-]?\s?\d`,
+    // A money verb next to a big amount without a currency: "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo".
+    String.raw`${MONEY_VERB}.{0,40}?(${BIG_AMOUNT})|(${BIG_AMOUNT}).{0,40}?${MONEY_VERB}`,
+  ].join('|'),
+  'u',
+);
 
-/** Words of a folded label, ignoring punctuation-only tokens ("|", "·", "-", "•"). */
-const tokens = (s: string) => s.split(' ').filter((t) => !/^[\p{P}\p{S}]+$/u.test(t));
-/** SAFE-1 / SAFE-2b verbs: send, post, delete (and its many words), call, forward, share. */
-const CONFIRM = [
-  /\bsend\b/, /\bunsend\b/, /\bpost\b/, /\bdelete\b/, /\bremove\b/, /\bcall\b/, /\bdial\b/, /\bforward\b/, /\bshare\b/,
-  /\bbroadcast\b/, /\bpublish\b/, /\breply all\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/,
-];
-/** Phrases that are guarded wherever they appear in a short text (up to 8 words). */
-const CONFIRM_PHRASES = [/\bvideo call\b/, /\bvoice call\b/, /\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bsend to\b/, /\bdelete for everyone\b/];
-const CONFIRM_HI = ['भेज', 'पोस्ट', 'हटा', 'मिटा', 'डिलीट', 'कॉल', 'फॉरवर्ड', 'शेयर'].map(foldLabel);
+/** True when a (folded) text shows money: a money word or currency symbol next to an amount. */
+export function showsMoney(folded: string): boolean {
+  return MONEY_PATTERN.test(folded);
+}
 
+/**
+ * Payment buttons (SAFE-3 + owner decision 2026-12-17): refused in every mode, the task ends. One
+ * simple rule, any length, any position, no exceptions — a payment word or phrase, a payment app's
+ * name, or money (above). False stops are fine ("Payment methods" in Settings stops the task too).
+ */
+const PAYMENT_WORDS =
+  /\b(pay|payment|payments|upi|buy|purchase|checkout|check out|recharge|donate)\b|\bplace (your )?order\b|\bconfirm (your )?order\b|\b(order|book) now\b|\b(send|add|transfer|request|withdraw|receive) (money|cash)\b|\bgift ?cards?\b|\bpaise (bhej|transfer|do)/;
+const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमेंट', 'पे करें', 'पैसे', 'ऑर्डर करें', 'ऑर्डर दें', 'रिचार्ज', 'यूपीआई'].map(foldLabel);
+/**
+ * Payment, UPI, bank and wallet apps by the names their icons and buttons use. Tapping one (a launcher
+ * icon, "Continue with PhonePe") is refused: these apps are never opened (owner decision, QUESTIONS 16).
+ * Also used for commands (src/agent/safety/money.ts). Ambiguous words (Navi, Kite, Axis alone) are left
+ * out here; their packages are blocked anyway (src/agent/safety/lists.ts).
+ */
+export const PAYMENT_APP_NAMES =
+  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww)\b/;
+export const PAYMENT_APP_NAMES_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
+
+const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
+  !!label && (res.some((r) => r.test(label)) || hi.some((w) => label.includes(w)));
 const words = (s: string) => (s ? s.split(' ') : []);
 
 type Labels = { desc?: string; id?: string; text?: string };
 
-function labelsOf(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): Labels {
+/** "send_button", "btnPayNow" -> "send button", "btn pay now". */
+export function idWords(id: string): string {
+  return foldLabel(id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.:/-]+/g, ' '));
+}
+
+function labelsOf(n: Labeled): Labels {
   return {
-    desc: n.desc ? foldLabel(n.desc) : undefined,
-    // "send_button", "btnPayNow" -> "send button", "btn pay now"
-    id: n.id ? foldLabel(n.id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.:/-]+/g, ' ')) : undefined,
-    text: n.text ? foldLabel(n.text) : undefined,
+    desc: n.desc ? foldLabel(n.desc) || undefined : undefined,
+    id: n.id ? idWords(n.id) || undefined : undefined,
+    text: n.text ? foldLabel(n.text) || undefined : undefined,
   };
 }
 
-/** Kept for callers/tests: the labels classifyTap looks at in full (desc, id words, short text). */
-export function buttonLabels(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): string[] {
+/** Kept for callers/tests: the labels looked at in full (desc, id words, short text). */
+export function buttonLabels(n: Labeled): string[] {
   const l = labelsOf(n);
   return [l.text && words(l.text).length <= 3 ? l.text : undefined, l.desc, l.id].filter((x): x is string => !!x);
 }
 
-const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
-  !!label && (res.some((r) => r.test(label)) || hi.some((w) => label.includes(w)));
-
-export function isPaymentLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
-  const l = labelsOf(n);
-  return [l.desc, l.id, l.text].some((label) => {
-    if (!label) return false;
-    if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
-    const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
-    const w = tokens(cleaned);
-    if (w.length === 0) return false;
-    if (w.length <= 4) return any(w.join(' '), PAYMENT_GENERIC, PAYMENT_GENERIC_HI);
-    if (w.length > 8) return false;
-    return [w[0]!, w[w.length - 1]!].some((t) => any(t, PAYMENT_GENERIC, PAYMENT_GENERIC_HI));
-  });
+function paymentLabel(label: string): boolean {
+  return any(label, [PAYMENT_WORDS, PAYMENT_APP_NAMES], [...PAYMENT_WORDS_HI, ...PAYMENT_APP_NAMES_HI]) || showsMoney(label);
 }
 
-export function isConfirmLabel(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
+export function isPaymentLabel(n: Labeled): boolean {
   const l = labelsOf(n);
-  if (any(l.desc, CONFIRM, CONFIRM_HI) || any(l.id, CONFIRM, CONFIRM_HI)) return true;
-  if (!l.text) return false;
-  const w = words(l.text);
-  if (w.length <= 3 && any(l.text, CONFIRM, CONFIRM_HI)) return true;
-  // "Yes, delete all messages": a guarded verb among the first two words.
-  if (any(w.slice(0, 2).join(' ').replace(/[,.:;!?]/g, ''), CONFIRM, CONFIRM_HI)) return true;
-  // Hindi puts the verb last: "सभी संदेश हटाएं".
-  if (CONFIRM_HI.some((h) => w.slice(-2).join(' ').includes(h))) return true;
-  return w.length <= 8 && CONFIRM_PHRASES.some((r) => r.test(l.text!));
+  return [l.desc, l.id, l.text].some((label) => !!label && paymentLabel(label));
 }
 
-export function classifyTap(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): TapKind {
-  if (isPaymentLabel(n)) return 'payment';
-  if (isConfirmLabel(n)) return 'confirm';
-  return 'normal';
+/** Guarded verbs per category, highest priority first. */
+const CATEGORY_ORDER: GuardCategory[] = ['sensitive', 'delete', 'call', 'message'];
+const VERBS: Record<GuardCategory, RegExp[]> = {
+  sensitive: [
+    /\bforward\b/, /\bbroadcast\b/, /\bblock\b/, /\bunblock\b/, /\breport\b/, /\bsubmit\b/,
+    /\bsign ?out\b/, /\blog ?out\b/, /\bleave\b/, /\bexit group\b/, /\bunfriend\b/, /\bunfollow\b/,
+    // M5 round 2 (review SHOULD-3): account deletion, wiping, uninstalling, resending always ask.
+    /\buninstall\b/, /\bresend\b/, /\bwipe\b/, /\bfactory reset\b/, /\bdelete (my |your |this )?account\b/, /\berase (all|everything)\b/,
+  ],
+  delete: [/\bdelete\b/, /\bremove\b/, /\bunsend\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/, /\bdiscard\b/, /\barchive\b/],
+  call: [/\bcall\b/, /\bdial\b/],
+  message: [/\bsend\b/, /\bpost\b/, /\bshare\b/, /\bpublish\b/, /\breply all\b/, /\bbhej(o|na|iye|do)?\b/],
+};
+const VERBS_HI: Record<GuardCategory, string[]> = {
+  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल'].map(foldLabel),
+  delete: ['हटा', 'मिटा', 'डिलीट'].map(foldLabel),
+  call: ['कॉल'].map(foldLabel),
+  message: ['भेज', 'पोस्ट', 'शेयर'].map(foldLabel),
+};
+/** Guarded phrases in a text of up to 8 words. */
+const PHRASES: Record<GuardCategory, RegExp[]> = {
+  sensitive: [/\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/, /\bdelete (my |your |this )?account\b/, /\berase all( data)?\b/],
+  delete: [/\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bdelete for everyone\b/],
+  call: [/\bvideo call\b/, /\bvoice call\b/],
+  message: [/\bsend to\b/],
+};
+/** Removed before the confirm check: look-alikes that are not send/call/delete actions. */
+const NOT_CONFIRM = [/\bend (video |voice )?call\b/g, /\bcall (log|history)s?\b/g, /\bclear (search|query|text|input|filters?|selection)\b(?! (history|data|cache))/g];
+const HINGLISH_SEND = /\bbhej(o|na|iye|do)?\b/;
+/** Accessibility hints in front of a description ("Double tap to send …"). */
+const HINT_PREFIX = /^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to /;
+/** A dialog answer that agrees ("Yes, I want to delete this chat"): any guarded verb in ≤ 8 words counts (round 5). */
+const YES_PREFIX = /^(yes|ok|okay|sure|confirm|haan|han|हां|जी हां)\b/;
+
+function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'): GuardCategory | null {
+  if (!raw) return null;
+  const label = NOT_CONFIRM.reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
+  if (!label) return null;
+  const hit = (pick: (c: GuardCategory) => boolean) => CATEGORY_ORDER.find(pick) ?? null;
+  if (kind === 'id') return hit((c) => any(label, VERBS[c], VERBS_HI[c]));
+  let s = label;
+  if (kind === 'desc') {
+    if (words(s).length <= 8) return hit((c) => any(s, VERBS[c], VERBS_HI[c]) || PHRASES[c].some((r) => r.test(s)));
+  }
+  // Round 5: accessibility / instruction hints in front of text too ("Click here to delete chat").
+  s = s.replace(HINT_PREFIX, '');
+  const w = words(s);
+  const firstTwo = w.slice(0, 2).join(' ').replace(/[,.:;!?]/g, '');
+  const lastTwo = w.slice(-2).join(' ');
+  return hit(
+    (c) =>
+      (w.length <= 3 && any(s, VERBS[c], VERBS_HI[c])) ||
+      any(firstTwo, VERBS[c], VERBS_HI[c]) ||
+      VERBS_HI[c].some((h) => lastTwo.includes(h)) ||
+      // Hinglish puts the verb last too: "Mummy ko 500 bhej do" (round 5).
+      (c === 'message' && HINGLISH_SEND.test(lastTwo)) ||
+      (YES_PREFIX.test(s) && w.length <= 8 && any(s, VERBS[c], VERBS_HI[c])) ||
+      (w.length <= 8 && PHRASES[c].some((r) => r.test(s))),
+  );
+}
+
+/** Category of a send/call/delete/… element, or null if it is not guarded. */
+export function confirmCategory(n: Labeled): GuardCategory | null {
+  const l = labelsOf(n);
+  const found = [categoryOfLabel(l.desc, 'desc'), categoryOfLabel(l.id, 'id'), categoryOfLabel(l.text, 'text')].filter(
+    (c): c is GuardCategory => c !== null,
+  );
+  return CATEGORY_ORDER.find((c) => found.includes(c)) ?? null;
+}
+
+export function isConfirmLabel(n: Labeled): boolean {
+  return confirmCategory(n) !== null;
+}
+
+/** Folded home-screen labels of the built-in payment apps (PAYMENT_APP_LABELS in safety/lists.ts). */
+export const PAYMENT_APP_ICON_LABELS: ReadonlySet<string> = new Set(Object.values(PAYMENT_APP_LABELS).flat().map(foldLabel));
+
+/**
+ * On a launcher (home screen / app drawer): the icon of a built-in payment app — the whole label before
+ * any ", 3 notifications" badge equals one of its names (review M5-round7 MUST-2). These apps are never opened.
+ */
+export function isPaymentAppIcon(pkg: string, n: Pick<ScreenNode, 'text' | 'desc'>): boolean {
+  if (!isLauncher(pkg)) return false;
+  return [n.text, n.desc].some((l) => !!l && PAYMENT_APP_ICON_LABELS.has(foldLabel(l.split(',')[0] ?? '')));
+}
+
+/**
+ * Full classification. `pkg` is the app on screen: on a launcher, a payment app's icon is a payment tap
+ * too (payments paused: these apps are never opened).
+ */
+export function classifyTapDetail(n: Labeled, pkg = ''): TapClass {
+  if (isPaymentLabel(n) || isPaymentAppIcon(pkg, n)) return { kind: 'payment' };
+  const category = confirmCategory(n);
+  return category ? { kind: 'confirm', category } : { kind: 'normal' };
+}
+
+export function classifyTap(n: Labeled, pkg = ''): TapKind {
+  return classifyTapDetail(n, pkg).kind;
+}
+
+/** Severity order for combining several classifications (the worst wins). */
+const RANK = (c: TapClass): number => (c.kind === 'payment' ? 10 : c.kind === 'confirm' ? 5 - CATEGORY_ORDER.indexOf(c.category) : 0);
+export function worstOf(list: TapClass[]): TapClass {
+  return list.reduce<TapClass>((a, b) => (RANK(b) > RANK(a) ? b : a), { kind: 'normal' });
 }
 
 /** FOCUS-1: apps that open on an endless feed, with the tool to use instead. */
@@ -165,8 +297,30 @@ export function isLauncher(pkg: string): boolean {
   return /launcher|\.home$|^com\.miui\.home$|trebuchet|lawnchair/i.test(pkg);
 }
 
-/** FOCUS-1: on a launcher, the icon of a feed app (it would open the feed). */
+/**
+ * FOCUS-1: on a launcher, the icon of a feed app (it would open the feed). Launchers often add
+ * a badge after a comma ("YouTube, 3 notifications"), so only the first part is compared
+ * (M5, review M4-round2 SHOULD-4).
+ */
 export function isFeedAppIcon(pkg: string, n: Pick<ScreenNode, 'text' | 'desc'>): boolean {
   if (!isLauncher(pkg)) return false;
-  return [n.text, n.desc].some((l) => !!l && FEED_APP_NAMES.includes(foldLabel(l)));
+  return [n.text, n.desc].some((l) => !!l && FEED_APP_NAMES.includes(foldLabel(l.split(',')[0] ?? '')));
+}
+
+/**
+ * FOCUS-1 (M5, review M4-round2 SHOULD-4): a feed app's own feed screen — it shows feed tabs and
+ * no search query or profile. Used after `back`, which can leave YouTube's results for its Home
+ * feed: on such a screen only search may be tapped.
+ */
+export function isFeedScreen(pkg: string, nodes: Pick<ScreenNode, 'text' | 'desc' | 'id' | 'f'>[]): boolean {
+  if (!(pkg in FEED_APPS)) return false;
+  const hasTabs = nodes.some((n) => isFeedTap(pkg, n));
+  const hasQuery = nodes.some((n) => !!n.text && ((n.id ?? '').toLowerCase().includes('search') || (n.f ?? '').includes('e')));
+  const hasProfile = nodes.some((n) => /\b(followers|following|posts)\b/.test(foldLabel(`${n.text ?? ''} ${n.desc ?? ''}`)) && !isFeedTap(pkg, n));
+  return hasTabs && !hasQuery && !hasProfile;
+}
+
+/** On a feed screen, the only thing the agent may tap is search. */
+export function isSearchControl(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
+  return /\bsearch\b|खोज/.test(foldLabel(`${n.desc ?? ''} ${n.id ? idWords(n.id) : ''} ${n.text ?? ''}`));
 }
