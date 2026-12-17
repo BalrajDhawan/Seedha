@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M5 — Safety: **PASS** in the final fresh review of round 8 (`docs/review/M5-round8.md`); ready for the owner to merge |
+| Current milestone | M5 — Safety: **PASS** (`docs/review/M5-round8.md`), merged to `main` via PR #7 (7339ac4). M6 (voice & chat) goes on `m6-voice-chat` |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -12,7 +12,7 @@
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
-| Next | Owner merges M5; then M5 APK + Notion sync for M5; phone checkpoints 1 + 2 with the checkpoint-2 APK (owner); checkpoint 3 needs an M5 APK after the M5 merge; owner confirms QUESTIONS 17 |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17; Notion sync for M5 (in progress); then M6 — Voice & chat |
 
 ## M5 round 8 — two holes from the round-7 review closed (plain words)
 - **Hidden characters can't hide money any more:** some apps put invisible "text direction" characters around amounts (you see "₹500", the text holds "₹·500" with an invisible mark). Both the app and the Android part now remove every such invisible character before looking for money, and they read Bengali, Gujarati, Tamil, … and full-width digits as numbers, and any currency sign (₨, ¥, …).
@@ -273,13 +273,14 @@
 - Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
 - ~~Apply the M3 migration to the hosted project~~ — done after the M4 merge (Management API SQL endpoint + history row, as in DECISIONS; remote-config now serves `gemini-3.5-flash-lite` and `model_options`, `siwc_enabled` false).
 
-## Phone checkpoints 1 + 2
+## Phone checkpoints 1 + 2 + 3
 Preview builds (open on the phone, install both):
-- App (M0–M4, built from main 4d0e42c): https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/125be556-961b-41ab-9c85-d7545e03d2d1
+- App (M0–M5, built from main 7339ac4 — use this one for checkpoints 1, 2 and 3): https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/c5c31fd8-9e4f-4509-9cb7-e3ab5634f40d
+- (M0–M4 app build, superseded: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/125be556-961b-41ab-9c85-d7545e03d2d1)
 - Practice app (unchanged since its first build): https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
 - (Older M0–M1 app build, superseded: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/5d4d5687-d7d5-4d6b-a9b4-c92609d61eeb)
 
-Then follow `docs/qa/PHONE-CHECKLIST.md` (checkpoint 1 sections, then "Checkpoint 2") and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
+Then follow `docs/qa/PHONE-CHECKLIST.md` (checkpoint 1 sections, then "Checkpoint 2", then "Checkpoint 3") and send a debug report. Afterwards: read `public.debug_reports`, grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
 
 ## Handoff (steps 1–3 done; kept for reference)
 Done: backend deployed (see DECISIONS "Hosted backend deployed through the Management API" — `db push` cannot reach port 5432 from the sandbox), debug allow-list entry added, EAS projects linked, env vars set, both preview builds started.
