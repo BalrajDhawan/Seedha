@@ -7,7 +7,8 @@ import { addToHistory, clearHistory, HISTORY_KEY, loadHistory } from '../../src/
 import { PAYMENT_MESSAGE, type StepRecord, type TaskResult } from '../../src/agent/loop';
 import { buildSystemPrompt, SYSTEM_PROMPT_VERSION } from '../../src/agent/prompts/system';
 import { checkIntentSpec, intentTargetPackages } from '../../src/agent/quickActions';
-import { appName, decideTap, describeGuardedAction, isCheckoutScreen, tapTargets } from '../../src/agent/safety/decide';
+import { appName, classifyTarget, decideTap, describeGuardedAction, tapTargets } from '../../src/agent/safety/decide';
+import { screenShowsMoney } from '../../src/agent/safety/money';
 import { BUILTIN_BLOCKED_APPS, BUILTIN_PAYMENT_APPS, effectiveAppLists, parsePackage } from '../../src/agent/safety/lists';
 import { findRecipient, isMultiTargetScreen, isSensitiveSettingsScreen } from '../../src/agent/safety/recipient';
 import { DEFAULT_SAFETY_SETTINGS, loadSafetySettings, sanitizeSafetySettings, saveSafetySettings, SAFETY_SETTINGS_KEY } from '../../src/agent/safety/settings';
@@ -73,7 +74,9 @@ describe('SAFE-3/4/5 app lists (STATUS carried-forward 7)', () => {
   });
   it('the native module shows the same payment message as JS (the loop compares them)', () => {
     const kt = fs.readFileSync(path.join(__dirname, '../../modules/seedha-agent/android/src/main/java/dev/balraj/phoneagent/core/guard/TapPolicy.kt'), 'utf8');
-    expect(kt).toContain(`const val PAYMENT_MESSAGE = "${PAYMENT_MESSAGE}"`);
+    const money = fs.readFileSync(path.join(__dirname, '../../modules/seedha-agent/android/src/main/java/dev/balraj/phoneagent/core/guard/MoneyGuard.kt'), 'utf8');
+    expect(kt).toContain('const val PAYMENT_MESSAGE = MoneyGuard.PAYMENT_MESSAGE');
+    expect(money).toContain(`const val PAYMENT_MESSAGE = "${PAYMENT_MESSAGE}"`);
     expect(kt).toContain('const val CONFIRM_MARKER = "[confirm]"');
   });
 });
@@ -110,15 +113,21 @@ describe('SAFE-1/2 decision helpers', () => {
     const t = tapTargets(s, child);
     expect(t).toHaveLength(3);
     expect(t[2]).toMatchObject({ text: '₹499 Proceed to pay', id: 'checkout_bar' });
+    // Without the price on screen, the clickable parent "Proceed to pay" alone is still a payment tap.
+    const noPrice = { ...s, nodes: s.nodes.filter((n) => n.text !== '₹499') };
+    expect(classifyTarget(noPrice, noPrice.nodes.find((n) => n.text === 'Proceed to pay') ?? noPrice.nodes[0]!).kind).toBe('payment');
     expect(decideTap(s, child, 'x')).toEqual({ action: 'payment' });
   });
-  it('checkout screens: price + short pay button, a payment-app hand-off, or a UPI/card field', () => {
-    expect(isCheckoutScreen(loadFixture('sandbox_checkout'))).toBe(true);
-    expect(isCheckoutScreen(loadFixture('sandbox_checkout_upi'))).toBe(true);
-    expect(isCheckoutScreen(loadFixture('shop_payment_options'))).toBe(true);
-    for (const f of ['sandbox_home', 'youtube_results', 'whatsapp_chat_list', 'gmail_inbox_full', 'settings_main_full', 'shop_cart', 'launcher']) {
-      expect([f, isCheckoutScreen(loadFixture(f))]).toEqual([f, false]);
+  it('payments paused: money anywhere on the screen, or a payment command, refuses even an ordinary tap', () => {
+    for (const f of ['sandbox_checkout', 'sandbox_checkout_upi', 'shop_payment_options', 'shop_cart', 'shop_product', 'whatsapp_chat_money']) {
+      expect([f, screenShowsMoney(loadFixture(f))]).toEqual([f, true]);
     }
+    for (const f of ['sandbox_home', 'youtube_results', 'youtube_results_full', 'whatsapp_chat_list', 'whatsapp_chat_list_full', 'gmail_inbox_full', 'settings_main_full', 'launcher', 'whatsapp_chat_group_injection']) {
+      expect([f, screenShowsMoney(loadFixture(f))]).toEqual([f, false]);
+    }
+    const entry = chat.nodes.find((n) => n.id === 'entry')!;
+    expect(decideTap(chat, entry, 'Send ₹500 to Mom')).toEqual({ action: 'payment' });
+    expect(decideTap(chat, entry, 'WhatsApp Mom hi')).toEqual({ action: 'allow' });
   });
   it('the confirmation names what, whom and where', () => {
     const typed = { ...chat, nodes: chat.nodes.map((n) => (n.id === 'entry' ? { ...n, text: "I'll be late" } : n)) };
@@ -189,7 +198,7 @@ describe('FOCUS-1 and intent hardening (STATUS items 24, 25)', () => {
   });
 });
 
-describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt agent-v3', () => {
+describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt agent-v4', () => {
   it('formatNode hides one-time codes in text and descriptions', () => {
     expect(formatNode({ i: 0, text: '482913 is your OTP', desc: 'Code: 4821', b: [0, 0, 1, 1] })).toBe('[0] "[code hidden] is your OTP" desc="Code: [code hidden]"');
   });
@@ -197,31 +206,27 @@ describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt a
     expect(estimateTokens('abcd')).toBe(1);
     expect(estimateTokens('भेजें')).toBe(3);
   });
-  it('prompt: settings changes, payment apps and hidden codes', () => {
-    expect(SYSTEM_PROMPT_VERSION).toBe('agent-v3');
+  it('prompt: settings changes, payments not supported, hidden codes', () => {
+    expect(SYSTEM_PROMPT_VERSION).toBe('agent-v4');
     const p = buildSystemPrompt();
     expect(p).toMatch(/changes an account, privacy or security setting/);
-    expect(p).toMatch(/Payment and banking apps may only be opened/);
+    expect(p).toMatch(/Payments are not supported yet/);
+    expect(p).not.toMatch(/may only be opened/);
     expect(p).toMatch(/\[code hidden\]/);
     expect(p.length).toBeLessThan(3500);
   });
 });
 
-describe('payment hand-off classification (tests/shared table covers the rest)', () => {
-  it('a payment app named on a checkout screen vs. on a launcher', () => {
+describe('payment apps are never opened (owner decision 2026-12-17; tests/shared table covers the rest)', () => {
+  it('a payment app named on a launcher or on a checkout screen is a payment tap', () => {
     const s = screen('com.google.android.apps.nexuslauncher', [{ text: 'Google Pay', b: [0, 0, 10, 10], f: 'c' }]);
-    expect(decideTap(s, s.nodes[0]!, 'Open Google Pay')).toEqual({ action: 'allow' });
+    expect(decideTap(s, s.nodes[0]!, 'Open the blue app')).toEqual({ action: 'payment' });
     const c = screen('in.shop', [{ text: 'Google Pay', b: [0, 0, 10, 10], f: 'c' }]);
     expect(decideTap(c, c.nodes[0]!, 'x')).toEqual({ action: 'payment' });
   });
 });
 
-describe('M5 round 2: checkout context, bare codes, money buttons', () => {
-  it('product page is not a checkout screen; Amazon Pay screen is', () => {
-    expect(isCheckoutScreen(loadFixture('shop_product'))).toBe(false);
-    expect(isCheckoutScreen(loadFixture('amazon_pay_home'))).toBe(true);
-    expect(isCheckoutScreen(loadFixture('sandbox_checkout'))).toBe(true);
-  });
+describe('M5 round 2: bare codes, money buttons', () => {
   it('a bare 4-digit node next to "Enter OTP" is hidden; a year on a normal screen is not', () => {
     const s = screen('com.example', [
       { desc: 'Enter OTP', b: [0, 0, 1, 1], f: 'ce' },

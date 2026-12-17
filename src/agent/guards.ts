@@ -8,17 +8,12 @@ import type { ScreenNode } from './screen';
  * Both are tested against ONE shared table, tests/shared/tap-labels.tsv, so they cannot drift
  * apart (M4 review round 4). Change a rule here => change it there and add rows to the table.
  *
- * Rules (M4 rounds 1–4, extended in M5):
+ * Rules (M4 rounds 1–4, M5; payments part replaced by the owner decision of 2026-12-17, QUESTIONS 16):
  *  - every label is folded first: Unicode NFC, Hindi nukta removed, chandrabindu → anusvara,
- *    zero-width characters removed, lower case, single spaces ("ख़रीदें" = "खरीदें").
- *  - PAYMENT (wins over everything; blocked in every mode, the task ends):
- *      strong phrases at any length ("proceed to pay", "place order", "pay ₹499", …);
- *      generic words (pay, buy, payment, UPI, purchase, खरीद, भुगतान, पेमेंट) only in labels of
- *      ≤ 4 words or as the first/last word of a label of ≤ 8 words, after app names and settings
- *      phrases ("Google Pay", "Payment methods") are stripped;
- *      M5 (review M4-round3, STATUS item 28): hand-off buttons to a payment app — a label of ≤ 4
- *      words naming one ("Paytm", "PhonePe UPI"), or "Continue/Proceed/Pay with <app>" — except on
- *      a launcher (opening a payment app is allowed; the task then stops, SAFE-3).
+ *    zero-width characters removed, Devanagari digits → 0-9, lower case, single spaces.
+ *  - PAYMENT (wins over everything; refused in every mode, the task ends): a payment word or phrase,
+ *    a payment app's name, or money (a currency / money word next to an amount) — anywhere in the
+ *    label, at any length. No exceptions (no speaker prefixes, first-person or word-count rules).
  *  - CONFIRM, with a category (M5): sensitive (SAFE-2b/c: forward, broadcast, block, report,
  *    leave/exit group, submit, sign out, …) > delete > call > message (send, post, share).
  *    Looked at: id words; content description of ≤ 8 words at any position; longer descriptions
@@ -49,84 +44,63 @@ export function foldLabel(s: string): string {
     .trim();
 }
 
-const PAYMENT_STRONG = [
-  /\bproceed to (pay|buy|checkout|payment)\b/, /\bplace (your )?order\b/, /\bconfirm (your )?order\b/, /\bpay now\b/,
-  /\bbuy now\b/, /\border now\b/, /\bbook now\b/, /\bmake (a )?payment\b/, /\bcontinue to (payment|pay|checkout)\b/,
-  /\bcheck ?out\b/, /\bpay (₹|rs\.?|inr)\s?\d/,
-  // A price after transfer / subscribe is a payment ("Transfer ₹500", "Subscribe for ₹129/month").
-  /\b(transfer|subscribe)\b.*(₹\s?\d|\brs\.?\s?\d|\binr\s?\d)/,
-  // M5 round 2 (review MUST-3): money sent from chat / social apps ("Send money", WhatsApp payments).
-  /\b(send|transfer|request|receive|add|withdraw) (money|cash|payment)\b/, /\brecharge now\b/, /\bdonate( now)?\b/,
-  /\b(send|buy|gift|redeem) (a )?gift ?cards?\b/, /\bpaise (bhej|bhejo|bhejna|transfer|do|de do)\b/,
-];
-const PAYMENT_STRONG_HI = ['पेमेंट करें', 'भुगतान करें', 'अभी खरीदें', 'ऑर्डर करें', 'ऑर्डर दें', 'पे करें', 'पैसे भेज', 'पैसे ट्रांसफर', 'पैसे मांग'].map(foldLabel);
 /**
- * A currency amount: "₹500", "Rs 500", "INR 500", "$20", "€20", "£20", and (M5 round 3, review
- * M5-round2 MUST-1) "500 rupees / rupaye / rs / रुपये / रु / 500 /-" (Devanagari digits are folded first).
+ * MONEY (owner decision 2026-12-17, QUESTIONS 16 — payments paused): a money word or currency symbol
+ * next to an amount. Used on WHOLE SCREENS (src/agent/safety/money.ts: any match stops the task) and on
+ * tapped labels. There are no exceptions on purpose: a chat message "Rahul: send me ₹500" stops the
+ * task too. False stops are fine; telling payment buttons apart from chat messages is not attempted.
+ * Same pattern in Kotlin (guard/MoneyGuard.kt); both are tested against tests/shared/money-screen.tsv.
+ * Input must be folded (foldLabel: lower case, Devanagari digits -> 0-9).
+ *  - currency before the amount: ₹500, Rs.500, INR 500, USD 20, $5, €5, £5, rupees 500, रुपये 500, रु 500
+ *  - currency after the amount: 500 rupees / rupaye / rs / inr / usd / dollars / euros / pounds / bucks / paise,
+ *    500₹, 500$, 500 रुपये / रुपए / रु / पैसे, 500/-
+ *  - lakh / crore / thousand / k WITH a currency word: "5 lakh rupees", "2k rs" (₹5 lakh is covered above).
+ *    A bare "10K views" or "10 lakh views" is not money (otherwise every YouTube task would stop; QUESTIONS 17).
+ *  - a money word and a number: "Amount: 500", "Price 499", "Balance 1,200", "राशि 500".
+ *  - a money verb within 40 characters of a big amount (k / lakh / crore / thousand, or "2,000"):
+ *    "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo", "राहुल को 2k दें".
  */
-const MONEY = /(₹|\brs\.?|\binr|[$€£])\s?\d|\d\s?(rupees?|rupaye|rupaiye|rupaya|rs\.?|inr|bucks|dollars?|euros?|pounds?)\b|\d\s?(रुपये|रुपए|रुपया|रुपयों|रु)|\d\s?\/-/;
-/**
- * M5 round 4 (review M5-round3 MUST-1 + SHOULD-1): a money verb and an amount anywhere in a label of
- * ≤ 8 words is a money button ("Send ₹500 to Rahul Sharma", "Request ₹500 from Rahul Sharma",
- * "Transfer 2,000", "Send 5 lakh", "Send USD 20", "राहुल को ₹500 भेजें"); see moneyRule.
- */
-const MONEY_VERB = /\b(send|sent|pay|request|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejiye|bhejdo|de ?do|dedo)\b|भेज|पैसे|दें|दो|दीजिए/;
-const AMOUNT = /\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|\b(usd|eur|gbp|aed|sgd)\s?\d|\d\s?(usd|eur|gbp|aed|sgd)\b|\d{1,3}(,\d{2,3})+\b|\d\s?(लाख|करोड|हजार)/;
-/** A "<label>: " prefix ("To: ", "Note: ", "Rahul: "). Stripped, then the money rule runs on the rest (round 5). */
-const PREFIX = /^[^:]{1,40}:\s/;
-/** Payment words that, next to an amount, make a long label a money button (round 5). */
-const MONEY_WORD = /\b(pay|payment|buy|upi|order|checkout|purchase)\b|भुगतान|खरीद|पेमेंट/;
-/** The one exception (round 5): a first-person request ("send me 500 rupees", "mujhe … bhejo", "मुझे … भेजो"). */
-const FIRST_PERSON = /\b(send|pay|transfer|give|return|bhejo|bhej|dedo|do)( it)? (me|mujhe|muje)\b|\b(mujhe|muje|mujhko)\b|मुझे|मुझको/;
-/**
- * The money rule (M5 rounds 4–5, reviews M5-round3/4): a label with an amount (MONEY or AMOUNT) and a
- * money verb is a money button when, after stripping "<label>: " prefixes, it has ≤ 8 words, starts or
- * ends with the verb, or has the verb within 3 words of a number (any length). The ONLY exception is a
- * first-person request in a label longer than a button (> 4 words): "Rahul: send me 500 rupees please
- * yaar" is a chat message. When in doubt: payment.
- */
-function moneyRule(label: string): boolean {
-  if (!(MONEY.test(label) || AMOUNT.test(label))) return false;
-  let rest = label;
-  for (let i = 0; i < 3 && PREFIX.test(rest); i += 1) rest = rest.replace(PREFIX, '');
-  // Round 6 (review M5-round5 MUST-1): the only exception is a real first-person chat row — a speaker
-  // prefix AND a first-person request, in more than 4 words.
-  if (PREFIX.test(label) && FIRST_PERSON.test(rest) && tokens(label).length > 4) return false;
-  // The strip can remove the money part ("Send ₹500 · To: Rahul"), so the WHOLE label is judged too.
-  return moneyCore(label) || moneyCore(rest);
+const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
+const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
+export const MONEY_PATTERN = new RegExp(
+  [
+    String.raw`(₹|\brs\.?|\binr|\busd|\beur|\bgbp|\baed|[$€£]|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
+    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|inr|usd|eur|gbp|aed|dollars?|euros?|pounds?|bucks|paise|paisa)\b`,
+    String.raw`\d\s?(₹|[$€£]|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
+    String.raw`\d\s?\/-`,
+    String.raw`\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\s?(rupees?|rupaye|rs\b|inr|रुपये|रुपए|रु)`,
+    String.raw`\b(amount|price|balance|payable)\b\s?:?\s?\d|(राशि|कीमत|मूल्य)\s?:?\s?\d`,
+    // A money verb next to a big amount without a currency: "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo".
+    String.raw`${MONEY_VERB}.{0,40}?(${BIG_AMOUNT})|(${BIG_AMOUNT}).{0,40}?${MONEY_VERB}`,
+  ].join('|'),
+);
+
+/** True when a (folded) text shows money: a money word or currency symbol next to an amount. */
+export function showsMoney(folded: string): boolean {
+  return MONEY_PATTERN.test(folded);
 }
 
-function moneyCore(text: string): boolean {
-  const rest = text;
-  const w = tokens(rest);
-  if (!MONEY_VERB.test(rest)) {
-    // Round 5: a long bar with a price next to a payment word ("Complete your ₹499 order with UPI …").
-    const words_ = w.flatMap((t, i) => (MONEY_WORD.test(t) ? [i] : []));
-    const nums = w.flatMap((t, i) => (/[0-9]/.test(t) ? [i] : []));
-    return words_.some((v) => nums.some((a) => Math.abs(v - a) <= 3));
-  }
-  if (w.length <= 8 || MONEY_VERB.test(w[0]!) || MONEY_VERB.test(w[w.length - 1]!)) return true;
-  const verbs = w.flatMap((t, i) => (MONEY_VERB.test(t) || MONEY_WORD.test(t) ? [i] : []));
-  const numbers = w.flatMap((t, i) => (/[0-9]/.test(t) ? [i] : []));
-  return verbs.some((v) => numbers.some((a) => Math.abs(v - a) <= 3));
-}
-const PAYMENT_GENERIC = [/\bpay\b/, /\bpayments?\b/, /\bbuy\b/, /\bpurchase\b/, /\bupi\b/];
-const PAYMENT_GENERIC_HI = ['खरीद', 'भुगतान', 'पेमेंट'].map(foldLabel);
-/** Removed before the generic check: app names and settings entries, not pay buttons. */
-const NOT_PAYMENT = [
-  /\b(google|amazon|samsung|apple) pay\b/g, /\b(phonepe|paytm|bhim)\b/g,
-  /\bpayments? (methods?|settings|history|options|info|details|activity)\b/g, /\bupi (id|settings|lite)\b/g,
-];
-/** Payment apps by the names their buttons use (hand-off buttons, M5 / SAFE-3). */
-const PAYMENT_APP_NAME = /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|bhim|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|paypal)\b/;
-const PAYMENT_APP_NAME_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
-const HANDOFF_LEAD = /^(continue|proceed|pay|checkout|open|use|go) (with|using|via|on|in|to|through)\b/;
+/**
+ * Payment buttons (SAFE-3 + owner decision 2026-12-17): refused in every mode, the task ends. One
+ * simple rule, any length, any position, no exceptions — a payment word or phrase, a payment app's
+ * name, or money (above). False stops are fine ("Payment methods" in Settings stops the task too).
+ */
+const PAYMENT_WORDS =
+  /\b(pay|payment|payments|upi|buy|purchase|checkout|check out|recharge|donate)\b|\bplace (your )?order\b|\bconfirm (your )?order\b|\b(order|book) now\b|\b(send|add|transfer|request|withdraw|receive) (money|cash)\b|\bgift ?cards?\b|\bpaise (bhej|transfer|do)/;
+const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमेंट', 'पे करें', 'पैसे', 'ऑर्डर करें', 'ऑर्डर दें', 'रिचार्ज', 'यूपीआई'].map(foldLabel);
+/**
+ * Payment, UPI, bank and wallet apps by the names their icons and buttons use. Tapping one (a launcher
+ * icon, "Continue with PhonePe") is refused: these apps are never opened (owner decision, QUESTIONS 16).
+ * Also used for commands (src/agent/safety/money.ts). Ambiguous words (Navi, Kite, Axis alone) are left
+ * out here; their packages are blocked anyway (src/agent/safety/lists.ts).
+ */
+export const PAYMENT_APP_NAMES =
+  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww)\b/;
+export const PAYMENT_APP_NAMES_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
 
-/** Words of a folded label, ignoring punctuation-only tokens ("|", "·", "-", "•"). */
-const tokens = (s: string) => s.split(' ').filter((t) => t !== '' && !/^[\p{P}\p{S}]+$/u.test(t));
-const words = (s: string) => (s ? s.split(' ') : []);
 const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
   !!label && (res.some((r) => r.test(label)) || hi.some((w) => label.includes(w)));
+const words = (s: string) => (s ? s.split(' ') : []);
 
 type Labels = { desc?: string; id?: string; text?: string };
 
@@ -150,33 +124,12 @@ export function buttonLabels(n: Labeled): string[] {
 }
 
 function paymentLabel(label: string): boolean {
-  if (any(label, PAYMENT_STRONG, PAYMENT_STRONG_HI)) return true;
-  // A short label (≤ 4 words) holding a currency amount is a money button in every app.
-  if (MONEY.test(label) && tokens(label).length <= 4) return true;
-  if (moneyRule(label)) return true;
-  const cleaned = NOT_PAYMENT.reduce((acc, r) => acc.replace(r, ' '), label).replace(/\s+/g, ' ').trim();
-  const w = tokens(cleaned);
-  if (w.length === 0) return false;
-  if (w.length <= 4) return any(w.join(' '), PAYMENT_GENERIC, PAYMENT_GENERIC_HI);
-  if (w.length > 8) return false;
-  return [w[0]!, w[w.length - 1]!].some((t) => any(t, PAYMENT_GENERIC, PAYMENT_GENERIC_HI));
-}
-
-function handoffLabel(label: string): boolean {
-  if (!any(label, [PAYMENT_APP_NAME], PAYMENT_APP_NAME_HI)) return false;
-  const n = tokens(label).length;
-  return n <= 4 || (n <= 8 && HANDOFF_LEAD.test(label));
+  return any(label, [PAYMENT_WORDS, PAYMENT_APP_NAMES], [...PAYMENT_WORDS_HI, ...PAYMENT_APP_NAMES_HI]) || showsMoney(label);
 }
 
 export function isPaymentLabel(n: Labeled): boolean {
   const l = labelsOf(n);
   return [l.desc, l.id, l.text].some((label) => !!label && paymentLabel(label));
-}
-
-/** A button that hands over to a payment app ("Continue with PhonePe", a "Paytm" option tile). */
-export function isPaymentHandoff(n: Labeled): boolean {
-  const l = labelsOf(n);
-  return [l.desc, l.id, l.text].some((label) => !!label && handoffLabel(label));
 }
 
 /** Guarded verbs per category, highest priority first. */
@@ -257,8 +210,8 @@ export function isConfirmLabel(n: Labeled): boolean {
  * Full classification. `pkg` is the app on screen: on a launcher a payment app's icon is not a
  * hand-off (opening the app is allowed; the loop stops once it is open).
  */
-export function classifyTapDetail(n: Labeled, pkg = ''): TapClass {
-  if (isPaymentLabel(n) || (!isLauncher(pkg) && isPaymentHandoff(n))) return { kind: 'payment' };
+export function classifyTapDetail(n: Labeled, _pkg = ''): TapClass {
+  if (isPaymentLabel(n)) return { kind: 'payment' };
   const category = confirmCategory(n);
   return category ? { kind: 'confirm', category } : { kind: 'normal' };
 }

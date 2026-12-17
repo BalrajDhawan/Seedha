@@ -1,0 +1,76 @@
+import { foldLabel, PAYMENT_APP_NAMES, PAYMENT_APP_NAMES_HI, showsMoney } from '../guards';
+import type { ScreenSnapshot } from '../screen';
+
+/**
+ * Payments are paused (owner decision 2026-12-17, QUESTIONS 16; DECISIONS "payments paused").
+ *
+ *  1. A command about paying, sending money, UPI, banking, wallets, recharges, shopping orders or
+ *     investing is refused before any step runs ([isPaymentCommand]). When unsure: refuse.
+ *  2. Payment / UPI / bank / wallet apps are never opened (src/agent/safety/lists.ts, a block list).
+ *  3. Safety net: if anything on the screen looks like money (a money word or currency symbol next to
+ *     an amount), the task stops and is handed back to the user ([screenShowsMoney]). Chat messages
+ *     about money stop it too — false stops are fine.
+ *
+ * The SAME rules run in the native module (modules/seedha-agent/.../guard/MoneyGuard.kt) on the real
+ * window, before every screen read, tap and typing. Both layers read tests/shared/money-screen.tsv and
+ * tests/shared/payment-commands.tsv, so they cannot drift apart.
+ */
+
+/** The command is refused before any step. Same text in Kotlin (MoneyGuard.PAYMENT_TASK_MESSAGE). */
+export const PAYMENT_TASK_MESSAGE = "Payments aren't supported yet, so I can't help with paying, sending money, UPI, banking or wallets.";
+/** A payment button or a payment app was reached. Same text in Kotlin (MoneyGuard.PAYMENT_MESSAGE). */
+export const PAYMENT_MESSAGE = "Payments aren't supported yet, so I stopped here. Please finish this yourself.";
+/** Money on the screen. Same text in Kotlin (MoneyGuard.MONEY_MESSAGE). */
+export const MONEY_MESSAGE = "This screen shows money, and payments aren't supported yet, so I stopped here. Please carry on yourself.";
+
+/** Every message that means "payments: the task ends here" (the loop ends the task on any of them). */
+export const PAYMENT_STOP_MESSAGES: readonly string[] = [PAYMENT_TASK_MESSAGE, PAYMENT_MESSAGE, MONEY_MESSAGE];
+
+/** English / Hinglish words in a command that mean money, payments, banking or shopping. */
+const COMMAND_WORDS = [
+  /\b(pay|pays|paying|paid|repay|payment|payments|prepaid|postpaid|upi|vpa|neft|imps|rtgs|ifsc)\b/,
+  /\b(bank|banks|banking|netbanking|net banking|wallet|wallets|recharge|recharges|refund|refunds)\b/,
+  /\b(transfer|transfers|transferring|transferred)\b/,
+  /\b(buy|buying|purchase|purchasing|checkout|order|orders|ordering|donate|donation|donations)\b/,
+  /\b(paise|paisa|pese|paisay|rupees?|rupaye|rupay|rupaiye|rupiya|rupaya|dollars?|euros?)\b/,
+  /\b(send|sending|transfer|request|give|lend|borrow|add|withdraw|collect|receive|bhejo|bhej|de do|dedo) (some |the |my )?(money|cash)\b/,
+  /\b(money|cash) (bhejo|bhej|de do|dedo|transfer|send|to)\b/,
+  /\b(loan|loans|emi|emis|credit card|debit card|card details|cvv|invest|investing|investment|mutual funds?|stock market|share market|crypto|bitcoin|trading)\b/,
+  /\b(sbi|hdfc|icici|pnb)\b/,
+  // An amount handed to someone: "send 500 to Rahul", "Rahul ko 500 bhejo / de do" (no currency needed).
+  /\b(send|transfer|give)\s\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(to|ko)\b/,
+  /\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\b/,
+];
+/** Hindi words in a command that mean the same. */
+const COMMAND_WORDS_HI = [
+  'भुगतान', 'पेमेंट', 'पैसे', 'पैसा', 'पैसों', 'रुपये', 'रुपए', 'रुपया', 'यूपीआई', 'बैंक', 'वॉलेट', 'वालेट', 'रिचार्ज',
+  'ट्रांसफर', 'खरीद', 'ऑर्डर', 'पे कर', 'लोन', 'ईएमआई', 'दान', 'निवेश',
+].map(foldLabel);
+
+/**
+ * True when the command asks for something to do with money: paying, sending or requesting money,
+ * UPI, banks, wallets, recharges, buying / ordering, investing, a payment app, or any amount of money
+ * ("tell Rahul it was ₹500" too: the money would show on screen and stop the task anyway).
+ * Deliberately broad: when unsure, refuse.
+ */
+export function isPaymentCommand(command: string): boolean {
+  const c = foldLabel(command);
+  if (!c) return false;
+  return (
+    COMMAND_WORDS.some((r) => r.test(c)) ||
+    COMMAND_WORDS_HI.some((w) => c.includes(w)) ||
+    PAYMENT_APP_NAMES.test(c) ||
+    PAYMENT_APP_NAMES_HI.some((w) => c.includes(w)) ||
+    showsMoney(c)
+  );
+}
+
+/** The texts of a screen that are checked for money: every element's text and description. */
+export function screenTexts(screen: Pick<ScreenSnapshot, 'nodes'>): string[] {
+  return screen.nodes.flatMap((n) => [n.text, n.desc]).filter((t): t is string => !!t);
+}
+
+/** True when anything on the screen looks like money (the task stops). */
+export function screenShowsMoney(screen: Pick<ScreenSnapshot, 'nodes'>): boolean {
+  return screenTexts(screen).some((t) => showsMoney(foldLabel(t)));
+}

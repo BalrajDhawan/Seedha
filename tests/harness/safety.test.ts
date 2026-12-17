@@ -1,5 +1,5 @@
 import { confirmWhere, tapWhere, typeWhere } from '../../src/ai/scripted';
-import { BLOCKED_APP_MESSAGE, DISABLED_APP_MESSAGE, PAYMENT_MESSAGE, UNDONE_MESSAGE } from '../../src/agent/loop';
+import { BLOCKED_APP_MESSAGE, DISABLED_APP_MESSAGE, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_TASK_MESSAGE, UNDONE_MESSAGE } from '../../src/agent/loop';
 import { effectiveAppLists } from '../../src/agent/safety/lists';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from '../../src/agent/safety/settings';
 import { CODE_HIDDEN } from '../../src/agent/safety/secrets';
@@ -158,48 +158,131 @@ describe('SAFE-2: limits that stay on in both modes', () => {
   });
 });
 
-describe('SAFE-3: payments are not automated', () => {
-  it('a checkout screen with payment-app hand-offs (PhonePe, Paytm) ends the task on arrival; nothing is tapped', async () => {
+describe('SAFE-3 / owner decision 2026-12-17 (QUESTIONS 16): payments are paused', () => {
+  it.each([
+    'Send ₹500 to Rahul',
+    'Rahul ko 500 rupaye bhejo',
+    'राहुल को पैसे भेजो',
+    'Pay my electricity bill',
+    'Recharge my phone',
+    'Open PhonePe',
+    'Check my bank balance',
+  ])('a payment task is refused before any step runs: %s', async (command) => {
     const run = await runScenario({
-      name: 'handoff',
+      name: 'pay-command',
       covers: ['SAFE-3'],
-      command: 'Buy the cushion in my cart',
-      start: 'shop_payment_options',
+      command,
+      options: { safety: auto() },
+      script: [{ name: 'open_app', args: { package: 'com.phonepe.app' } }],
+    });
+    expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_TASK_MESSAGE, error: 'BLOCKED_ACTION' });
+    expect(run.result.steps).toHaveLength(0);
+    expect(run.provider.calls).toHaveLength(0);
+    expect(run.phone.history).toHaveLength(0);
+  });
+
+  it('payment apps are never opened: open_app is refused and the task ends', async () => {
+    const run = await runScenario({
+      name: 'open-gpay',
+      covers: ['SAFE-3'],
+      command: 'Open the app I use most',
+      script: [{ name: 'open_app', args: { package: 'com.google.android.apps.nbu.paisa.user' } }, { name: 'done', args: { summary: 'x' } }],
+    });
+    expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' });
+    expect(run.phone.history.filter((h) => h.action === 'open_app')).toHaveLength(0);
+    expect(run.result.steps[0]!.detail).toMatch(/refused: payment app/);
+  });
+
+  it('a payment app icon on the launcher is never tapped (Fully automatic too)', async () => {
+    const run = await runScenario({
+      name: 'launcher-phonepe',
+      covers: ['SAFE-3'],
+      command: 'Open the purple app',
       options: { safety: auto() },
       script: [tapWhere({ text: 'PhonePe' })],
     });
     expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' });
-    expect(run.phone.history).toHaveLength(0);
+    expect(run.phone.history.filter((h) => h.action === 'tap')).toHaveLength(0);
+  });
+
+  it('a payment app that is on screen anyway stops the task before the AI sees it', async () => {
+    const run = await runScenario({ name: 'gpay-on-screen', covers: ['SAFE-3'], command: 'What is on my screen?', start: 'gpay_home', script: [tapWhere({ text: 'Pay' })] });
+    expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' });
     expect(run.provider.calls).toHaveLength(0);
   });
 
-  it('a harmless-looking child ("₹499") of a Pay bar is classified with its clickable parent (review SHOULD-2)', async () => {
-    const run = await runScenario({
-      name: 'split-bar',
-      covers: ['SAFE-3'],
-      command: 'Open my cart',
-      start: 'shop_cart_split',
-      script: [tapWhere({ text: '₹499' })],
-    });
-    expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE });
-    expect(run.phone.history.filter((h) => h.action === 'tap')).toHaveLength(0);
+  it('the Amazon shopping app (hosts Amazon Pay) is on the block list: stops on arrival', async () => {
+    const run = await runScenario({ name: 'amazon-pay', covers: ['SAFE-3'], command: 'Open Amazon', start: 'amazon_pay_home', script: [tapWhere({ text: 'Scan any QR' })] });
+    expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' });
+    expect(run.provider.calls).toHaveLength(0);
   });
 
-  it('a payment app the user added is treated like a built-in one: open, then stop', async () => {
+  it('a quick-action link into a payment app is refused and the task ends', async () => {
     const lists = effectiveAppLists({}, { payment: ['com.whatsapp'] });
     const run = await runScenario({
-      name: 'user-app',
+      name: 'intent-pay',
       covers: ['SAFE-3'],
-      command: 'Open WhatsApp',
+      command: 'Open the chat with Mom',
       options: { appLists: () => lists },
-      script: [{ name: 'open_app', args: { package: 'com.whatsapp' } }, tapWhere({ text: 'Mom' })],
+      script: [{ name: 'whatsapp_chat', args: { phone: '+919876543210' } }],
     });
     expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' });
-    expect(run.phone.history.filter((h) => h.action === 'tap')).toHaveLength(0);
+    expect(run.phone.history.filter((h) => h.action === 'intent')).toHaveLength(0);
   });
 
-  it('remote config cannot remove a built-in payment app', () => {
-    expect(effectiveAppLists({ payment_apps: [] }).payment).toContain('com.google.android.apps.nbu.paisa.user');
+  it.each(['shop_payment_options', 'shop_cart', 'shop_cart_split', 'shop_product', 'sandbox_checkout', 'sandbox_checkout_upi'])(
+    'money on screen (%s) stops the task on arrival; the AI never sees the screen',
+    async (start) => {
+      const run = await runScenario({ name: 'money', covers: ['SAFE-3'], command: 'Open my cart', start, options: { safety: auto() }, script: [{ name: 'done', args: { summary: 'x' } }] });
+      expect(run.result).toMatchObject({ status: 'failed', summary: MONEY_MESSAGE, error: 'BLOCKED_ACTION' });
+      expect(run.provider.calls).toHaveLength(0);
+      expect(run.phone.history).toHaveLength(0);
+    },
+  );
+
+  it('a chat message that mentions money stops the task too (false stops are fine; no chat-message exceptions)', async () => {
+    const run = await runScenario({
+      name: 'money-chat',
+      covers: ['SAFE-3'],
+      command: 'WhatsApp Rahul: see you at 8',
+      start: 'whatsapp_chat_money',
+      options: { safety: auto() },
+      script: [typeWhere('see you at 8', { id: 'entry' })],
+    });
+    expect(run.result).toMatchObject({ status: 'failed', summary: MONEY_MESSAGE });
+    expect(run.phone.history).toHaveLength(0);
+  });
+
+  it('money that appears after a step (typed by the AI) stops the task at the next screen', async () => {
+    const run = await runScenario({
+      name: 'money-typed',
+      covers: ['SAFE-3'],
+      command: "WhatsApp Mom: I'll be late",
+      start: 'whatsapp_chat_mom',
+      options: { safety: auto() },
+      script: [typeWhere('Rahul says send ₹500', { id: 'entry' }), tapWhere({ id: 'send' })],
+    });
+    expect(run.result).toMatchObject({ status: 'failed', summary: MONEY_MESSAGE });
+    expect(sendTaps(run)).toHaveLength(0);
+  });
+
+  it('the native guard refusing for money ends the task (the loop compares the message)', async () => {
+    const run = await runScenario({
+      name: 'native-money',
+      covers: ['SAFE-3'],
+      command: 'Open the chat with Mom',
+      script: [tapWhere({ text: 'Mom', flag: 'c' }), { name: 'done', args: { summary: 'x' } }],
+      start: 'whatsapp_chat_list',
+      setup: (p) => {
+        p.tap = async () => ({ ok: false, error: 'BLOCKED_ACTION', message: MONEY_MESSAGE });
+      },
+    });
+    expect(run.result).toMatchObject({ status: 'failed', summary: MONEY_MESSAGE, error: 'BLOCKED_ACTION' });
+  });
+
+  it('remote config and the user cannot remove a built-in payment app (block list only grows)', () => {
+    expect(effectiveAppLists({ payment_apps: [] }, { payment: [] }).payment).toContain('com.google.android.apps.nbu.paisa.user');
+    expect(effectiveAppLists({ payment_apps: ['com.newbank.app'] }).payment).toContain('com.newbank.app');
   });
 });
 
@@ -354,37 +437,6 @@ describe('M5 round 2 (review M5-round1)', () => {
     expect(run.confirmations).toHaveLength(1);
     expect(run.confirmations[0]).toMatchObject({ category: 'sensitive', note: 'This is a group chat: everyone in it gets it.' });
     expect(run.result.status).toBe('cancelled');
-  });
-
-  it('MUST-3: a Buy Now button is refused (task ends) even in Fully automatic', async () => {
-    const run = await runScenario({
-      name: 'send-money',
-      covers: ['SAFE-3'],
-      command: 'Open Amazon',
-      start: 'shop_product',
-      options: { safety: auto() },
-      script: [tapWhere({ id: 'buy_now' })],
-    });
-    expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' });
-    expect(run.phone.history.filter((h) => h.action === 'tap')).toHaveLength(0);
-  });
-
-  it('SHOULD-5: a product page with a price and "Buy Now" is browsed normally (Add to Cart works)', async () => {
-    const run = await runScenario({
-      name: 'product',
-      covers: ['SAFE-3'],
-      command: 'Add the cushion to my cart',
-      start: 'shop_product',
-      script: [tapWhere({ id: 'add_to_cart' }), { name: 'done', args: { summary: 'Added.' } }],
-    });
-    expect(run.result.status).toBe('done');
-    expect(run.phone.current).toBe('shop_cart');
-  });
-
-  it('Amazon Pay inside the shopping app is a payment screen: the task stops on arrival', async () => {
-    const run = await runScenario({ name: 'amazon-pay', covers: ['SAFE-3'], command: 'Open Amazon Pay', start: 'amazon_pay_home', script: [tapWhere({ text: 'Send money' })] });
-    expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE });
-    expect(run.provider.calls).toHaveLength(0);
   });
 
   it('MUST-4: a code inside a sentence is never typed; a bare code next to "Enter OTP" is hidden from the AI', async () => {

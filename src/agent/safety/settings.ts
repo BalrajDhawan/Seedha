@@ -19,7 +19,7 @@ export type SafetySettings = {
   levels: Record<LevelCategory, AutomationLevel>;
   /** 3-second Undo countdown before an automatic send / call / delete. */
   undo: boolean;
-  /** Extra apps the user marked as payment / banking apps (open only, then stop). */
+  /** Extra apps the user marked as payment / banking apps (never opened; payments paused, QUESTIONS 16). */
   paymentApps: string[];
   /** Extra apps the user blocked completely. */
   blockedApps: string[];

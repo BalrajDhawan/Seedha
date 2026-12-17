@@ -83,7 +83,22 @@ test.describe('M5 safety on the web build', () => {
     }
     await expect(page.getByTestId('undo-value')).toHaveText('On');
     await expect(page.getByTestId('always-on')).toContainText('only messages or calls people you named');
-    await expect(page.getByTestId('always-on')).toContainText('Payments are never automated');
+    await expect(page.getByTestId('always-on')).toContainText('Payments aren’t supported yet');
+    await expect(page.getByTestId('always-on')).toContainText('never opens payment, UPI, bank or wallet apps');
+    await expect(page.getByTestId('always-on')).toContainText('If a screen shows money');
+  });
+
+  test('payments paused (owner decision): a payment task is refused before anything happens on the phone', async ({ page }) => {
+    await phone(page);
+    await installFakeBackend(page);
+    await geminiScript(page, [{ name: 'open_app', args: { package: 'com.phonepe.app' } }]);
+    await signIn(page);
+    await connectGemini(page);
+    await page.getByTestId('command-input').fill('Rahul ko 500 rupaye bhejo');
+    await page.getByTestId('command-start').click();
+    await expect(page.getByTestId('history-item').first()).toContainText("Payments aren't supported yet");
+    const m = await mock(page);
+    expect(m.actions ?? []).toEqual([]);
   });
 
   test('choosing Fully automatic for messages and switching Undo off are kept on the phone', async ({ page }) => {
@@ -112,6 +127,7 @@ test.describe('M5 safety on the web build', () => {
     await page.getByTestId('app-input').fill('https://play.google.com/store/apps/details?id=com.example.bank&hl=en');
     await page.getByTestId('add-payment-app').click();
     await expect(page.getByTestId('list-paymentApps')).toContainText('com.example.bank');
+    await expect(page.getByTestId('list-paymentApps')).toContainText('never opened');
     await page.getByTestId('remove-com.example.bank').click();
     await expect(page.getByTestId('list-paymentApps')).toHaveCount(0);
   });

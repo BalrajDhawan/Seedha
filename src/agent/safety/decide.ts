@@ -1,10 +1,11 @@
-import { classifyTapDetail, foldLabel, isLauncher, isPaymentHandoff, worstOf, type GuardCategory, type TapClass } from '../guards';
+import { classifyTapDetail, foldLabel, worstOf, type GuardCategory, type TapClass } from '../guards';
 import { hasFlag, type ScreenNode, type ScreenSnapshot } from '../screen';
+import { isPaymentCommand, screenShowsMoney } from './money';
 import { findRecipient, isGroupChat, isMultiTargetScreen, isNavigationControl, isSensitiveSettingsScreen, recipientStatus, type RecipientStatus } from './recipient';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './settings';
 
 /**
- * One tap, one decision (JS layer of SAFE-1/2/3). The native guard (TapPolicy.kt) makes the same
+ * One tap, one decision (JS layer of SAFE-1/2/3; payments paused, QUESTIONS 16). The native guard (TapPolicy.kt) makes the same
  * decision again on the element it really clicks; this layer lets the loop ask the user BEFORE the
  * tap and explain refusals to the AI.
  */
@@ -52,6 +53,9 @@ export function decideTap(
   command: string,
   settings: SafetySettings = DEFAULT_SAFETY_SETTINGS,
 ): TapDecision {
+  // Payments are paused (owner decision, QUESTIONS 16): a payment command, money anywhere on the
+  // screen, or a payment button / payment app name on what is tapped → refused, the task ends.
+  if (isPaymentCommand(command) || screenShowsMoney(screen)) return { action: 'payment' };
   let cls = classifyTarget(screen, n);
   if (cls.kind === 'payment') return { action: 'payment' };
   // SAFE-2c: on an account / privacy / security screen every tap but navigation always asks.
@@ -77,36 +81,6 @@ export function decideTap(
   if (status === 'unknown') note = 'I could not see who this goes to.';
   const needsConfirm = category === 'sensitive' || settings.levels[category] === 'ask' || (personal && status !== 'named');
   return { action: 'guarded', category, needsConfirm, recipient, recipientStatus: status, note };
-}
-
-const PRICE = /(₹|\brs\.?|\binr)\s?[0-9]/;
-const PAYMENT_FIELD = /\b(upi id|vpa|card number|cvv|cvc|expiry)\b/;
-/** Titles that say "this is a cart / checkout / payment step" (a product page is not). */
-const CHECKOUT_CONTEXT = /\b(checkout|check out|payment|payments|pay with|cart|basket|order summary|review your order|place your order)\b|भुगतान|कार्ट/;
-/** Amazon Pay lives inside the Amazon shopping app: its screens are payment screens (owner, QUESTIONS 12). */
-const WALLET_IN_APP = /\bamazon pay\b/;
-
-/**
- * SAFE-3 "on checkout screens the agent stops": a field for UPI / card details; an in-app wallet
- * screen (Amazon Pay); a price next to a payment-app hand-off; or a price next to a short Pay /
- * Place order button on a cart / checkout / payment screen. M5 round 2 (review SHOULD-5): a product
- * page with a price and "Buy now" is NOT a checkout screen — browsing goes on, and the Buy tap itself
- * is still refused.
- */
-export function isCheckoutScreen(screen: ScreenSnapshot): boolean {
-  if (isLauncher(screen.pkg)) return false;
-  const label = (x: ScreenNode) => foldLabel(`${x.text ?? ''} ${x.desc ?? ''} ${x.id ?? ''}`);
-  if (screen.nodes.some((x) => hasFlag(x, 'e') && PAYMENT_FIELD.test(label(x).replace(/_/g, ' ')))) return true;
-  const titles = screen.nodes.filter((x) => !/[ce]/.test(x.f ?? '') && x.b[1] < screen.h * 0.25).map((x) => foldLabel(x.text ?? ''));
-  if (titles.some((t) => WALLET_IN_APP.test(t))) return true;
-  if (!screen.nodes.some((x) => PRICE.test(foldLabel(`${x.text ?? ''} ${x.desc ?? ''}`)))) return false;
-  if (screen.nodes.some((x) => hasFlag(x, 'c') && isPaymentHandoff(x))) return true;
-  if (!titles.some((t) => CHECKOUT_CONTEXT.test(t))) return false;
-  return screen.nodes.some((x) => {
-    if (!hasFlag(x, 'c')) return false;
-    const short = foldLabel(x.text ?? x.desc ?? '').split(' ').length <= 6;
-    return short && classifyTapDetail(x, screen.pkg).kind === 'payment';
-  });
 }
 
 const APP_NAMES: Record<string, string> = {

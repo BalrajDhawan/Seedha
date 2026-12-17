@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 
-import { classifyTapDetail, foldLabel } from '../../src/agent/guards';
+import { classifyTapDetail, foldLabel, showsMoney } from '../../src/agent/guards';
+import { isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_TASK_MESSAGE } from '../../src/agent/safety/money';
 import { decideTap } from '../../src/agent/safety/decide';
 import { DEFAULT_SAFETY_SETTINGS } from '../../src/agent/safety/settings';
 import { loadFixture } from '../harness/simulator';
@@ -97,22 +98,36 @@ describe('recipient word lists: the JS copy equals the native copy (RecipientGua
   });
 });
 
-/** Reviews M5-round3/4: the money-label sweep, one grid in tests/shared/money-sweep.tsv for both layers. */
-describe('money-label sweep (tests/shared/money-sweep.tsv; Kotlin GuardCorpusTest.moneySweep runs the same grid)', () => {
-  it('every verb × amount × shape is a payment button', () => {
-    const rows = readTable('money-sweep.tsv');
-    const of = (k: string) => rows.filter((r) => r[0] === k).map((r) => r[1]!);
-    const [name] = of('name');
-    const missed: string[] = [];
-    let n = 0;
-    for (const v of of('verb'))
-      for (const a of of('amount'))
-        for (const t of of('shape')) {
-          const l = t.replace('{v}', v).replace('{a}', a).replace(/\{name\}/g, name!);
-          n += 1;
-          if (classifyTapDetail({ text: l }).kind !== 'payment') missed.push(l);
-        }
-    expect(n).toBeGreaterThanOrEqual(5000);
-    expect(missed).toEqual([]);
+/** Payments paused (owner decision 2026-12-17, QUESTIONS 16). Kotlin GuardCorpusTest reads the same two tables. */
+describe('shared payments-paused tables (JS layer)', () => {
+  const money = readTable('money-screen.tsv');
+  it('money table: has stop and go rows, including chat messages that stop on purpose', () => {
+    expect(money.length).toBeGreaterThanOrEqual(100);
+    expect(new Set(money.map((r) => r[1]))).toEqual(new Set(['stop', 'go']));
+  });
+  it.each(money)('screen text %j -> %s', (text, expected) => {
+    expect(showsMoney(foldLabel(text!)) ? 'stop' : 'go').toBe(expected);
+  });
+  const commands = readTable('payment-commands.tsv');
+  it('command table: has refuse and allow rows', () => {
+    expect(commands.length).toBeGreaterThanOrEqual(60);
+    expect(new Set(commands.map((r) => r[1]))).toEqual(new Set(['refuse', 'allow']));
+  });
+  it.each(commands)('command %j -> %s', (command, expected) => {
+    expect(isPaymentCommand(command!) ? 'refuse' : 'allow').toBe(expected);
+  });
+});
+
+describe('payment messages: the JS copy equals the native copy (MoneyGuard.kt; the loop compares them)', () => {
+  const kt = fs.readFileSync(
+    path.join(__dirname, '../../modules/seedha-agent/android/src/main/java/dev/balraj/phoneagent/core/guard/MoneyGuard.kt'),
+    'utf8',
+  );
+  it.each([
+    ['PAYMENT_TASK_MESSAGE', PAYMENT_TASK_MESSAGE],
+    ['PAYMENT_MESSAGE', PAYMENT_MESSAGE],
+    ['MONEY_MESSAGE', MONEY_MESSAGE],
+  ])('%s', (name, js) => {
+    expect(kt).toContain(`const val ${name} = "${js}"`);
   });
 });

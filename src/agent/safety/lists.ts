@@ -1,18 +1,19 @@
 /**
- * Built-in app lists (SAFE-3, SAFE-4, SAFE-5; STATUS carried-forward 7).
+ * Built-in app lists (SAFE-3, SAFE-4, SAFE-5; STATUS carried-forward 7; owner decision 2026-12-17).
  *
  * Only well-known package names are built in (names could not be checked against Google Play from the
- * build sandbox; entries marked "unverified" are checked by the owner during phone checkpoint 3). Amazon Pay
- * lives inside the Amazon shopping app, which is NOT blocked: its screens count as checkout screens instead; remote config `payment_apps` / `blocked_apps` adds
- * more (other banks, new wallets) without an app update, and users can add their own.
+ * build sandbox; entries marked "unverified" are checked by the owner during phone checkpoint 3).
+ * Remote config `payment_apps` / `blocked_apps` adds more (other banks, new wallets) without an app
+ * update, and users can add their own.
  *
  * The effective list = built-in minimum ∪ remote config ∪ the user's own additions. Remote
  * config can ADD apps but never remove a built-in one. The same built-in lists are compiled
  * into the native module (modules/seedha-agent/.../guard/SafetyLists.kt), which enforces them
  * even if this JavaScript were wrong; a unit test checks the two copies are identical.
  *
- *  - PAYMENT apps (UPI, wallets, banks): the agent may only OPEN them; then the task stops with
- *    "Payments aren't automated — please finish this yourself." Nothing inside is read or tapped.
+ *  - PAYMENT apps (UPI, wallets, banks, brokers): a BLOCK list. Payments are paused (owner decision,
+ *    QUESTIONS 16): these apps are never opened (open_app, launcher icons, links / intents), and if one
+ *    is on screen anyway the task stops at once — nothing inside is read, tapped or typed.
  *  - BLOCKED apps (password managers, authenticators): never opened, never read, never touched.
  *  - Remote `kill_switches.app_targets_disabled`: switched off for everyone, like a blocked app.
  */
@@ -43,6 +44,8 @@ export const BUILTIN_PAYMENT_APPS: readonly string[] = [
   // Brokers / investing
   'com.zerodha.kite3',
   'com.nextbillion.groww', // unverified: owner checks on phone
+  // Shopping app that hosts a wallet (Amazon Pay has no separate app in India; QUESTIONS 12/17)
+  'in.amazon.mShop.android.shopping',
 ];
 
 export const BUILTIN_BLOCKED_APPS: readonly string[] = [

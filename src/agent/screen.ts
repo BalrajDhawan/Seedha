@@ -31,10 +31,11 @@ export type ScreenSnapshot = {
   nodes: ScreenNode[];
   /**
    * M5: set by the native reader when the app on screen is off-limits and its contents were
-   * withheld (no nodes): `payment` (SAFE-3 payment/banking app), `secret` (SAFE-4 password
-   * manager / authenticator), `disabled` (SAFE-5 app target switched off remotely).
+   * withheld (no nodes): `payment` (payment / UPI / bank / wallet app, or a payment command), `secret` (SAFE-4 password
+   * manager / authenticator), `disabled` (SAFE-5 app target switched off remotely), `money`
+   * (money on the screen — payments are paused, owner decision QUESTIONS 16; the task stops).
    */
-  blocked?: 'payment' | 'secret' | 'disabled';
+  blocked?: 'payment' | 'secret' | 'disabled' | 'money';
 };
 
 export const hasFlag = (n: ScreenNode, flag: 'c' | 'e' | 's' | 'p' | 'k'): boolean =>

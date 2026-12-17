@@ -13,7 +13,8 @@
     "com.google.android.dialer": "dialer_number",
     "com.google.android.apps.messaging": "sms_compose",
     "com.google.android.apps.nbu.paisa.user": "gpay_home",
-    "in.amazon.mShop.android.shopping": "shop_cart",
+    "com.example.shop": "shop_cart",
+    "in.amazon.mShop.android.shopping": "amazon_pay_home",
     "com.google.android.apps.authenticator2": "authenticator_codes"
   },
   "intents": [
@@ -34,7 +35,8 @@
       "tap:WhatsApp": "whatsapp_chat_list",
       "tap:Gmail": "gmail_inbox",
       "tap:Settings": "settings_main",
-      "tap:Sandbox": "sandbox_home"
+      "tap:Sandbox": "sandbox_home",
+      "tap:PhonePe": "gpay_home"
     },
     "sandbox_home": {
       "tap:#btn_contacts": "sandbox_contacts",

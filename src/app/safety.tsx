@@ -55,7 +55,7 @@ export default function Safety() {
     if (s[kind].includes(pkg)) return setAppMsg('Already in the list.');
     update({ ...s, [kind]: [...s[kind], pkg] });
     setAppInput('');
-    setAppMsg(kind === 'paymentApps' ? `Added ${pkg} to payment and banking apps.` : `Blocked ${pkg}.`);
+    setAppMsg(kind === 'paymentApps' ? `Added ${pkg} to payment and banking apps (never opened).` : `Blocked ${pkg}.`);
   };
   const removeApp = (kind: 'paymentApps' | 'blockedApps', pkg: string) => update({ ...s, [kind]: s[kind].filter((p) => p !== pkg) });
 
@@ -123,7 +123,8 @@ export default function Safety() {
         <Text style={ui.body}>• It only messages or calls people you named in your command. Anyone else: it asks you first.</Text>
         <Text style={ui.body}>• Sending to several chats, forwarding and broadcasts: it asks you first.</Text>
         <Text style={ui.body}>• Account, privacy and security settings: it asks you first.</Text>
-        <Text style={ui.body}>• Payments are never automated. In payment and banking apps it only opens the app and stops.</Text>
+        <Text style={ui.body}>• Payments aren’t supported yet. It refuses tasks about paying, sending money, UPI, banking or wallets, and never opens payment, UPI, bank or wallet apps.</Text>
+        <Text style={ui.body}>• If a screen shows money (an amount or a price), it stops and hands the task back to you.</Text>
         <Text style={ui.body}>• It never types passwords, one-time codes, card, UPI or bank details. Password managers and authenticator apps are blocked.</Text>
         <Text style={ui.muted}>These rules are checked twice: by the app and again inside the phone part that presses buttons.</Text>
       </View>
@@ -151,7 +152,7 @@ export default function Safety() {
             {appMsg}
           </Text>
         )}
-        {([['paymentApps', 'Payment and banking (open only)'], ['blockedApps', 'Blocked']] as const).map(([kind, title]) =>
+        {([['paymentApps', 'Payment and banking (never opened)'], ['blockedApps', 'Blocked']] as const).map(([kind, title]) =>
           s[kind].length > 0 ? (
             <View key={kind} testID={`list-${kind}`}>
               <Text style={[ui.body, { fontWeight: '700' }]}>{title}</Text>

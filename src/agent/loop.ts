@@ -7,8 +7,9 @@ import { abortError, AgentError, type ErrorCategory } from './errors';
 import { feedAppRefusal, isFeedAppIcon, isFeedScreen, isFeedTap, isSearchControl } from './guards';
 import { buildSystemPrompt, SYSTEM_PROMPT_VERSION } from './prompts/system';
 import { buildQuickAction, checkIntentSpec, intentTargetPackages, isQuickAction } from './quickActions';
-import { appName, decideTap, describeGuardedAction, isCheckoutScreen } from './safety/decide';
+import { appName, decideTap, describeGuardedAction } from './safety/decide';
 import { effectiveAppLists, type AppLists } from './safety/lists';
+import { isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_STOP_MESSAGES, PAYMENT_TASK_MESSAGE, screenShowsMoney } from './safety/money';
 import { typingRefusal } from './safety/secrets';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './safety/settings';
 import { estimateTokens, formatScreenForModel, hasFlag, stripControl, type ScreenNode, type ScreenSnapshot } from './screen';
@@ -27,7 +28,9 @@ import { AGENT_TOOLS } from './tools';
  *  - SAFE-1/2: send/call/delete taps follow the user's level (Ask first: request_confirmation on the
  *    step right before, bound to that element; Fully automatic: native Undo countdown); people not
  *    named in the command, several chats, and account/privacy/security settings always ask;
- *  - SAFE-3: payment buttons and checkout screens end the task; payment apps may only be opened;
+ *  - SAFE-3 (payments paused, owner decision QUESTIONS 16): a payment command is refused before any
+ *    step; payment / UPI / bank / wallet apps are never opened; money anywhere on a screen or a payment
+ *    button ends the task;
  *  - SAFE-4: password / code / card / UPI / bank fields and values are never typed; blocked apps
  *    (password managers, authenticators) are never opened or read; codes are hidden from the AI;
  *  - SAFE-5: remote kill switch, quick action and app-target switches checked before every step;
@@ -94,7 +97,7 @@ export type RunOptions = {
   confirm?: ConfirmFn;
   /** SAFE-1: the user's automation levels (default: Ask first for everything). */
   safety?: SafetySettings;
-  /** SAFE-3/4/5: payment, blocked and switched-off apps (a getter, so a remote change is seen at once). Default: built-in lists. */
+  /** SAFE-3/4/5: payment (never opened), blocked and switched-off apps (a getter, so a remote change is seen at once). Default: built-in lists. */
   appLists?: () => AppLists;
   /** Called before every step (the task runner pushes the current safety policy to the native guard). */
   beforeStep?: () => void;
@@ -109,7 +112,7 @@ const num = (v: unknown, fallback: number): number => (typeof v === 'number' && 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const blocked = (message: string): ActionResult => ({ ok: false, error: 'BLOCKED_ACTION', message });
 
-export const PAYMENT_MESSAGE = "Payments aren't automated — please finish this yourself.";
+export { MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_TASK_MESSAGE };
 export const BLOCKED_APP_MESSAGE = 'This app holds passwords or security codes, so the assistant never opens or reads it.';
 export const DISABLED_APP_MESSAGE = 'The assistant is switched off for this app for now. Please try again later.';
 export const UNDONE_MESSAGE = 'Undone — nothing was sent, called or deleted.';
@@ -174,6 +177,9 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       finalPkg: lastPkg,
     });
 
+    // Payments are paused (owner decision, QUESTIONS 16): refuse before any step runs.
+    if (isPaymentCommand(command)) return finish('failed', PAYMENT_TASK_MESSAGE, 'BLOCKED_ACTION');
+
     // ONB-2: no task may start until Accessibility is on. Enforced here, in the loop itself,
     // so every way of starting a task (home screen, demo, later chat/voice) is covered.
     if (!(await device.isReady())) {
@@ -216,13 +222,14 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       const lists = appLists();
       if (lists.blocked.includes(screen.pkg) || screen.blocked === 'secret') return finish('failed', BLOCKED_APP_MESSAGE, 'BLOCKED_APP');
       if (lists.disabled.includes(screen.pkg) || screen.blocked === 'disabled') return finish('failed', DISABLED_APP_MESSAGE, 'BLOCKED_APP');
-      // SAFE-3: a payment app may only be opened; a checkout screen is where the agent stops.
+      // Payments paused (QUESTIONS 16): never inside a payment app; money anywhere on screen → hand back.
       if (lists.payment.includes(screen.pkg) || screen.blocked === 'payment') return finish('failed', PAYMENT_MESSAGE, 'BLOCKED_APP');
-      if (isCheckoutScreen(screen)) return finish('failed', PAYMENT_MESSAGE, 'BLOCKED_ACTION');
+      const ownScreen = !!opts.ownPackage && screen.pkg === opts.ownPackage;
+      if (screen.blocked === 'money' || (!ownScreen && screenShowsMoney(screen))) return finish('failed', MONEY_MESSAGE, 'BLOCKED_ACTION');
       // FOCUS-1: did `back` leave the results for the feed?
       const feedScreen = isFeedScreen(screen.pkg, screen.nodes);
       onFeedAfterBack = feedScreen && (onFeedAfterBack || lastTool === 'back');
-      if (opts.ownPackage && screen.pkg === opts.ownPackage) screen = { ...screen, nodes: [], truncated: false };
+      if (ownScreen) screen = { ...screen, nodes: [], truncated: false };
       const screenText = formatScreenForModel(screen);
       const screenTokens = estimateTokens(screenText);
       log(`step ${step}: screen ${screen.pkg} nodes=${screen.nodes.length} ~${screenTokens} tokens`);
@@ -367,7 +374,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         result = { ok: false, error: 'UNKNOWN', message: `Unknown tool ${call.name}` };
       } else {
         const outcome = await act(call, screen, step);
-        if ('end' in outcome) {
+        if (outcome.end) {
           record(outcome.result);
           return finish(outcome.end.status, outcome.end.summary, outcome.end.error);
         }
@@ -381,9 +388,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       if (!['wait', 'read_screen'].includes(call.name) && result.ok) await waitOrStop(device.waitForChange(1500));
     }
 
-    type Outcome =
-      | { result: ActionResult }
-      | { result: ActionResult; end: { status: TaskStatus; summary: string; error: ErrorCategory } };
+    type Outcome = { result: ActionResult; end?: { status: TaskStatus; summary: string; error: ErrorCategory } };
 
     async function act(call: ToolCall, screen: ScreenSnapshot, step: number): Promise<Outcome> {
       // On the assistant's own screen nothing is listed, so every tap / type / scroll index is refused below.
@@ -399,13 +404,18 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         case 'open_app': {
           const pkg = str(call.args.package);
           const lists = appLists();
-          // SAFE-4 / SAFE-5: never open a blocked or switched-off app. Payment apps may be opened (SAFE-3).
+          // Payments paused (QUESTIONS 16): payment / UPI / bank / wallet apps are never opened; the task ends.
+          if (lists.payment.includes(pkg)) {
+            stepDetail = `${appName(pkg)} — refused: payment app`;
+            return { result: { ok: false, error: 'BLOCKED_APP', message: PAYMENT_MESSAGE }, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' } };
+          }
+          // SAFE-4 / SAFE-5: never open a blocked or switched-off app.
           if (lists.blocked.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE } };
           if (lists.disabled.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
           const refusal = opts.allowOpenFeedApps ? null : feedAppRefusal(pkg);
           if (refusal) return { result: blocked(refusal) };
           stepDetail = appName(pkg);
-          return { result: await device.openApp(pkg) };
+          return paymentEnd(await device.openApp(pkg));
         }
         case 'tap': {
           const index = num(call.args.index, -1);
@@ -458,16 +468,13 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
               stepDetail += ' — the phone asked for your confirmation';
               return { result: blocked('This needs the user\'s confirmation. Call request_confirmation with its index first.') };
             }
-            if (!r.ok && r.error === 'BLOCKED_ACTION' && (r.message ?? '') === PAYMENT_MESSAGE) {
-              return { result: r, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' } };
-            }
-            return { result: r };
+            return paymentEnd(r);
           }
           const r = await device.tap(screen.sid, index);
-          // The native guard classifies the element it really clicks; it may see a payment button JS did not.
-          if (!r.ok && r.error === 'BLOCKED_ACTION' && (r.message ?? '') === PAYMENT_MESSAGE) {
+          // The native guard checks the element it really clicks and the whole window; it may see money JS did not.
+          if (isPaymentStop(r)) {
             stepDetail += ' — refused by the phone: payment';
-            return { result: r, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' } };
+            return paymentEnd(r);
           }
           if (!r.ok && r.error === 'BLOCKED_ACTION' && (r.message ?? '').startsWith(NATIVE_CONFIRM_MARKER)) {
             mustAsk.add(elementKey(screen.pkg, n));
@@ -491,7 +498,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             return { result: blocked(secret) };
           }
           // SAFE-1: no line breaks, so typing can never press "Enter to send".
-          return { result: await device.typeText(screen.sid, index, singleLine(str(call.args.text))) };
+          return paymentEnd(await device.typeText(screen.sid, index, singleLine(str(call.args.text))));
         }
         case 'scroll': {
           const index = num(call.args.index, -1);
@@ -514,16 +521,31 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         if (problem) return { result: blocked(problem) };
         // SAFE-5: a quick action into an app switched off remotely (or blocked) is refused.
         const lists = appLists();
-        if (intentTargetPackages(built.spec).some((p) => lists.disabled.includes(p) || lists.blocked.includes(p))) {
+        const targets = intentTargetPackages(built.spec);
+        if (targets.some((p) => lists.payment.includes(p))) {
+          return { result: { ok: false, error: 'BLOCKED_APP', message: PAYMENT_MESSAGE }, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' } };
+        }
+        if (targets.some((p) => lists.disabled.includes(p) || lists.blocked.includes(p))) {
           return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
         }
         stepDetail = built.describe;
         const r = await device.openIntent(built.spec);
-        return { result: r.ok ? { ok: true } : r };
+        return r.ok ? { result: { ok: true } } : paymentEnd(r);
       }
       return { result: { ok: false, error: 'UNKNOWN', message: `Unknown tool ${call.name}` } };
     }
   }
+}
+
+/** The native guard refused because of payments (a payment app, a payment button, money on screen). */
+function isPaymentStop(r: ActionResult): boolean {
+  return !r.ok && PAYMENT_STOP_MESSAGES.includes(r.message ?? '');
+}
+
+/** Ends the task when the phone refused for payments; otherwise passes the result on. */
+function paymentEnd(r: ActionResult): { result: ActionResult; end?: { status: TaskStatus; summary: string; error: ErrorCategory } } {
+  if (r.ok || !isPaymentStop(r)) return { result: r };
+  return { result: r, end: { status: 'failed', summary: r.message ?? PAYMENT_MESSAGE, error: r.error === 'BLOCKED_APP' ? 'BLOCKED_APP' : 'BLOCKED_ACTION' } };
 }
 
 /** Arguments that can be personal (messages, summaries, numbers, addresses): the log keeps only their length. */
