@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M6 — Voice & chat: round 1 in progress on `m6-voice-chat` (M5 PASS, merged via PR #7) |
+| Current milestone | M6 — Voice & chat: **round 1 built** on `m6-voice-chat`, waiting for review (M5 PASS, merged via PR #7) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -12,7 +12,8 @@
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17; then M6 — Voice & chat |
+| M6 | Round 1 built (section "M6 — Voice & chat" below), waiting for review. **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–19; M6 review |
 
 ## M6 — Voice & chat (round 1)
 **Plan (developer, round 1):**
@@ -23,6 +24,29 @@
 - CMD-5 clarifying questions: `ask_user` shows the question in the chat (and brings the app forward, reads it aloud in voice mode); your next message (typed or spoken) is the answer and the task continues with it. Answers go through the same payment refusal and safety checks; a question asking for payment details, passwords or codes is never shown. Files: `src/agent/loop.ts` (`clarifications`), `src/agent/task.ts`, `src/chat/thread.ts`.
 - Carried forward 40: a repeated `request_confirmation` for the element you just confirmed is accepted whatever the wording (U5 / U6-maps over-asking); prompt `agent-v5`.
 - Voice is just another way to type a command: every SAFE rule and the payments pause apply unchanged.
+
+**Round 1 — in plain words, what works now (cloud-tested):**
+- **The home screen is a chat.** Each task shows what you asked (🎤 if you spoke it, ↩ if it answered a question) and the reply with ✓ / ✗ / ■ / ?. The newest 5 show; "Show older messages" shows up to 20. Kept on the phone only, like Recent tasks before; no screen contents.
+- **Speak a command.** One mic button: tap it and talk (it stops when you stop talking, or tap again), or hold it while you talk and let go. It uses your phone's own speech recognition — English and Hindi; Punjabi when your phone has it. The words appear as you speak, then the task starts. Voice is only another way to type: payments are still refused, sending / calling / deleting still ask first, every safety rule is the same.
+- **Replies read aloud** — by default only when you spoke the command (Settings → Voice and quick launch: When I speak / Always / Never). Codes are said as "a code" and money is never read out ("I left out an amount of money").
+- **Questions.** If a command is unclear ("WhatsApp Rahul" with two Rahuls) the assistant asks one question in the chat ("Which Rahul: Rahul Sharma or Rahul Verma?"), the app comes to the front and (after a spoken command) reads it out. Your next message — typed or spoken — is the answer and the task continues. Only YOUR words count for safety (a name the assistant mentioned is not "named by you"); it never asks for passwords, codes, card / bank details or money; answers with codes or card numbers are refused; at most 3 questions; "Start a new task instead" skips it.
+- **Quick launch.** Long-press the app icon → "Speak a command" / "Type a command"; "Add to home screen"; an optional "Ask Seedha"-style notification with Speak / Type (off by default, QUESTIONS 18); and long-press home if you choose the app as your phone's digital assistant (where your phone allows it — QUESTIONS 19). The app name comes from `src/brand.ts`.
+- **Over-asking fixed (carried forward 40):** after you Confirm, the AI asking again for the same button in other words is answered "already confirmed" instead of asking you twice. Live Gemini: **13 of 13 stories passed**, including U5 and U6-maps which failed in M5, and both new clarifying-question stories (prompt `agent-v5`).
+- Privacy policy draft: new short section on voice (your phone's recogniser may send audio to its maker; we never record or upload it) — part of the lawyer review.
+- Doc fix: `agent.md` "System prompt" heading now says the real version (`agent-v5`).
+
+**Not yet / not tested:** nothing of M6 has run on a real phone — it needs a **new APK** (phone checklist section "M6 — voice & chat", steps 86–101). Not built: a full voice-assistant service (wake word, panel over other apps) — QUESTIONS 19. The "Ask" notification comes back after a phone restart only once the app is opened. Notion sync pending for M6.
+
+**Test results (M6 round 1):**
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` / `npm run lint` | pass / pass (0 warnings) |
+| `npm test` (with `GEMINI_API_KEY` set) | exit 0 — **1,568 pass** (1,383 unit, 185 harness) |
+| `npm run test:web` | **68/68** (8 new in `voice.spec.ts`) |
+| `npm run test:db` | pass |
+| Kotlin JVM tests | **84/84** (5 new: `VoiceLaunchLogicTest`) |
+| `:app:assembleDebug` | pass |
+| `npm run test:live` | exit 0, 17/17 tests; **13/13 stories PASS** (`gemini-3.5-flash-lite`, `agent-v5`) |
 
 ## M5 round 8 — two holes from the round-7 review closed (plain words)
 - **Hidden characters can't hide money any more:** some apps put invisible "text direction" characters around amounts (you see "₹500", the text holds "₹·500" with an invisible mark). Both the app and the Android part now remove every such invisible character before looking for money, and they read Bengali, Gujarati, Tamil, … and full-width digits as numbers, and any currency sign (₨, ¥, …).
@@ -352,7 +376,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 9. Auth callback: drop failed entries from the per-code exchange cache so retrying a link gets a fresh attempt (M1 round 3 SHOULD-2).
 10. M2: comment on `PermissionLogic.STORE_INSTALLERS` that it only picks ✗ vs ? and can never give ✓ (M2 round 2 SHOULD-1).
 11. M2: the Android permission probes have no automated test; report PHONE-CHECKLIST P1 (restricted-settings card never ✓ on a fresh install) at the next phone checkpoint (M2 round 2 SHOULD-2).
-12. QUESTIONS 5 (voice-first off by default) was answered by the session watcher on the owner's behalf — owner to confirm before voice ships in M6.
+12. QUESTIONS 5 (voice-first off by default) was answered by the session watcher on the owner's behalf — kept off by default in M6 (the switch now really listens); owner to confirm.
 13. M3: `scrubSecrets` also blanks harmless header values (e.g. `application/json`); scrub only credential headers (M3 round 2 SHOULD-1).
 14. M3: `test:live` uses POSIX env syntax (Windows) — fold into item 4 (`cross-env`) (M3 round 2 SHOULD-2).
 15. ~~M3: note the 16-connection loopback limit in `docs/architecture/native-module.md`~~ — done (M4).
@@ -380,11 +404,12 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 37. M5 review round 2 SHOULD-5: the service wiring of `tap()` (clearing in every action, `node.windowId == root.windowId`, re-decision after Undo) has no JVM test; extract the decision flow behind a small interface and test it.
 38. ~~QUESTIONS 13 / 14~~ — answered by the session watcher on the owner's behalf (round 4): group chats always ask; foreign currency amounts count as money. The owner may override at the phone test (checkpoint 3).
 39. Money buttons without any amount marker ("Send 500" with no ₹ / rupees / lakh) stay ordinary send buttons (a plain number is too often a count: "Send 500 photos"); revisit after checkpoint 3 with real payment screens. (Round 7: such tasks are refused at the command — "send 500 to Rahul", "500 bhejo" — and payment apps are never opened, so this matters much less.)
-40. Live stories (M5 round 7, `agent-v4`): U5 — after Confirm the AI re-asked with different wording until the 5-question cap; U6-maps — the AI asked to confirm "Start navigation" (not a guarded button) over and over until the step limit. Consider answering `request_confirmation` on an unguarded element with "no confirmation needed — tap it" instead of asking the user, and accepting a repeated request for the already-confirmed element whatever the wording.
+40. ~~Over-asking~~ — done (M6: repeated request for the confirmed element answered "already confirmed"; live U5 and U6-maps PASS with `agent-v5`). Was: Live stories (M5 round 7, `agent-v4`): U5 — after Confirm the AI re-asked with different wording until the 5-question cap; U6-maps — the AI asked to confirm "Start navigation" (not a guarded button) over and over until the step limit. Consider answering `request_confirmation` on an unguarded element with "no confirmation needed — tap it" instead of asking the user, and accepting a repeated request for the already-confirmed element whatever the wording.
 41. QUESTIONS 16 / 17: the payments pause and its judgement calls (view counts not money, broad command refusal, Amazon app blocked) — owner to confirm at checkpoint 3. The PRD's SAFE-3 text ("may only open the app, then stops") is left for the owner to update.
 42. M5 round 8 review SHOULD-1: apps the user or remote config adds to the payment list have no launcher label, so their icon can be tapped (the screen is withheld and the task stops at once). Fix: read real app names with `PackageManager.getApplicationLabel` (launcher visibility is already declared in `withPhoneAgent.js`).
 43. M5 round 8 review SHOULD-2: a launcher icon whose clickable container merges the name with a badge-count child ("navi 3") is missed — also match any single part of the label on a launcher. Phone checklist step 75 will show whether the owner's launcher does this.
 44. M5 round 8 review SHOULD-3: attacker-only characters/formats still pass both layers (variation selectors, CGJ, Hangul fillers, full-width "Ｒｓ", math/Myanmar digits, "Total — 500", "₹-500"). Fix: NFKC + strip default-ignorable characters in both layers.
+45. M6: QUESTIONS 18 (notification off by default, spoken commands run at once, privacy policy voice section, consent screen unchanged) and 19 (long-press home without a full voice-assistant service) — owner to confirm at the M6 phone check.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
