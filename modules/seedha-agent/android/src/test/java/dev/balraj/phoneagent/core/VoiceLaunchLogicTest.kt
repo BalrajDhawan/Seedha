@@ -50,13 +50,31 @@ class VoiceLaunchLogicTest {
   @Test
   fun quickLaunchOpensOnlyTheAppsOwnAskLink() {
     assertTrue(LaunchLogic.isAskUri("phoneagent://ask"))
-    assertTrue(LaunchLogic.isAskUri("phoneagent://ask?voice=1"))
+    val tok = "0123456789abcdef0123456789abcdef"
+    assertTrue(LaunchLogic.isAskUri("phoneagent://ask?voice=1&t=$tok"))
+    assertTrue(LaunchLogic.isAskUri("phoneagent://ask?voice=1&a=$tok"))
+    // Review M6-round1 MUST-1: a listening link always carries the per-install token.
+    assertFalse(LaunchLogic.isAskUri("phoneagent://ask?voice=1"))
+    assertFalse(LaunchLogic.isAskUri("phoneagent://ask?voice=1&t=short"))
+    assertFalse(LaunchLogic.isAskUri("phoneagent://ask?voice=1&t=${tok.uppercase()}"))
+    assertFalse(LaunchLogic.isAskUri("phoneagent://ask?voice=1&x=$tok"))
     assertFalse(LaunchLogic.isAskUri(null))
     assertFalse(LaunchLogic.isAskUri("phoneagent://settings"))
     assertFalse(LaunchLogic.isAskUri("phoneagent://ask?voice=1&command=pay"))
     assertFalse(LaunchLogic.isAskUri("https://example.com/ask"))
     assertFalse(LaunchLogic.isAskUri("intent://ask#Intent;end"))
     assertFalse(LaunchLogic.isAskUri("phoneagent://ask/../delete-account"))
+  }
+
+  @Test
+  fun assistHandOffNeedsTheBaseLinkAndAToken() {
+    val tok = "0123456789abcdef0123456789abcdef"
+    assertEquals("phoneagent://ask?voice=1&a=$tok", LaunchLogic.assistUri("phoneagent://ask?voice=1", tok))
+    assertEquals(null, LaunchLogic.assistUri(null, tok))
+    assertEquals(null, LaunchLogic.assistUri("https://evil.example/ask?voice=1", tok))
+    assertEquals(null, LaunchLogic.assistUri("phoneagent://ask?voice=1", "nope"))
+    assertTrue(LaunchLogic.isToken(tok))
+    assertFalse(LaunchLogic.isToken("0123"))
   }
 
   @Test

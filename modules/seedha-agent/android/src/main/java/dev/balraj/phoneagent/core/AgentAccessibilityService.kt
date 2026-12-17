@@ -153,6 +153,18 @@ class AgentAccessibilityService : AccessibilityService() {
     return true
   }
 
+  /**
+   * Carried forward 40 (review M6-round1 MUST-3): the AI repeated request_confirmation for element
+   * [index] of snapshot [sid]. Renews the user's existing grant only if it is for this identical element
+   * with identical labels (GrantStore.renew); never creates one.
+   */
+  fun renewConfirmation(sid: Long, index: Int): Boolean {
+    val node = resolve(sid, index) ?: return false
+    val target = nearestClickable(node) ?: node
+    val raw = TapInputs.find(currentWindow().raw, target) ?: return false
+    return AgentRuntime.grants.renew(target, TapInputs.key(raw), sid)
+  }
+
   /** Everything the native decision for one tap needs, read fresh from the active window. */
   private class TapContext(val decision: TapPolicy.Decision, val window: Window, val classes: List<TapClassifier.TapClass>)
 

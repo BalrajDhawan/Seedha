@@ -76,11 +76,15 @@ export function foldLabel(s: string): string {
  *    "Fare 230", "Pay 500", "Bill 450", "राशि 500", "कुल 500", "किराया 230" (round 8).
  *  - a money verb within 40 characters of a big amount (k / lakh / crore / thousand, or "2,000"):
  *    "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo", "राहुल को 2k दें".
+ *  - M6: a number word right before a currency word: "five hundred rupees", "paanch sau rupaye", "पांच सौ रुपये".
  */
 /** Money words that make the number after them money (round 8: also pay, paid, total, MRP, fare, fee, bill, … — not "due", which is mostly followed by a date). */
 const MONEY_WORDS = 'amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
 const MONEY_WORDS_HI = 'राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया';
 const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
+/** M6 (review M6-round1 SHOULD-6): amounts written as words next to a currency word ("five hundred rupees", "पांच सौ रुपये"). */
+const NUM_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakhs?|crores?|ek|do|teen|char|paanch|panch|chhe|saat|aath|nau|das|bees|pachas|sau|hazaa?r';
+const NUM_WORDS_HI = 'एक|दो|तीन|चार|पांच|छह|छः|सात|आठ|नौ|दस|बीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड';
 const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
 export const MONEY_PATTERN = new RegExp(
   [
@@ -92,6 +96,7 @@ export const MONEY_PATTERN = new RegExp(
     String.raw`\b(${MONEY_WORDS})\b\s?[:·-]?\s?\d|(${MONEY_WORDS_HI})\s?[:·-]?\s?\d`,
     // A money verb next to a big amount without a currency: "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo".
     String.raw`${MONEY_VERB}.{0,40}?(${BIG_AMOUNT})|(${BIG_AMOUNT}).{0,40}?${MONEY_VERB}`,
+    String.raw`\b(${NUM_WORDS})\s(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\b|(${NUM_WORDS_HI})\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
   ].join('|'),
   'u',
 );

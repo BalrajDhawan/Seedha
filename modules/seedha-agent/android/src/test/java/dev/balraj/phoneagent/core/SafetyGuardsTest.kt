@@ -201,6 +201,54 @@ class SafetyGuardsTest {
     assertTrue(g.isEmpty())
   }
 
+  /** Carried forward 40 / review M6-round1 MUST-3: renewal carries an existing grant one more read, nothing else. */
+  @Test fun renewalOnlyCarriesTheIdenticalElementOneMoreRead() {
+    var now = 0L
+    val g = GrantStore(clock = { now }, ttlMs = 1000, maxRenewals = 3)
+    // No grant: a renewal never creates one.
+    assertFalse(g.renew("node-7", "k", 1))
+    assertTrue(g.isEmpty())
+    g.give("node-7", "k", sid = 1)
+    // Not yet carried onto a newer read: nothing to renew.
+    assertFalse(g.renew("node-7", "k", 1))
+    g.onRead(2)
+    // Different element, different labels, or an older snapshot: refused.
+    assertFalse(g.renew("node-8", "k", 2))
+    assertFalse(g.renew("node-7", "other", 2))
+    assertFalse(g.renew("node-7", "k", 1))
+    assertFalse(g.renew(null, "k", 2))
+    // Identical element on the snapshot just read: renewed, so the NEXT read carries it once more.
+    assertTrue(g.renew("node-7", "k", 2))
+    g.onRead(3)
+    assertTrue(g.matches("node-7", "k", 3))
+    // Without a renewal, the read after that ends it (the one-read rule still holds).
+    g.onRead(4)
+    assertFalse(g.matches("node-7", "k", 4))
+    assertTrue(g.isEmpty())
+    // At most maxRenewals per grant.
+    g.give("node-7", "k", sid = 10)
+    var sid = 11L
+    g.onRead(sid)
+    repeat(3) {
+      assertTrue(g.renew("node-7", "k", sid))
+      sid += 1
+      g.onRead(sid)
+    }
+    assertFalse(g.renew("node-7", "k", sid))
+    // The time limit is never extended.
+    g.give("node-7", "k", sid = 20)
+    g.onRead(21)
+    now = 1000
+    assertFalse(g.renew("node-7", "k", 21))
+    assertTrue(g.isEmpty())
+    // STOP / clear ends it.
+    now = 0
+    g.give("node-7", "k", sid = 30)
+    g.onRead(31)
+    g.clear()
+    assertFalse(g.renew("node-7", "k", 31))
+  }
+
   /** Review M5-round1 MUST-1: the grant belongs to its step only. */
   @Test fun aGrantDoesNotOutliveItsStep() {
     val g = GrantStore(clock = { 0 })

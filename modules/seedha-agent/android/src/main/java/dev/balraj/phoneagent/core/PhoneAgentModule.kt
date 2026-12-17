@@ -6,6 +6,7 @@ import android.provider.Settings
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
+import dev.balraj.phoneagent.core.launch.LaunchToken
 import dev.balraj.phoneagent.core.launch.QuickLaunch
 import dev.balraj.phoneagent.core.loopback.LoopbackServer
 import dev.balraj.phoneagent.core.permissions.PermissionProbe
@@ -173,6 +174,11 @@ class PhoneAgentModule : Module() {
       askConfirmation(question, timeoutMs.toLong(), sid?.toLong(), index)
     }
 
+    /** Carried forward 40: keep the user's Confirm for the identical element one more screen read (never creates one). */
+    Function("renewConfirmation") { sid: Double, index: Int ->
+      service()?.renewConfirmation(sid.toLong(), index) ?: false
+    }
+
     /** M5: the user's levels and app lists for the native guard (SAFE-1..5). Missing values = safe defaults. */
     Function("setSafetyPolicy") { policy: Map<String, Any?> ->
       AgentRuntime.policy = SafetyPolicy.fromMap(policy)
@@ -256,6 +262,7 @@ class PhoneAgentModule : Module() {
     Function("clearLocalData") {
       AgentRuntime.recorder.clear()
       NativeLoopTest.clear(context)
+      LaunchToken.clear(context)
     }
 
     Function("startNativeLoopTest") { durationMs: Double, intervalMs: Double ->
@@ -326,6 +333,11 @@ class PhoneAgentModule : Module() {
 
     Function("pinShortcut") { id: String, label: String, uri: String ->
       QuickLaunch.requestPin(context, id, label, uri)
+    }
+
+    /** CMD-4: the per-install launch token (put into the app's own shortcut / notification links). */
+    Function("getLaunchToken") {
+      LaunchToken.get(context)
     }
 
     Function("isDefaultAssistant") {
