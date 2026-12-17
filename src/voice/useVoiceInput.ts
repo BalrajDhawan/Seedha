@@ -21,6 +21,11 @@ export type VoiceInput = {
   error: string;
   pressIn: () => void;
   pressOut: () => void;
+  /**
+   * The button's onPress. A press that came with pressIn / pressOut was already handled there; a press
+   * without them (TalkBack double-tap, keyboard, or a click shorter than the web press delay) is a tap.
+   */
+  press: () => void;
   /** Start listening now (deep link / notification "Speak"). Tap-to-talk mode. */
   listenNow: () => void;
   cancel: () => void;
@@ -99,7 +104,11 @@ export function useVoiceInput(opts: { language: string; onFinal: (text: string) 
     [ready],
   );
 
+  /** Set by pressIn, cleared by press: was this gesture already handled by pressIn / pressOut? */
+  const gesture = useRef({ hadPressIn: false, pressOutAt: 0 });
+
   const pressIn = useCallback(() => {
+    gesture.current.hadPressIn = true;
     const r = micPressIn(stateRef.current, Date.now());
     if (r.effect === 'start') return void begin(r.state);
     setState(r.state);
@@ -107,10 +116,25 @@ export function useVoiceInput(opts: { language: string; onFinal: (text: string) 
   }, [begin]);
 
   const pressOut = useCallback(() => {
+    gesture.current.pressOutAt = Date.now();
     const r = micPressOut(stateRef.current, Date.now());
     setState(r.state);
     if (r.effect === 'stop') nativeAgent.stopListening();
   }, []);
+
+  const press = useCallback(() => {
+    const g = gesture.current;
+    const handled = g.hadPressIn && Date.now() - g.pressOutAt < 1_000;
+    g.hadPressIn = false;
+    if (handled) return;
+    // A whole tap at once: start listening (tap mode), or stop if already listening.
+    const s = stateRef.current;
+    if (s.phase === 'idle') return void begin({ phase: 'listening', mode: 'tap', pressedAt: Date.now() - HOLD_MS });
+    if (s.phase === 'listening') {
+      setState({ ...s, phase: 'processing' });
+      nativeAgent.stopListening();
+    }
+  }, [begin]);
 
   const listenNow = useCallback(() => {
     if (stateRef.current.phase !== 'idle') return;
@@ -123,5 +147,5 @@ export function useVoiceInput(opts: { language: string; onFinal: (text: string) 
     setState(MIC_IDLE);
   }, []);
 
-  return { phase: state.phase, partial, error, pressIn, pressOut, listenNow, cancel };
+  return { phase: state.phase, partial, error, pressIn, pressOut, press, listenNow, cancel };
 }

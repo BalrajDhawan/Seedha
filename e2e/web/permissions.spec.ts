@@ -270,8 +270,9 @@ test.describe('PRIV-4 text and display', () => {
     await expect(page.getByTestId('home-voice-first')).toBeVisible();
     await expect(page.getByTestId('mic-button')).toContainText('Tap to speak');
     expect(await fontSize(page, 'go-settings')).toBeGreaterThan(normalSize * 1.2);
+    // M6: the mic works now; without the microphone permission it says how to allow it.
     await page.getByTestId('mic-button').click();
-    await expect(page.getByTestId('command-notice')).toContainText('Voice commands come in a later update');
+    await expect(page.getByTestId('voice-error')).toContainText('Allow the microphone first');
 
     await page.reload();
     await expect(page.getByTestId('home-voice-first')).toBeVisible();

@@ -202,6 +202,7 @@ export default function Home() {
     <Pressable
       onPressIn={voice.pressIn}
       onPressOut={voice.pressOut}
+      onPress={voice.press}
       disabled={running}
       accessibilityRole="button"
       accessibilityLabel={listening ? 'Listening. Tap to stop.' : 'Speak a command. Tap to talk, or hold while you speak.'}
