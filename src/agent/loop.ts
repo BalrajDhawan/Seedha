@@ -10,7 +10,7 @@ import { buildQuickAction, checkIntentSpec, intentTargetPackages, isQuickAction 
 import { appName, decideTap, describeGuardedAction } from './safety/decide';
 import { effectiveAppLists, type AppLists } from './safety/lists';
 import { isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_STOP_MESSAGES, PAYMENT_TASK_MESSAGE, screenShowsMoney } from './safety/money';
-import { typingRefusal } from './safety/secrets';
+import { asksForSecret, typingRefusal } from './safety/secrets';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './safety/settings';
 import { estimateTokens, formatScreenForModel, hasFlag, stripControl, type ScreenNode, type ScreenSnapshot } from './screen';
 import { AGENT_TOOLS } from './tools';
@@ -64,8 +64,17 @@ export type TaskResult = {
   finalPkg?: string;
 };
 
+/** CMD-5: a question the agent asked (ask_user) and the user's answer, from the chat. */
+export type Clarification = { question: string; answer: string };
+
 export type RunOptions = {
   command: string;
+  /**
+   * CMD-5: earlier questions of this task and the user's answers (typed or spoken in the chat). The
+   * answers are the user's own words, so they count like the command for every safety check (payment
+   * refusal, named recipients); the questions are the AI's words and never do.
+   */
+  clarifications?: readonly Clarification[];
   device: AgentDevice;
   provider: AIProvider;
   model?: string;
@@ -120,10 +129,38 @@ const BUILTIN_LISTS = effectiveAppLists({});
 
 /** The user is asked at most this many times per task; a confused AI cannot keep asking. */
 export const MAX_CONFIRMATIONS_PER_TASK = 5;
+/** Carried forward 40: repeated requests for the element just confirmed, answered without asking, at most this many in a row. */
+export const MAX_REPEATED_CONFIRMATIONS = 3;
+/** CMD-5: at most this many clarifying questions per task; then the user is asked to start again with more detail. */
+export const MAX_CLARIFICATIONS = 3;
+
+export const SECRET_QUESTION_MESSAGE = "I won't ask you for passwords, codes, card or bank details, so I stopped here.";
+export const SECRET_ANSWER_MESSAGE = "Please don't share codes, passwords, card or bank details here. I stopped, and nothing was sent.";
+export const TOO_MANY_QUESTIONS_MESSAGE = 'I still could not work it out. Please give the whole command again with more detail.';
+
+/**
+ * The user's own words for a task: the command plus every answer they gave in the chat (CMD-5).
+ * Safety checks that depend on what the user asked for (payment refusal, named recipients, the
+ * native recipient check) read this; the AI's questions are never part of it.
+ */
+export function userWords(command: string, clarifications: readonly Clarification[] = []): string {
+  return [command, ...clarifications.map((c) => c.answer)].join('\n');
+}
+
+/** The first user message to the AI: the command, then the questions asked so far and the answers. */
+export function taskMessage(command: string, clarifications: readonly Clarification[] = []): string {
+  const lines = [`Task from the user: ${command}`];
+  for (const c of clarifications) {
+    lines.push(`You asked the user: ${c.question}`, `The user answered: ${c.answer}`);
+  }
+  if (clarifications.length) lines.push('Continue the task using these answers.');
+  return lines.join('\n');
+}
 
 export async function runAgent(opts: RunOptions): Promise<TaskResult> {
   const {
-    command,
+    command: commandText,
+    clarifications = [],
     device,
     provider,
     model = 'scripted',
@@ -140,6 +177,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
     log = () => {},
     now = Date.now,
   } = opts;
+  // Every safety check below reads the user's own words: the command plus their answers (CMD-5).
+  const command = userWords(commandText, clarifications);
   const promptVersion = opts.systemPrompt ? (opts.promptVersion ?? 'custom') : SYSTEM_PROMPT_VERSION;
   const toolNames = new Set(tools.map((t) => t.name));
   const started = now();
@@ -148,7 +187,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
   const messages: ChatMessage[] = [
     { role: 'system', content: opts.systemPrompt ?? buildSystemPrompt() },
     // The user's command is the only trusted instruction (AGT-8).
-    { role: 'user', content: `Task from the user: ${command}` },
+    { role: 'user', content: taskMessage(commandText, clarifications) },
   ];
   // STOP aborts the in-flight AI call and wakes any wait in this loop.
   const controller = new AbortController();
@@ -179,6 +218,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
 
     // Payments are paused (owner decision, QUESTIONS 16): refuse before any step runs.
     if (isPaymentCommand(command)) return finish('failed', PAYMENT_TASK_MESSAGE, 'BLOCKED_ACTION');
+    // SAFE-4 / CMD-5: an answer that holds a code, card number, UPI ID or IFSC is never passed on.
+    if (clarifications.some((c) => typingRefusal('', c.answer) !== null)) return finish('failed', SECRET_ANSWER_MESSAGE, 'BLOCKED_ACTION');
 
     // ONB-2: no task may start until Accessibility is on. Enforced here, in the loop itself,
     // so every way of starting a task (home screen, demo, later chat/voice) is covered.
@@ -188,10 +229,16 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
 
     /** Step on which the user last confirmed; allows ONE guarded tap on the next step. */
     let confirmedAtStep = -1;
-    let confirmedAction = '';
     /** The element the user confirmed (app + index + its labels); the next tap must hit exactly it. */
     let confirmedTarget = '';
     let confirmationsAsked = 0;
+    /**
+     * Carried forward 40: true from the user's Confirm (or a Fully automatic go-ahead) until any other
+     * action. While true, another request_confirmation for the SAME element is answered "already
+     * confirmed" whatever its wording, instead of asking the user again.
+     */
+    let confirmFresh = false;
+    let repeatedConfirmations = 0;
     /** Elements the native guard said need the user's confirmation (fully automatic not possible there). */
     const mustAsk = new Set<string>();
     /** FOCUS-1: `back` landed on a feed app's feed; only search may be tapped there. */
@@ -266,6 +313,10 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       messages.push({ role: 'assistant', content: response.text ?? '', toolCall: call, raw: response.raw });
 
       if (isStopped()) return finish('cancelled', 'Stopped by you.', 'USER_CANCELLED');
+      if (call.name !== 'request_confirmation') {
+        confirmFresh = false;
+        repeatedConfirmations = 0;
+      }
 
       const record = (result: StepRecord['result']): StepRecord => {
         const r: StepRecord = { step, tool: call.name, args: call.args, result, screenPkg: screen.pkg, screenTokens, detail: stepDetail };
@@ -280,9 +331,24 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           record({ ok: true, final: true });
           // AGT-7: nothing more is done here, so the user stays on the result screen.
           return finish('done', str(call.args.summary) || 'Done.');
-        case 'ask_user':
+        case 'ask_user': {
+          const question = str(call.args.question).replace(/\s+/g, ' ').trim().slice(0, 300);
+          // CMD-5: a question about payments or secrets is never put to the user (QUESTIONS 16, SAFE-4).
+          if (isPaymentCommand(question)) {
+            record(blocked(PAYMENT_TASK_MESSAGE));
+            return finish('failed', PAYMENT_TASK_MESSAGE, 'BLOCKED_ACTION');
+          }
+          if (asksForSecret(question)) {
+            record(blocked(SECRET_QUESTION_MESSAGE));
+            return finish('failed', SECRET_QUESTION_MESSAGE, 'BLOCKED_ACTION');
+          }
+          if (clarifications.length >= MAX_CLARIFICATIONS) {
+            record(blocked('Too many questions.'));
+            return finish('failed', TOO_MANY_QUESTIONS_MESSAGE, 'UNKNOWN');
+          }
           record({ ok: true, final: true });
-          return finish('needs_user', str(call.args.question));
+          return finish('needs_user', question || 'Could you tell me a bit more?');
+        }
         case 'fail':
           record({ ok: true, final: true });
           return finish('failed', str(call.args.reason) || 'Failed.', 'UNKNOWN');
@@ -290,11 +356,21 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           const action = str(call.args.action).slice(0, 300) || 'Continue?';
           const target = screen.nodes.find((n) => n.i === num(call.args.index, -1));
           const targetKey = target ? elementKey(screen.pkg, target) : '';
-          if (target && confirmedAtStep === step - 1 && action === confirmedAction && targetKey === confirmedTarget) {
-            // The same action was confirmed on the step before: don't ask the user twice.
+          if (target && confirmFresh && confirmedAtStep === step - 1 && targetKey === confirmedTarget) {
+            // Carried forward 40: this element was just confirmed and nothing happened since — whatever
+            // the wording, don't ask the user twice. A confused AI still cannot loop for ever.
+            repeatedConfirmations += 1;
+            if (repeatedConfirmations > MAX_REPEATED_CONFIRMATIONS) {
+              record(blocked('Too many confirmation requests.'));
+              return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
+            }
             confirmedAtStep = step;
             record({ ok: true });
-            messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Already confirmed. Do that one tap now.' }) });
+            messages.push({
+              role: 'tool',
+              name: call.name,
+              content: JSON.stringify({ ok: true, confirmed: true, note: `Already confirmed. Tap index ${target.i} now; do not ask again.` }),
+            });
             continue;
           }
           // Every request counts, also malformed ones, so a confused AI cannot loop to the step limit.
@@ -320,8 +396,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           if (d.action === 'guarded' && !d.needsConfirm && !mustAsk.has(targetKey)) {
             // SAFE-1 Fully automatic: the user chose not to be asked for this kind of action.
             confirmedAtStep = step;
-            confirmedAction = action;
             confirmedTarget = targetKey;
+            confirmFresh = true;
             stepDetail += ' — automatic (your setting)';
             record({ ok: true });
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Fully automatic for this action: tap it now.' }) });
@@ -350,11 +426,11 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           if (isStopped() || answer === undefined) return finish('cancelled', 'Stopped by you.', 'USER_CANCELLED');
           if (answer === 'confirm') {
             confirmedAtStep = step;
-            confirmedAction = action;
             confirmedTarget = targetKey;
+            confirmFresh = true;
             stepDetail += ' — you confirmed';
             record({ ok: true });
-            messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Do that one tap now.' }) });
+            messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: `Confirmed. Tap index ${target.i} now; do not ask again.` }) });
             continue;
           }
           if (answer === 'unavailable') {
