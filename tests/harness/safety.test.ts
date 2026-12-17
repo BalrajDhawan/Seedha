@@ -205,6 +205,42 @@ describe('SAFE-3 / owner decision 2026-12-17 (QUESTIONS 16): payments are paused
     expect(run.phone.history.filter((h) => h.action === 'tap')).toHaveLength(0);
   });
 
+  it.each(['BHIM', 'HDFC Bank', 'Axis Mobile', 'PNB ONE', 'Navi', 'Amazon', 'Kite'])(
+    'round 8 (review M5-round7 MUST-2): the home-screen icon "%s" is never tapped',
+    async (label) => {
+      const run = await runScenario({
+        name: 'launcher-icon',
+        covers: ['SAFE-3'],
+        command: 'Open the blue app',
+        start: 'launcher_payment_apps',
+        options: { safety: auto() },
+        script: [tapWhere({ text: label })],
+      });
+      expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' });
+      expect(run.phone.history.filter((h) => h.action === 'tap')).toHaveLength(0);
+    },
+  );
+
+  it('round 8: money hidden by invisible text-direction characters, or split across two elements, still stops the task', async () => {
+    for (const texts of [['Total', '\u2068₹\u2069\u2066499\u2069'], ['₹', '1,299']]) {
+      const run = await runScenario({
+        name: 'money-hidden',
+        covers: ['SAFE-3'],
+        command: 'What is on my screen?',
+        start: 'whatsapp_chat_mom',
+        setup: (p) => {
+          const orig = p.readScreen.bind(p);
+          p.readScreen = async () => {
+            const s = await orig();
+            return { ...s, nodes: [...s.nodes, ...texts.map((t, k) => ({ i: 100 + k, text: t, b: [k * 100, 500, k * 100 + 90, 560] as [number, number, number, number] }))] };
+          };
+        },
+        script: [{ name: 'done', args: { summary: 'x' } }],
+      });
+      expect([texts, run.result.summary]).toEqual([texts, MONEY_MESSAGE]);
+    }
+  });
+
   it('a payment app that is on screen anyway stops the task before the AI sees it', async () => {
     const run = await runScenario({ name: 'gpay-on-screen', covers: ['SAFE-3'], command: 'What is on my screen?', start: 'gpay_home', script: [tapWhere({ text: 'Pay' })] });
     expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' });
@@ -212,7 +248,7 @@ describe('SAFE-3 / owner decision 2026-12-17 (QUESTIONS 16): payments are paused
   });
 
   it('the Amazon shopping app (hosts Amazon Pay) is on the block list: stops on arrival', async () => {
-    const run = await runScenario({ name: 'amazon-pay', covers: ['SAFE-3'], command: 'Open Amazon', start: 'amazon_pay_home', script: [tapWhere({ text: 'Scan any QR' })] });
+    const run = await runScenario({ name: 'amazon-pay', covers: ['SAFE-3'], command: 'What is on my screen?', start: 'amazon_pay_home', script: [tapWhere({ text: 'Scan any QR' })] });
     expect(run.result).toMatchObject({ status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' });
     expect(run.provider.calls).toHaveLength(0);
   });

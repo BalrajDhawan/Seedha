@@ -1,4 +1,4 @@
-import { foldLabel, PAYMENT_APP_NAMES, PAYMENT_APP_NAMES_HI, showsMoney } from '../guards';
+import { foldLabel, PAYMENT_APP_ICON_LABELS, PAYMENT_APP_NAMES, PAYMENT_APP_NAMES_HI, showsMoney } from '../guards';
 import type { ScreenSnapshot } from '../screen';
 
 /**
@@ -40,6 +40,14 @@ const COMMAND_WORDS = [
   // An amount handed to someone: "send 500 to Rahul", "Rahul ko 500 bhejo / de do" (no currency needed).
   /\b(send|transfer|give)\s\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(to|ko)\b/,
   /\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\b/,
+  // Round 8 (review M5-round7 SHOULD-4): balances and debts; "send rahul 500" (a bare amount at the end).
+  /\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\b/,
+  /\b(send|give|transfer|pay)\s+\S+(\s+\S+)?\s+\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?$/,
+];
+/** "Open BHIM", "launch the HDFC Bank app", "Navi kholo": a payment app's name as the whole target. */
+const OPEN_TARGET = [
+  /^(please )?(open|launch|start|run|go to|switch to|use)( the| my)? (.+?)( app)?[.!]?$/,
+  /^(.+?)( app)? (kholo|khol do|kholna|chalao|खोलो|खोल दो|चलाओ)[.!]?$/,
 ];
 /** Hindi words in a command that mean the same. */
 const COMMAND_WORDS_HI = [
@@ -51,7 +59,9 @@ const COMMAND_WORDS_HI = [
  * True when the command asks for something to do with money: paying, sending or requesting money,
  * UPI, banks, wallets, recharges, buying / ordering, investing, a payment app, or any amount of money
  * ("tell Rahul it was ₹500" too: the money would show on screen and stop the task anyway).
- * Deliberately broad: when unsure, refuse.
+ * Deliberately broad: when unsure, refuse. A payment app's name as the
+ * whole target of "open …" is refused too ("Open BHIM", "Navi kholo"), while "Call Bhim" or
+ * "Navigate to Navi Mumbai" are not.
  */
 export function isPaymentCommand(command: string): boolean {
   const c = foldLabel(command);
@@ -61,6 +71,11 @@ export function isPaymentCommand(command: string): boolean {
     COMMAND_WORDS_HI.some((w) => c.includes(w)) ||
     PAYMENT_APP_NAMES.test(c) ||
     PAYMENT_APP_NAMES_HI.some((w) => c.includes(w)) ||
+    OPEN_TARGET.some((r) => {
+      const m = r.exec(c);
+      const target = m ? (r === OPEN_TARGET[0] ? m[4] : m[1]) : undefined;
+      return !!target && PAYMENT_APP_ICON_LABELS.has(target.trim());
+    }) ||
     showsMoney(c)
   );
 }
@@ -70,7 +85,16 @@ export function screenTexts(screen: Pick<ScreenSnapshot, 'nodes'>): string[] {
   return screen.nodes.flatMap((n) => [n.text, n.desc]).filter((t): t is string => !!t);
 }
 
-/** True when anything on the screen looks like money (the task stops). */
+/**
+ * True when anything on the screen looks like money (the task stops). The texts are joined in screen
+ * order with a space, so money split across neighbouring elements ("₹" next to "1,299", "Total" next
+ * to "499") counts too (review M5-round7 SHOULD-1; false stops are fine). Native: MoneyGuard.windowShowsMoney.
+ */
 export function screenShowsMoney(screen: Pick<ScreenSnapshot, 'nodes'>): boolean {
-  return screenTexts(screen).some((t) => showsMoney(foldLabel(t)));
+  return textsShowMoney(screenTexts(screen));
+}
+
+/** Several texts, in order, joined with a space and folded: does the result show money? */
+export function textsShowMoney(texts: readonly string[]): boolean {
+  return showsMoney(foldLabel(texts.join(' ')));
 }

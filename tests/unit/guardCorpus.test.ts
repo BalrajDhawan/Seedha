@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 
-import { classifyTapDetail, foldLabel, showsMoney } from '../../src/agent/guards';
-import { isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_TASK_MESSAGE } from '../../src/agent/safety/money';
+import { classifyTapDetail, DIGIT_ZEROS, foldLabel, showsMoney } from '../../src/agent/guards';
+import { isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_TASK_MESSAGE, textsShowMoney } from '../../src/agent/safety/money';
 import { decideTap } from '../../src/agent/safety/decide';
 import { DEFAULT_SAFETY_SETTINGS } from '../../src/agent/safety/settings';
 import { loadFixture } from '../harness/simulator';
-import { BUILTIN_BLOCKED_APPS, BUILTIN_PAYMENT_APPS } from '../../src/agent/safety/lists';
+import { BUILTIN_BLOCKED_APPS, BUILTIN_PAYMENT_APPS, PAYMENT_APP_LABELS } from '../../src/agent/safety/lists';
 import { KO, recipientStatus, SKIP_AT_START, STOP_WORDS, TRIGGERS } from '../../src/agent/safety/recipient';
 import { redactCodes, typingRefusal } from '../../src/agent/safety/secrets';
 
@@ -74,6 +74,20 @@ describe('built-in app lists: the JS copy equals the native copy (SafetyLists.kt
   it('payment apps', () => {
     expect(block('BUILTIN_PAYMENT_APPS')).toEqual([...BUILTIN_PAYMENT_APPS].sort());
   });
+  it('every built-in payment app has at least one home-screen label (review M5-round7 MUST-2)', () => {
+    for (const p of BUILTIN_PAYMENT_APPS) expect([p, (PAYMENT_APP_LABELS[p] ?? []).length > 0]).toEqual([p, true]);
+    expect(Object.keys(PAYMENT_APP_LABELS).sort()).toEqual([...BUILTIN_PAYMENT_APPS].sort());
+  });
+  it('payment app labels: the JS map equals the Kotlin map', () => {
+    const m = /val PAYMENT_APP_LABELS[^=]*= mapOf\(([\s\S]*?)\n  \)/.exec(kt);
+    const entries = [...(m?.[1] ?? '').matchAll(/"([^"]+)" to listOf\(([^)]*)\)/g)].map((e) => [e[1]!, [...e[2]!.matchAll(/"([^"]+)"/g)].map((x) => x[1]!)] as const);
+    expect(Object.fromEntries(entries)).toEqual(PAYMENT_APP_LABELS);
+  });
+  it('the digit sets folded to 0-9 are the same in both layers', () => {
+    const tc = fs.readFileSync(path.join(__dirname, '../../modules/seedha-agent/android/src/main/java/dev/balraj/phoneagent/core/guard/TapClassifier.kt'), 'utf8');
+    const m = /val DIGIT_ZEROS[^=]*= listOf\(([\s\S]*?)\)/.exec(tc);
+    expect([...(m?.[1] ?? '').matchAll(/0x([0-9A-Fa-f]+)/g)].map((x) => parseInt(x[1]!, 16))).toEqual([...DIGIT_ZEROS]);
+  });
   it('blocked apps (password managers, authenticators)', () => {
     expect(block('BUILTIN_BLOCKED_APPS')).toEqual([...BUILTIN_BLOCKED_APPS].sort());
   });
@@ -103,10 +117,12 @@ describe('shared payments-paused tables (JS layer)', () => {
   const money = readTable('money-screen.tsv');
   it('money table: has stop and go rows, including chat messages that stop on purpose', () => {
     expect(money.length).toBeGreaterThanOrEqual(100);
-    expect(new Set(money.map((r) => r[1]))).toEqual(new Set(['stop', 'go']));
+    expect(new Set(money.map((r) => r[r.length - 1]))).toEqual(new Set(['stop', 'go']));
   });
-  it.each(money)('screen text %j -> %s', (text, expected) => {
-    expect(showsMoney(foldLabel(text!)) ? 'stop' : 'go').toBe(expected);
+  it.each(money.map((r) => [r.slice(0, -1), r[r.length - 1]!] as const))('screen texts %j -> %s', (parts, expected) => {
+    // Several text columns = neighbouring elements, joined in order (round 8).
+    expect(textsShowMoney(parts) ? 'stop' : 'go').toBe(expected);
+    if (parts.length === 1) expect(showsMoney(foldLabel(parts[0]!)) ? 'stop' : 'go').toBe(expected);
   });
   const commands = readTable('payment-commands.tsv');
   it('command table: has refuse and allow rows', () => {

@@ -1,3 +1,4 @@
+import { PAYMENT_APP_LABELS } from './safety/lists';
 import type { ScreenNode } from './screen';
 
 /**
@@ -30,15 +31,29 @@ export type GuardCategory = 'message' | 'call' | 'delete' | 'sensitive';
 export type TapClass = { kind: 'payment' } | { kind: 'confirm'; category: GuardCategory } | { kind: 'normal' };
 type Labeled = Pick<ScreenNode, 'text' | 'desc' | 'id'>;
 
-/** Unicode-fold a label before matching (NFC, nukta, chandrabindu, zero-width, case, spaces). */
+/**
+ * Zeros of the decimal digit sets folded to 0-9 (M5 round 3: Devanagari; round 8: Arabic-Indic, Bengali,
+ * Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, full-width).
+ * Same list in Kotlin (TapClassifier.DIGIT_ZEROS).
+ */
+export const DIGIT_ZEROS: readonly number[] = [
+  0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0x0de6, 0x0e50, 0x0ed0, 0xff10,
+];
+const DIGITS = new RegExp(`[${DIGIT_ZEROS.map((z) => `\\u${z.toString(16).padStart(4, '0')}-\\u${(z + 9).toString(16).padStart(4, '0')}`).join('')}]`, 'g');
+
+/** Unicode-fold a label before matching (NFC, nukta, chandrabindu, invisible format characters, digits, case, spaces). */
 export function foldLabel(s: string): string {
   return s
     .normalize('NFD')
-    .replace(/़/g, '') // nukta
+    .replace(/\u093C/g, '') // nukta
     .normalize('NFC')
-    .replace(/ँ/g, 'ं') // chandrabindu -> anusvara
-    .replace(/[­​-‍⁠﻿]/g, '') // soft hyphen, zero-width space/joiners
-    .replace(/[\u0966-\u096F]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x0966 + 48)) // Devanagari digits -> 0-9 (M5 round 3)
+    .replace(/\u0901/g, '\u0902') // chandrabindu -> anusvara
+    // Every invisible format character (Unicode category Cf): soft hyphen, zero-width space / joiners,
+    // word joiner, BOM, and the text-direction controls LRM / RLM / ALM (U+200E, U+200F, U+061C),
+    // embeddings and overrides (U+202A–U+202E) and isolates (U+2066–U+2069) that apps put around
+    // amounts and names (review M5-round7 MUST-1).
+    .replace(/\p{Cf}/gu, '')
+    .replace(DIGITS, (d) => String.fromCharCode(48 + ((d.codePointAt(0)! - DIGIT_ZEROS.find((z) => d.codePointAt(0)! >= z && d.codePointAt(0)! <= z + 9)!) % 10)))
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
@@ -51,28 +66,34 @@ export function foldLabel(s: string): string {
  * task too. False stops are fine; telling payment buttons apart from chat messages is not attempted.
  * Same pattern in Kotlin (guard/MoneyGuard.kt); both are tested against tests/shared/money-screen.tsv.
  * Input must be folded (foldLabel: lower case, Devanagari digits -> 0-9).
- *  - currency before the amount: ₹500, Rs.500, INR 500, USD 20, $5, €5, £5, rupees 500, रुपये 500, रु 500
+ *  - currency before the amount: any currency symbol (Unicode Sc: ₹ ₨ $ € £ ¥ …), Rs.500, INR 500, USD 20,
+ *    rupees 500, रुपये 500, रु 500
  *  - currency after the amount: 500 rupees / rupaye / rs / inr / usd / dollars / euros / pounds / bucks / paise,
  *    500₹, 500$, 500 रुपये / रुपए / रु / पैसे, 500/-
  *  - lakh / crore / thousand / k WITH a currency word: "5 lakh rupees", "2k rs" (₹5 lakh is covered above).
  *    A bare "10K views" or "10 lakh views" is not money (otherwise every YouTube task would stop; QUESTIONS 17).
- *  - a money word and a number: "Amount: 500", "Price 499", "Balance 1,200", "राशि 500".
+ *  - a money word and a number: "Amount: 500", "Price 499", "Balance 1,200", "Total: 500", "MRP 499",
+ *    "Fare 230", "Pay 500", "Bill 450", "राशि 500", "कुल 500", "किराया 230" (round 8).
  *  - a money verb within 40 characters of a big amount (k / lakh / crore / thousand, or "2,000"):
  *    "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo", "राहुल को 2k दें".
  */
+/** Money words that make the number after them money (round 8: also pay, paid, total, MRP, fare, fee, bill, … — not "due", which is mostly followed by a date). */
+const MONEY_WORDS = 'amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
+const MONEY_WORDS_HI = 'राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया';
 const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
 const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
 export const MONEY_PATTERN = new RegExp(
   [
-    String.raw`(₹|\brs\.?|\binr|\busd|\beur|\bgbp|\baed|[$€£]|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
+    String.raw`(\p{Sc}|\brs\.?|\binr|\busd|\beur|\bgbp|\baed|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
     String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|inr|usd|eur|gbp|aed|dollars?|euros?|pounds?|bucks|paise|paisa)\b`,
-    String.raw`\d\s?(₹|[$€£]|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
-    String.raw`\d\s?\/-`,
+    String.raw`\d\s?(\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
+    String.raw`\d\s?/-`,
     String.raw`\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\s?(rupees?|rupaye|rs\b|inr|रुपये|रुपए|रु)`,
-    String.raw`\b(amount|price|balance|payable)\b\s?:?\s?\d|(राशि|कीमत|मूल्य)\s?:?\s?\d`,
+    String.raw`\b(${MONEY_WORDS})\b\s?[:·-]?\s?\d|(${MONEY_WORDS_HI})\s?[:·-]?\s?\d`,
     // A money verb next to a big amount without a currency: "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo".
     String.raw`${MONEY_VERB}.{0,40}?(${BIG_AMOUNT})|(${BIG_AMOUNT}).{0,40}?${MONEY_VERB}`,
   ].join('|'),
+  'u',
 );
 
 /** True when a (folded) text shows money: a money word or currency symbol next to an amount. */
@@ -206,12 +227,24 @@ export function isConfirmLabel(n: Labeled): boolean {
   return confirmCategory(n) !== null;
 }
 
+/** Folded home-screen labels of the built-in payment apps (PAYMENT_APP_LABELS in safety/lists.ts). */
+export const PAYMENT_APP_ICON_LABELS: ReadonlySet<string> = new Set(Object.values(PAYMENT_APP_LABELS).flat().map(foldLabel));
+
 /**
- * Full classification. `pkg` is the app on screen: on a launcher a payment app's icon is not a
- * hand-off (opening the app is allowed; the loop stops once it is open).
+ * On a launcher (home screen / app drawer): the icon of a built-in payment app — the whole label before
+ * any ", 3 notifications" badge equals one of its names (review M5-round7 MUST-2). These apps are never opened.
  */
-export function classifyTapDetail(n: Labeled, _pkg = ''): TapClass {
-  if (isPaymentLabel(n)) return { kind: 'payment' };
+export function isPaymentAppIcon(pkg: string, n: Pick<ScreenNode, 'text' | 'desc'>): boolean {
+  if (!isLauncher(pkg)) return false;
+  return [n.text, n.desc].some((l) => !!l && PAYMENT_APP_ICON_LABELS.has(foldLabel(l.split(',')[0] ?? '')));
+}
+
+/**
+ * Full classification. `pkg` is the app on screen: on a launcher, a payment app's icon is a payment tap
+ * too (payments paused: these apps are never opened).
+ */
+export function classifyTapDetail(n: Labeled, pkg = ''): TapClass {
+  if (isPaymentLabel(n) || isPaymentAppIcon(pkg, n)) return { kind: 'payment' };
   const category = confirmCategory(n);
   return category ? { kind: 'confirm', category } : { kind: 'normal' };
 }

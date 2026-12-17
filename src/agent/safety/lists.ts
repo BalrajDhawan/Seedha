@@ -48,6 +48,41 @@ export const BUILTIN_PAYMENT_APPS: readonly string[] = [
   'in.amazon.mShop.android.shopping',
 ];
 
+/**
+ * Home-screen (launcher) labels of every built-in payment app (review M5-round7 MUST-2). On a launcher,
+ * a tap whose whole label (before any ", 3 notifications" badge) is one of these is refused in both
+ * layers, so these apps are never opened by their icon — also the ambiguous names (Navi, Wallet, Kite,
+ * Amazon, BHIM), which are NOT refused inside commands or chats. Same map in Kotlin
+ * (SafetyLists.PAYMENT_APP_LABELS); a Jest test checks every built-in payment app has a label and the
+ * two copies are equal.
+ */
+export const PAYMENT_APP_LABELS: Readonly<Record<string, readonly string[]>> = {
+  'com.google.android.apps.nbu.paisa.user': ['Google Pay', 'GPay', 'Tez'],
+  'com.google.android.apps.walletnfcrel': ['Wallet', 'Google Wallet'],
+  'com.phonepe.app': ['PhonePe', 'फोनपे'],
+  'net.one97.paytm': ['Paytm', 'पेटीएम'],
+  'in.org.npci.upiapp': ['BHIM', 'BHIM UPI', 'भीम'],
+  'com.mobikwik_new': ['MobiKwik'],
+  'com.freecharge.android': ['Freecharge'],
+  'com.dreamplug.androidapp': ['CRED'],
+  'com.samsung.android.spay': ['Samsung Wallet', 'Samsung Pay'],
+  'com.paypal.android.p2pmobile': ['PayPal'],
+  'com.sbi.lotusintouch': ['YONO SBI', 'YONO', 'SBI'],
+  'com.sbi.SBIFreedomPlus': ['SBI Freedom', 'YONO Lite SBI', 'YONO Lite'],
+  'com.snapwork.hdfc': ['HDFC Bank', 'HDFC'],
+  'com.hdfcbank.payzapp': ['PayZapp'],
+  'com.csam.icici.bank.imobile': ['iMobile', 'iMobile Pay', 'ICICI', 'ICICI Bank'],
+  'com.axis.mobile': ['Axis Mobile', 'Axis Bank', 'Axis'],
+  'com.msf.kbank.mobile': ['Kotak', 'Kotak Bank', 'Kotak811'],
+  'com.bankofbaroda.mconnect': ['bob World', 'BoB World', 'Bank of Baroda'],
+  'com.pnb.mobilebanking': ['PNB ONE', 'PNB'],
+  'com.naviapp': ['Navi'],
+  'money.super.payments': ['super.money', 'super money'],
+  'com.zerodha.kite3': ['Kite', 'Kite by Zerodha'],
+  'com.nextbillion.groww': ['Groww'],
+  'in.amazon.mShop.android.shopping': ['Amazon', 'Amazon Shopping', 'Amazon India'],
+};
+
 export const BUILTIN_BLOCKED_APPS: readonly string[] = [
   // Authenticators
   'com.google.android.apps.authenticator2',
