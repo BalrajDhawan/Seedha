@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M5 — Safety: **PASS** (`docs/review/M5-round8.md`), merged to `main` via PR #7 (7339ac4). M6 (voice & chat) goes on `m6-voice-chat` |
+| Current milestone | M6 — Voice & chat: round 1 in progress on `m6-voice-chat` (M5 PASS, merged via PR #7) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
