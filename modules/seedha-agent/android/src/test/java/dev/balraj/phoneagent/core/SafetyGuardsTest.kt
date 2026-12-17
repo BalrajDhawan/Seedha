@@ -86,11 +86,39 @@ class SafetyGuardsTest {
       RawNode(ref = "m", text = "10 minute meditation · 2.3M views · 10K likes", left = 0, top = 100, right = 1080, bottom = 200),
     ))
     assertFalse(MoneyGuard.windowShowsMoney(plain))
+    // Round 8 (review M5-round7): money split across neighbouring nodes, and hidden by bidi / format characters.
+    val split = RawNode<String>(ref = "r", left = 0, top = 0, right = 1080, bottom = 2400, children = listOf(
+      RawNode(ref = "row", clickable = true, left = 0, top = 100, right = 1080, bottom = 200, children = listOf(
+        RawNode(ref = "c", text = "₹", left = 0, top = 100, right = 50, bottom = 200),
+        RawNode(ref = "a", text = "1,299", left = 60, top = 100, right = 300, bottom = 200),
+      )),
+    ))
+    assertTrue(MoneyGuard.windowShowsMoney(split))
+    for (c in listOf('\u200E', '\u200F', '\u202A', '\u202E', '\u2066', '\u2068', '\u2069', '\u061C', '\u00AD', '\u2060', '\uFEFF')) {
+      assertTrue("U+%04X".format(c.code), MoneyGuard.showsMoney("₹${c}500"))
+    }
+    // A payment word after the 2,000 characters the service stores is still a payment task (SHOULD-6).
+    assertTrue(MoneyGuard.isPaymentCommand("a".repeat(3000) + " pay Rahul"))
     // Typing: refused with money on screen, during a payment task, and in a payment app.
     val p = SafetyPolicy.DEFAULT
     assertEquals(ActionGuard.Verdict.Block("BLOCKED_ACTION", MoneyGuard.MONEY_MESSAGE), ActionGuard.checkTypeText(false, "entry", "hi", "com.whatsapp", p, "WhatsApp Mom hi", moneyOnScreen = true))
     assertEquals(ActionGuard.Verdict.Block("BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE), ActionGuard.checkTypeText(false, "entry", "hi", "com.whatsapp", p, "UPI Rahul 500"))
     assertEquals(ActionGuard.Verdict.Block("BLOCKED_APP", MoneyGuard.PAYMENT_MESSAGE), ActionGuard.checkTypeText(false, "entry", "hi", "net.one97.paytm", p, "hi"))
+  }
+
+  /** Review M5-round7 MUST-2: every built-in payment app's home-screen icon is a payment tap on a launcher. */
+  @Test fun everyBuiltInPaymentAppIconIsRefusedOnALauncher() {
+    val launcher = "com.google.android.apps.nexuslauncher"
+    for (pkg in SafetyLists.BUILTIN_PAYMENT_APPS) {
+      val names = SafetyLists.PAYMENT_APP_LABELS[pkg].orEmpty()
+      assertTrue("no label for $pkg", names.isNotEmpty())
+      for (n in names) {
+        assertEquals(n, TapClassifier.Kind.PAYMENT, TapClassifier.classify(n, n, null, launcher).kind)
+        assertEquals(TapPolicy.PAYMENT_MESSAGE, blocked(decide(listOf(TapClassifier.classify(null, "$n, 2 notifications", null, launcher)), auto, pkg = launcher, command = "Open the blue app")))
+      }
+    }
+    assertEquals(TapClassifier.Kind.NORMAL, TapClassifier.classify("WhatsApp", null, null, launcher).kind)
+    assertEquals(TapClassifier.Kind.NORMAL, TapClassifier.classify("Bhim", null, null, "com.whatsapp").kind)
   }
 
   @Test fun askFirstNeedsAGrantForThatElement() {

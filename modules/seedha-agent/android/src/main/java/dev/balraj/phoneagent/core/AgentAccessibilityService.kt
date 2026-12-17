@@ -94,7 +94,7 @@ class AgentAccessibilityService : AccessibilityService() {
     // SAFE-3/4/5: an off-limits app's screen is never read (nothing reaches JS, the AI or the debug buffer).
     // Payments paused (QUESTIONS 16): nothing is read during a payment task, and a window that shows
     // money anywhere (also in elements not on screen — fail closed) is withheld as "money".
-    var withheld = if (MoneyGuard.isPaymentCommand(AgentRuntime.taskCommand)) "payment" else AgentRuntime.policy.withheld(pkg)
+    var withheld = if (AgentRuntime.paymentTask) "payment" else AgentRuntime.policy.withheld(pkg)
     var raw = if (withheld == null) root?.let { toRaw(it, depth = 0) } else null
     if (withheld == null && pkg != packageName && MoneyGuard.windowShowsMoney(raw)) {
       withheld = "money"
@@ -185,6 +185,7 @@ class AgentAccessibilityService : AccessibilityService() {
         // SHOULD-11: navigation is judged on what is really clicked.
         isNavigation = RecipientGuard.isNavigationControl(nav.text?.toString(), nav.contentDescription?.toString(), ScreenCompactor.shortId(nav.viewIdResourceName)),
         command = AgentRuntime.taskCommand,
+        paymentTask = AgentRuntime.paymentTask,
         policy = AgentRuntime.policy,
         grantMatches = target != null && AgentRuntime.grants.matches(target, key, tapSid),
         moneyOnScreen = w.pkg != packageName && MoneyGuard.windowShowsMoney(w.raw),
@@ -284,7 +285,7 @@ class AgentAccessibilityService : AccessibilityService() {
     if (w.raw == null) return screenChanged
     val pkg = w.pkg
     val money = pkg != packageName && MoneyGuard.windowShowsMoney(w.raw)
-    when (val v = ActionGuard.checkTypeText(node.isPassword, fieldLabel(node), text, pkg, AgentRuntime.policy, AgentRuntime.taskCommand, money)) {
+    when (val v = ActionGuard.checkTypeText(node.isPassword, fieldLabel(node), text, pkg, AgentRuntime.policy, AgentRuntime.taskCommand, money, AgentRuntime.paymentTask)) {
       is ActionGuard.Verdict.Block -> return ActionResult(false, v.category, v.reason)
       ActionGuard.Verdict.Allow -> Unit
     }
@@ -304,6 +305,10 @@ class AgentAccessibilityService : AccessibilityService() {
   fun scroll(sid: Long, index: Int, forward: Boolean): ActionResult {
     AgentRuntime.grants.clear()
     appRefusal(rootInActiveWindow?.packageName?.toString() ?: "")?.let { return it }
+    // Payments paused (review M5-round7 SHOULD-3): no scrolling on a window that shows money; fail closed.
+    val w = currentWindow()
+    if (w.raw == null) return screenChanged
+    if (w.pkg != packageName && MoneyGuard.windowShowsMoney(w.raw)) return ActionResult(false, "BLOCKED_ACTION", MoneyGuard.MONEY_MESSAGE)
     val node: AccessibilityNodeInfo = if (index >= 0) {
       resolve(sid, index) ?: return staleOrMissing(sid)
     } else {
@@ -327,7 +332,7 @@ class AgentAccessibilityService : AccessibilityService() {
   private fun appRefusal(pkg: String): ActionResult? {
     val p = AgentRuntime.policy
     if (p.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
-    if (MoneyGuard.isPaymentCommand(AgentRuntime.taskCommand)) return ActionResult(false, "BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
+    if (AgentRuntime.paymentTask) return ActionResult(false, "BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
     if (p.isPaymentApp(pkg)) return ActionResult(false, "BLOCKED_APP", MoneyGuard.PAYMENT_MESSAGE)
     if (p.withheld(pkg) != null) return ActionResult(false, "BLOCKED_APP", "The assistant does not touch this app.")
     return null
@@ -338,7 +343,7 @@ class AgentAccessibilityService : AccessibilityService() {
     val p = AgentRuntime.policy
     if (p.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
     // Payments paused (owner decision, QUESTIONS 16): no payment task, never a payment / UPI / bank / wallet app.
-    if (MoneyGuard.isPaymentCommand(AgentRuntime.taskCommand)) return ActionResult(false, "BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
+    if (AgentRuntime.paymentTask) return ActionResult(false, "BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
     if (p.isPaymentApp(pkg)) return ActionResult(false, "BLOCKED_APP", MoneyGuard.PAYMENT_MESSAGE)
     // SAFE-4/5: never open a blocked or switched-off app.
     if (p.isBlockedApp(pkg) || p.isDisabledApp(pkg)) return ActionResult(false, "BLOCKED_APP", "The assistant does not open this app.")
@@ -361,7 +366,7 @@ class AgentAccessibilityService : AccessibilityService() {
     AgentRuntime.grants.clear()
     val policy = AgentRuntime.policy
     if (policy.agentDisabled) return ActionResult(false, "BLOCKED_ACTION", "The assistant is switched off for now.")
-    if (MoneyGuard.isPaymentCommand(AgentRuntime.taskCommand)) return ActionResult(false, "BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
+    if (AgentRuntime.paymentTask) return ActionResult(false, "BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
     if (IntentGuard.targetPackages(plan).any { policy.isPaymentApp(it) }) return ActionResult(false, "BLOCKED_APP", MoneyGuard.PAYMENT_MESSAGE)
     if (IntentGuard.targetPackages(plan).any { policy.isBlockedApp(it) || policy.isDisabledApp(it) }) {
       return ActionResult(false, "BLOCKED_APP", "The assistant is switched off for this app for now.")

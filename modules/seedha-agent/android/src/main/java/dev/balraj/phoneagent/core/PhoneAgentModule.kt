@@ -3,6 +3,7 @@ package dev.balraj.phoneagent.core
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
 import dev.balraj.phoneagent.core.loopback.LoopbackServer
@@ -166,6 +167,7 @@ class PhoneAgentModule : Module() {
 
     /** M5 SAFE-2a: the running task's command, memory only; null at the end of a task (also drops any grant). */
     Function("setTaskCommand") { command: String? ->
+      AgentRuntime.paymentTask = MoneyGuard.isPaymentCommand(command) // the full command, like JS
       AgentRuntime.taskCommand = command?.take(2000)
       AgentRuntime.grants.clear()
     }

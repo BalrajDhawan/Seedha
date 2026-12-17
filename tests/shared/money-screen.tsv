@@ -3,6 +3,9 @@
 # showsMoney) and GuardCorpusTest.kt (guard/MoneyGuard.kt showsMoney). Money = a money word or currency symbol next to
 # an amount; payment WORDS without an amount ("Pay now") are not money on a screen (they are refused when tapped).
 # Bare view counts ("10K views", "10 lakh views") are not money (QUESTIONS 17). Columns: text, expect (stop|go).
+# A row may have SEVERAL text columns before expect: neighbouring screen elements, joined in order with a space
+# (round 8, review M5-round7 SHOULD-1: "₹" next to "1,299" is money). Invisible format characters (Cf) are removed
+# before matching (round 8 MUST-1), \uXXXX = that character.
 text	expect
 ₹499	stop
 Rs 499	stop
@@ -124,7 +127,6 @@ Mrs Sharma · 5 messages	go
 Version 1.2.3	go
 Score 3-1	go
 Save 20%	go
-Total 5 items	go
 Balance your life in 5 steps	go
 Amount of sleep: 8 hours	go
 Price drop alert	go
@@ -145,3 +147,87 @@ Inroads 5	go
 10K views · 2 days ago	go
 Send 2 photos	go
 Sent 5 minutes ago	go
+# Round 8 (review M5-round7): every invisible format / bidi character between currency and digits; other currency
+# symbols and digit scripts; money words without a currency; money split across neighbouring elements.
+₹\u200E500	stop
+₹\u200F500	stop
+₹\u202A500	stop
+₹\u202B500	stop
+₹\u202C500	stop
+₹\u202D500	stop
+₹\u202E500	stop
+₹\u2066500	stop
+₹\u2067500	stop
+₹\u2068500	stop
+₹\u2069500	stop
+₹\u061C500	stop
+₹\u00AD500	stop
+₹\u200B500	stop
+₹\u200C500	stop
+₹\u200D500	stop
+₹\u2060500	stop
+₹\u2061500	stop
+₹\u2062500	stop
+₹\u2063500	stop
+₹\u2064500	stop
+₹\uFEFF500	stop
+₹\u180E500	stop
+₹\u206A500	stop
+₹\u206F500	stop
+₹\u2068500\u2069	stop
+Rs\u200F500	stop
+\u2066Send ₹500 to Rahul\u2069	stop
+Rahul\u2068 sent you ₹\u2068500\u2069	stop
+Total\u200E: 1,299	stop
+₨500	stop
+¥500	stop
+₩5000	stop
+৳500	stop
+₹৫০০	stop
+₹੫੦੦	stop
+₹૫૦૦	stop
+₹୫୦୦	stop
+₹௫௦௦	stop
+₹౫౦౦	stop
+₹೫೦೦	stop
+₹൫൦൦	stop
+₹１２９９	stop
+＄１２	stop
+１２ rupees	stop
+Pay 500	stop
+Paid · 500	stop
+Total: 500	stop
+Subtotal 1,299	stop
+Grand total 1,299	stop
+MRP 499	stop
+Fare 230	stop
+Fee 20	stop
+Bill 450	stop
+Cashback 50	stop
+Delivery charges 40	stop
+Cost: 99	stop
+कुल 500	stop
+कुल: ५००	stop
+किराया 230	stop
+शुल्क 20	stop
+बकाया 1,200	stop
+₹	1,299	stop
+Total	499	stop
+Rs.	500	stop
+Price	:	499	stop
+Pay	₹	499	stop
+1,299	₹	stop
+Amount	500	stop
+कुल	500	stop
+# Intentionally false positives added in round 8 (money words without a currency count): stop on purpose.
+Total 5 items	stop
+Bill 450 · Electricity Board	stop
+# Ordinary neighbouring elements: no money. "Due" is not a money word (mostly a date: "Bill generated: due 28 Dec").
+Bill generated: due 28 Dec	go
+Due · 1,200	go
+10K views	2 days ago	go
+Rahul	See you at 5	go
+Battery	85%	go
+Mom	Yesterday	Call me	go
+Payal	5 new messages	go
+Pay	go

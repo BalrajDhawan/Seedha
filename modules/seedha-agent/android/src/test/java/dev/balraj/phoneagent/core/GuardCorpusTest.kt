@@ -131,7 +131,8 @@ class GuardCorpusTest {
   @Test fun moneyOnScreenMatchesTheSharedTable() {
     val rows = table("money-screen.tsv")
     assertTrue("money table too small: ${rows.size}", rows.size >= 100)
-    checkAll("money-screen.tsv", rows, { if (MoneyGuard.showsMoney(it[0])) "stop" else "go" }, { it[1] })
+    // Several text columns = neighbouring elements, joined in order (round 8).
+    checkAll("money-screen.tsv", rows, { if (MoneyGuard.anyShowsMoney(it.dropLast(1))) "stop" else "go" }, { it.last() })
   }
 
   /** Payments paused (QUESTIONS 16): payment tasks are refused before any step. Same table as Jest. */

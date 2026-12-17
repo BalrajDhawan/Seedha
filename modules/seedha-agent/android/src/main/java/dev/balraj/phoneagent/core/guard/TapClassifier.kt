@@ -43,15 +43,29 @@ object TapClassifier {
   internal fun js(pattern: String): Regex = Regex(pattern.replace("\\b", JS_B))
 
   private val JS_SPACE = Regex("[\\t\\n\\u000B\\u000C\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
-  private val ZERO_WIDTH = Regex("[\\u00AD\\u200B-\\u200D\\u2060\\uFEFF]")
+  /**
+   * Every invisible format character (Unicode category Cf): soft hyphen, zero-width space / joiners,
+   * word joiner, BOM, LRM / RLM / ALM, embeddings, overrides and isolates (review M5-round7 MUST-1).
+   */
+  private val FORMAT = Regex("\\p{Cf}")
 
-  /** Unicode-fold a label (NFC, nukta, chandrabindu, zero-width, case, spaces) — like JS foldLabel. */
+  /** Zeros of the decimal digit sets folded to 0-9 — same list as DIGIT_ZEROS in src/agent/guards.ts. */
+  val DIGIT_ZEROS: List<Int> = listOf(
+    0x0660, 0x06F0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0xFF10,
+  )
+
+  private fun digit(c: Char): Char {
+    val z = DIGIT_ZEROS.firstOrNull { c.code in it..it + 9 } ?: return c
+    return '0' + (c.code - z)
+  }
+
+  /** Unicode-fold a label (NFC, nukta, chandrabindu, format characters, digits, case, spaces) — like JS foldLabel. */
   fun fold(s: String): String {
-    val nfd = Normalizer.normalize(s, Normalizer.Form.NFD).replace("़", "")
+    val nfd = Normalizer.normalize(s, Normalizer.Form.NFD).replace("\u093C", "")
     return Normalizer.normalize(nfd, Normalizer.Form.NFC)
-      .replace('ँ', 'ं')
-      .replace(ZERO_WIDTH, "")
-      .let { t -> buildString(t.length) { for (c in t) append(if (c in '\u0966'..'\u096F') ('0' + (c - '\u0966')) else c) } }
+      .replace('\u0901', '\u0902')
+      .replace(FORMAT, "")
+      .let { t -> buildString(t.length) { for (c in t) append(digit(c)) } }
       .lowercase()
       .replace(JS_SPACE, " ")
       .trim(' ')
@@ -152,10 +166,16 @@ object TapClassifier {
     return ORDER.firstOrNull { it in found }
   }
 
-  /** Full classification. [pkg] is kept for callers; payment buttons are payment in every app, launchers too. */
-  @Suppress("UNUSED_PARAMETER")
+  /** Folded home-screen labels of the built-in payment apps ([SafetyLists.PAYMENT_APP_LABELS]). */
+  val PAYMENT_APP_ICON_LABELS: Set<String> by lazy { SafetyLists.PAYMENT_APP_LABELS.values.flatten().map(::fold).toSet() }
+
+  /** On a launcher, the icon of a built-in payment app: the whole label before a ", 3 notifications" badge (MUST-2). */
+  fun isPaymentAppIcon(l: Labels, pkg: String): Boolean =
+    isLauncher(pkg) && listOfNotNull(l.text, l.desc).any { it.split(',')[0].trim(' ') in PAYMENT_APP_ICON_LABELS }
+
+  /** Full classification. [pkg] is the app on screen: on a launcher a payment app's icon is a payment tap too. */
   fun classify(l: Labels, pkg: String = ""): TapClass {
-    if (isPayment(l)) return PAYMENT
+    if (isPayment(l) || isPaymentAppIcon(l, pkg)) return PAYMENT
     val c = confirmCategory(l) ?: return NORMAL
     return TapClass(Kind.CONFIRM, c)
   }

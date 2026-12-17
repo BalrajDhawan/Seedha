@@ -24,18 +24,21 @@ object MoneyGuard {
   private fun js(p: String) = TapClassifier.js(p)
   private fun fold(s: String) = TapClassifier.fold(s)
 
+  /** Same as MONEY_WORDS / MONEY_WORDS_HI in src/agent/guards.ts (round 8). */
+  private const val MONEY_WORDS = "amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost"
+  private const val MONEY_WORDS_HI = "राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया"
   private const val MONEY_VERB = "(\\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\\b|भेज|दें|दो|दीजिए)"
   private const val BIG_AMOUNT = "\\d[\\d,.]*\\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\\b|लाख|करोड|हजार)|\\d{1,3}(,\\d{2,3})+\\b"
 
   /** Same as MONEY_PATTERN in src/agent/guards.ts. */
   private val MONEY = js(
     listOf(
-      "(₹|\\brs\\.?|\\binr|\\busd|\\beur|\\bgbp|\\baed|[\$€£]|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
+      "(\\p{Sc}|\\brs\\.?|\\binr|\\busd|\\beur|\\bgbp|\\baed|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
       "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|inr|usd|eur|gbp|aed|dollars?|euros?|pounds?|bucks|paise|paisa)\\b",
-      "\\d\\s?(₹|[\$€£]|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
+      "\\d\\s?(\\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
       "\\d\\s?/-",
       "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\\s?(rupees?|rupaye|rs\\b|inr|रुपये|रुपए|रु)",
-      "\\b(amount|price|balance|payable)\\b\\s?:?\\s?\\d|(राशि|कीमत|मूल्य)\\s?:?\\s?\\d",
+      "\\b($MONEY_WORDS)\\b\\s?[:·-]?\\s?\\d|($MONEY_WORDS_HI)\\s?[:·-]?\\s?\\d",
       "$MONEY_VERB.{0,40}?($BIG_AMOUNT)|($BIG_AMOUNT).{0,40}?$MONEY_VERB",
     ).joinToString("|"),
   )
@@ -65,7 +68,15 @@ object MoneyGuard {
     "\\b(sbi|hdfc|icici|pnb)\\b",
     "\\b(send|transfer|give)\\s\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(to|ko)\\b",
     "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\\b",
+    "\\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\\b",
+    "\\b(send|give|transfer|pay)\\s+\\S+(\\s+\\S+)?\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?$",
   ).map(::js)
+
+  /** Same as OPEN_TARGET in src/agent/safety/money.ts: group 4 / group 1 is the app named as the target. */
+  private val OPEN_TARGET = listOf(
+    js("^(please )?(open|launch|start|run|go to|switch to|use)( the| my)? (.+?)( app)?[.!]?$") to 4,
+    js("^(.+?)( app)? (kholo|khol do|kholna|chalao|खोलो|खोल दो|चलाओ)[.!]?$") to 1,
+  )
   private val COMMAND_WORDS_HI by lazy {
     listOf(
       "भुगतान", "पेमेंट", "पैसे", "पैसा", "पैसों", "रुपये", "रुपए", "रुपया", "यूपीआई", "बैंक", "वॉलेट", "वालेट", "रिचार्ज",
@@ -91,19 +102,32 @@ object MoneyGuard {
     val c = fold(command)
     if (c.isEmpty()) return false
     return COMMAND_WORDS.any { it.containsMatchIn(c) } || COMMAND_WORDS_HI.any { c.contains(it) } ||
-      PAYMENT_APP_NAMES.containsMatchIn(c) || PAYMENT_APP_NAMES_HI.any { c.contains(it) } || showsMoneyFolded(c)
+      PAYMENT_APP_NAMES.containsMatchIn(c) || PAYMENT_APP_NAMES_HI.any { c.contains(it) } ||
+      OPEN_TARGET.any { (r, g) -> r.find(c)?.groupValues?.get(g)?.trim(' ')?.let { it in TapClassifier.PAYMENT_APP_ICON_LABELS } == true } ||
+      showsMoneyFolded(c)
   }
 
-  /** Any of these texts shows money. */
-  fun anyShowsMoney(texts: Iterable<String?>): Boolean = texts.any { showsMoney(it) }
+  /**
+   * These texts, in order, joined with a space, show money — so money split across neighbouring
+   * elements ("₹" next to "1,299") counts too (review M5-round7 SHOULD-1). Same as JS textsShowMoney.
+   */
+  fun anyShowsMoney(texts: Iterable<String?>): Boolean = showsMoney(texts.filterNotNull().filter { it.isNotEmpty() }.joinToString(" "))
+
+  /** Every text and description of a tree, depth first (node text, node description, then children). */
+  fun <T> treeTexts(root: RawNode<T>?): List<String> {
+    val out = ArrayList<String>()
+    fun visit(n: RawNode<T>) {
+      n.text?.let { if (it.isNotEmpty()) out += it }
+      n.desc?.let { if (it.isNotEmpty()) out += it }
+      n.children.forEach(::visit)
+    }
+    root?.let(::visit)
+    return out
+  }
 
   /**
    * The whole window tree (visible or not — fail closed) shows money somewhere: every node's text
-   * and description. Password text is never read (RawNode drops it).
+   * and description, joined in tree order. Password text is never read (RawNode drops it).
    */
-  fun <T> windowShowsMoney(root: RawNode<T>?): Boolean {
-    if (root == null) return false
-    if (showsMoney(root.text) || showsMoney(root.desc)) return true
-    return root.children.any { windowShowsMoney(it) }
-  }
+  fun <T> windowShowsMoney(root: RawNode<T>?): Boolean = root != null && anyShowsMoney(treeTexts(root))
 }

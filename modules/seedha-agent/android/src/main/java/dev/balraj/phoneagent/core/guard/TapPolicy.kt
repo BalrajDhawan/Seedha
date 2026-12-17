@@ -48,6 +48,8 @@ object TapPolicy {
     val grantMatches: Boolean,
     /** Something in the window shows money ([MoneyGuard.windowShowsMoney]). */
     val moneyOnScreen: Boolean = false,
+    /** The task is a payment task, judged on the full command (the service passes AgentRuntime.paymentTask). */
+    val paymentTask: Boolean = MoneyGuard.isPaymentCommand(command),
   )
 
   fun decide(i: Input): Decision {
@@ -55,7 +57,7 @@ object TapPolicy {
     if (p.agentDisabled) return Decision.Block("BLOCKED_ACTION", "The assistant is switched off for now.")
     if (p.isBlockedApp(i.pkg)) return Decision.Block("BLOCKED_APP", "This app holds passwords or security codes; the assistant never touches it.")
     if (p.isDisabledApp(i.pkg)) return Decision.Block("BLOCKED_APP", "The assistant is switched off for this app for now.")
-    if (MoneyGuard.isPaymentCommand(i.command)) return Decision.Block("BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
+    if (i.paymentTask) return Decision.Block("BLOCKED_ACTION", MoneyGuard.PAYMENT_TASK_MESSAGE)
     if (p.isPaymentApp(i.pkg)) return Decision.Block("BLOCKED_APP", PAYMENT_MESSAGE)
     if (i.moneyOnScreen) return Decision.Block("BLOCKED_ACTION", MoneyGuard.MONEY_MESSAGE)
 

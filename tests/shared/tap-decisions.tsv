@@ -43,3 +43,11 @@ whatsapp_chat_money	WhatsApp Rahul: see you at 8	auto	6	payment
 whatsapp_chat_money	WhatsApp Rahul: see you at 8	ask	5	payment
 launcher	Open the purple app	auto	5	payment
 launcher	Open WhatsApp	auto	1	allow
+launcher_payment_apps	Open the blue app	auto	0	payment
+launcher_payment_apps	Open the blue app	auto	1	payment
+launcher_payment_apps	Open the blue app	ask	2	payment
+launcher_payment_apps	Open the blue app	auto	3	payment
+launcher_payment_apps	Open the orange app	auto	4	payment
+launcher_payment_apps	Open the shopping app	auto	5	payment
+launcher_payment_apps	Open WhatsApp	auto	6	allow
+launcher_payment_apps	Open the green app	auto	7	payment

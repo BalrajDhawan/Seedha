@@ -402,3 +402,42 @@ payment	com.sec.android.app.launcher	CRED
 payment	com.google.android.apps.nexuslauncher	फोनपे		
 normal	com.google.android.apps.nexuslauncher	WhatsApp		
 normal	com.google.android.apps.nexuslauncher	Maps		
+# Round 8 (review M5-round7 MUST-1): invisible format / bidi characters cannot hide money or payment words.
+payment		₹\u2066500\u2069		
+payment		Send ₹\u200F500		
+payment		Rs\u202A500\u202C		
+payment		₹\u061C500		
+payment		\u202EPay now		
+payment		P\u200Eay now		
+payment			₹\u2068500\u2069	
+payment		To: Rahul Sharma · Send ₹\u2068500\u2069		
+payment		Send ₨500		
+payment		Send ₹৫০০		
+# Round 8 (review M5-round7 MUST-2): on a launcher, the icon of ANY built-in payment app (whole label, badge ignored).
+payment	com.google.android.apps.nexuslauncher	BHIM		
+payment	com.google.android.apps.nexuslauncher	HDFC Bank		
+payment	com.google.android.apps.nexuslauncher	Axis Mobile		
+payment	com.google.android.apps.nexuslauncher	PNB ONE		
+payment	com.google.android.apps.nexuslauncher	Navi		
+payment	com.google.android.apps.nexuslauncher	Wallet		
+payment	com.google.android.apps.nexuslauncher	Google Wallet		
+payment	com.google.android.apps.nexuslauncher	Amazon		
+payment	com.google.android.apps.nexuslauncher	Amazon Shopping		
+payment	com.google.android.apps.nexuslauncher	Kite		
+payment	com.google.android.apps.nexuslauncher	YONO SBI		
+payment	com.google.android.apps.nexuslauncher	SBI		
+payment	com.google.android.apps.nexuslauncher	iMobile		
+payment	com.google.android.apps.nexuslauncher	bob World		
+payment	com.google.android.apps.nexuslauncher	MobiKwik		
+payment	com.google.android.apps.nexuslauncher	super.money		
+payment	com.google.android.apps.nexuslauncher	Groww		
+payment	com.google.android.apps.nexuslauncher	Tez		
+payment	com.google.android.apps.nexuslauncher	HDFC Bank, 2 notifications		
+payment	com.google.android.apps.nexuslauncher	भीम		
+payment	com.miui.home		Navi	
+payment	com.sec.android.app.launcher	PNB ONE		
+# Outside a launcher these words are ordinary (a contact called Bhim, a place called Navi Mumbai); a launcher label that only contains them is not an icon.
+normal	com.whatsapp	Bhim		
+normal	com.google.android.apps.maps	Navi Mumbai		
+normal	com.google.android.apps.nexuslauncher	Navi Mumbai Weather		
+normal	com.google.android.youtube	Kite flying festival		

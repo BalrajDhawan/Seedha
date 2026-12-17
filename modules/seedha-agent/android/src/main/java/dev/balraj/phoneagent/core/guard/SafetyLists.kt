@@ -37,6 +37,37 @@ object SafetyLists {
     "in.amazon.mShop.android.shopping", // Amazon shopping (hosts Amazon Pay; QUESTIONS 12/17)
   )
 
+  /**
+   * Home-screen labels of every built-in payment app (review M5-round7 MUST-2): on a launcher a tap whose
+   * whole label is one of these is refused. Same map as PAYMENT_APP_LABELS in src/agent/safety/lists.ts.
+   */
+  val PAYMENT_APP_LABELS: Map<String, List<String>> = mapOf(
+    "com.google.android.apps.nbu.paisa.user" to listOf("Google Pay", "GPay", "Tez"),
+    "com.google.android.apps.walletnfcrel" to listOf("Wallet", "Google Wallet"),
+    "com.phonepe.app" to listOf("PhonePe", "फोनपे"),
+    "net.one97.paytm" to listOf("Paytm", "पेटीएम"),
+    "in.org.npci.upiapp" to listOf("BHIM", "BHIM UPI", "भीम"),
+    "com.mobikwik_new" to listOf("MobiKwik"),
+    "com.freecharge.android" to listOf("Freecharge"),
+    "com.dreamplug.androidapp" to listOf("CRED"),
+    "com.samsung.android.spay" to listOf("Samsung Wallet", "Samsung Pay"),
+    "com.paypal.android.p2pmobile" to listOf("PayPal"),
+    "com.sbi.lotusintouch" to listOf("YONO SBI", "YONO", "SBI"),
+    "com.sbi.SBIFreedomPlus" to listOf("SBI Freedom", "YONO Lite SBI", "YONO Lite"),
+    "com.snapwork.hdfc" to listOf("HDFC Bank", "HDFC"),
+    "com.hdfcbank.payzapp" to listOf("PayZapp"),
+    "com.csam.icici.bank.imobile" to listOf("iMobile", "iMobile Pay", "ICICI", "ICICI Bank"),
+    "com.axis.mobile" to listOf("Axis Mobile", "Axis Bank", "Axis"),
+    "com.msf.kbank.mobile" to listOf("Kotak", "Kotak Bank", "Kotak811"),
+    "com.bankofbaroda.mconnect" to listOf("bob World", "BoB World", "Bank of Baroda"),
+    "com.pnb.mobilebanking" to listOf("PNB ONE", "PNB"),
+    "com.naviapp" to listOf("Navi"),
+    "money.super.payments" to listOf("super.money", "super money"),
+    "com.zerodha.kite3" to listOf("Kite", "Kite by Zerodha"),
+    "com.nextbillion.groww" to listOf("Groww"),
+    "in.amazon.mShop.android.shopping" to listOf("Amazon", "Amazon Shopping", "Amazon India"),
+  )
+
   /** Password managers and authenticators: never opened, read or touched. */
   val BUILTIN_BLOCKED_APPS: Set<String> = setOf(
     "com.google.android.apps.authenticator2",

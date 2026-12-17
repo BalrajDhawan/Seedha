@@ -46,6 +46,13 @@ object AgentRuntime {
   /** M5 SAFE-2a: the command of the running task, for the native recipient check. Memory only. */
   @Volatile var taskCommand: String? = null
 
+  /**
+   * Payments paused: the running task's command is a payment task. Judged on the FULL command when it is
+   * set (the stored [taskCommand] is capped at 2,000 characters), so both layers check the same text
+   * (review M5-round7 SHOULD-6).
+   */
+  @Volatile var paymentTask: Boolean = false
+
   /** M5 SAFE-1: the user's confirmation for one element (second layer). */
   val grants = GrantStore()
 
