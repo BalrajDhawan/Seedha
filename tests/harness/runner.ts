@@ -34,13 +34,19 @@ export type ScenarioRun = {
 };
 
 /** Records every confirmation request and answers it. */
-export function confirmer(answer: ConfirmationAnswer | ConfirmFn = 'unavailable'): { fn: ConfirmFn; asked: ConfirmationRequest[] } {
+export function confirmer(
+  answer: ConfirmationAnswer | ConfirmFn = 'unavailable',
+  phone?: SimulatedPhone,
+): { fn: ConfirmFn; asked: ConfirmationRequest[] } {
   const asked: ConfirmationRequest[] = [];
   return {
     asked,
     fn: async (req) => {
       asked.push(req);
-      return typeof answer === 'function' ? answer(req) : answer;
+      const a = typeof answer === 'function' ? await answer(req) : answer;
+      // Like the native askConfirmation: a Confirm records a one-read grant for exactly that element.
+      if (a === 'confirm') phone?.grant(req.sid, req.index);
+      return a;
     },
   };
 }
@@ -50,7 +56,7 @@ export async function runScenario(s: Scenario): Promise<ScenarioRun> {
   s.setup?.(phone);
   const tapped = withScreenTap(phone);
   const provider = new ScriptedProvider(s.script, tapped.latest);
-  const c = confirmer(s.confirm);
+  const c = confirmer(s.confirm, phone);
   const result = await runAgent({
     command: s.command,
     device: tapped.device,

@@ -238,6 +238,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
      * confirmed" whatever its wording, instead of asking the user again.
      */
     let confirmFresh = false;
+    /** The fresh go-ahead came from Fully automatic (no native grant to renew). */
+    let automaticConfirm = false;
     let repeatedConfirmations = 0;
     /** Elements the native guard said need the user's confirmation (fully automatic not possible there). */
     const mustAsk = new Set<string>();
@@ -356,14 +358,19 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
           const action = str(call.args.action).slice(0, 300) || 'Continue?';
           const target = screen.nodes.find((n) => n.i === num(call.args.index, -1));
           const targetKey = target ? elementKey(screen.pkg, target) : '';
-          if (target && confirmFresh && confirmedAtStep === step - 1 && targetKey === confirmedTarget) {
-            // Carried forward 40: this element was just confirmed and nothing happened since — whatever
-            // the wording, don't ask the user twice. A confused AI still cannot loop for ever.
+          // Carried forward 40: this element was just confirmed and nothing happened since — whatever the
+          // wording, don't ask the user twice, IF the phone also keeps the user's grant for this identical
+          // element one more read (native renewal; it never creates one). Otherwise ask again (fail closed).
+          const fresh = !!target && confirmFresh && confirmedAtStep === step - 1 && targetKey === confirmedTarget;
+          if (fresh && repeatedConfirmations >= MAX_REPEATED_CONFIRMATIONS) {
+            // A confused AI cannot loop for ever (the native renewal allows the same number).
+            record(blocked('Too many confirmation requests.'));
+            return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
+          }
+          const renewed =
+            fresh && (automaticConfirm || (await (device.renewConfirmation?.(screen.sid, target!.i) ?? Promise.resolve(false)).catch(() => false)));
+          if (target && fresh && renewed) {
             repeatedConfirmations += 1;
-            if (repeatedConfirmations > MAX_REPEATED_CONFIRMATIONS) {
-              record(blocked('Too many confirmation requests.'));
-              return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
-            }
             confirmedAtStep = step;
             record({ ok: true });
             messages.push({
@@ -398,6 +405,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             confirmedAtStep = step;
             confirmedTarget = targetKey;
             confirmFresh = true;
+            automaticConfirm = true;
             stepDetail += ' — automatic (your setting)';
             record({ ok: true });
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: 'Fully automatic for this action: tap it now.' }) });
@@ -428,6 +436,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             confirmedAtStep = step;
             confirmedTarget = targetKey;
             confirmFresh = true;
+            automaticConfirm = false;
             stepDetail += ' — you confirmed';
             record({ ok: true });
             messages.push({ role: 'tool', name: call.name, content: JSON.stringify({ ok: true, confirmed: true, note: `Confirmed. Tap index ${target.i} now; do not ask again.` }) });

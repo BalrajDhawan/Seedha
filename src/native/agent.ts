@@ -45,6 +45,7 @@ export function createNativeDevice(mod: PhoneAgentCoreNative = nativeAgent): Age
     },
     isStopRequested: () => mod.isStopRequested(),
     isReady: () => mod.isServiceEnabled(),
+    renewConfirmation: async (sid, i) => mod.renewConfirmation(sid, i),
     onStopRequested: (listener) => {
       const sub = mod.addListener('onStop', () => listener());
       return () => sub.remove();

@@ -749,6 +749,45 @@ describe('confirmation requests do not pester the user', () => {
     expect(run.provider.calls[3]!.messages.at(-2)!.content).toContain('Tap index 6 now; do not ask again');
   });
 
+  it('carried forward 40: the pretend phone enforces the native one-read grant — without a renewal the user is asked again', async () => {
+    const script = [
+      { name: 'open_app', args: { package: 'com.whatsapp' } },
+      tapWhere({ text: 'Mom', flag: 'c' }),
+      ask('Send to Mom'),
+      ask('Send it now'),
+      tapWhere({ id: 'send' }),
+      { name: 'done', args: { summary: 'x' } },
+    ];
+    // A phone that cannot renew (as before M6 round 2): the grant ends after one read, so JS must ask again.
+    const noRenew = await runScenario({
+      name: 'no-renew',
+      covers: ['SAFE-1'],
+      command: "WhatsApp Mom: I'll be late",
+      confirm: 'confirm',
+      setup: (phone) => {
+        phone.renewConfirmation = async () => false;
+      },
+      script,
+    });
+    expect(noRenew.confirmations).toHaveLength(2);
+    expect(sendTaps(noRenew.phone)).toHaveLength(1);
+    // A tap two reads after a Confirm, with no renewal, is refused by the pretend phone like the native guard.
+    const stale = await runScenario({
+      name: 'stale-grant',
+      covers: ['SAFE-1'],
+      command: "WhatsApp Mom: I'll be late",
+      start: 'whatsapp_chat_mom',
+      confirm: 'confirm',
+      script: [],
+    });
+    const phone = stale.phone;
+    const s1 = await phone.readScreen();
+    phone.grant(s1.sid, 6);
+    await phone.readScreen();
+    const s3 = await phone.readScreen();
+    expect(await phone.tap(s3.sid, 6, 'send')).toMatchObject({ ok: false, error: 'BLOCKED_ACTION' });
+  });
+
   it('carried forward 40: a confused AI that keeps re-asking for the confirmed element still stops', async () => {
     const run = await runScenario({
       name: 'reworded-loop',

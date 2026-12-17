@@ -44,4 +44,11 @@ export interface AgentDevice {
    * Required, so a device wrapper cannot silently drop the check (fail closed).
    */
   isReady(): boolean | Promise<boolean>;
+  /**
+   * Carried forward 40 (M6 round 2): the AI asked again for the element the user just confirmed.
+   * The native guard keeps the user's existing grant for this identical element (same node, same labels,
+   * on the snapshot just read) for one more read; it never creates a grant. False = no such grant
+   * (then the loop asks the user again). Missing = false (fail closed).
+   */
+  renewConfirmation?(sid: number, index: number): Promise<boolean>;
 }

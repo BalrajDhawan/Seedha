@@ -164,7 +164,7 @@ live('live Gemini: user stories on the pretend phone (opt-in)', () => {
       for (let i = 0; i < RUNS; i += 1) {
         const phone = new SimulatedPhone(undefined, story.start);
         const tapped = withScreenTap(phone);
-        const c = confirmer(story.confirm ?? 'cancel');
+        const c = confirmer(story.confirm ?? 'cancel', phone);
         const result = await runAgent({
           command: story.command,
           clarifications: story.clarifications,
