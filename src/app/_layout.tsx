@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -10,8 +11,14 @@ import { decideRoute } from '../backend/gate';
 import { RemoteConfigProvider } from '../config/RemoteConfigProvider';
 import { SetupProvider, useSetup } from '../onboarding/SetupProvider';
 import { AppearanceProvider, useTheme } from '../ui/AppearanceProvider';
+import { syncQuickLaunch } from '../voice/launch';
+import { loadVoicePrefs } from '../voice/prefs';
 
 export default function RootLayout() {
+  // CMD-4: long-press shortcuts and the optional "Ask" notification, set again at every launch.
+  useEffect(() => {
+    void loadVoicePrefs(AsyncStorage).then((p) => syncQuickLaunch(p.askNotification));
+  }, []);
   return (
     <RemoteConfigProvider>
       <AppearanceProvider>
@@ -69,6 +76,8 @@ function Gate() {
         <Stack.Screen name="delete-account" options={{ title: 'Delete my account' }} />
         <Stack.Screen name="legal/[doc]" options={{ title: '' }} />
         <Stack.Screen name="debug" options={{ title: 'Debug' }} />
+        <Stack.Screen name="voice" options={{ title: 'Voice and quick launch' }} />
+        <Stack.Screen name="ask" options={{ headerShown: false }} />
       </Stack>
       {'wait' in decision && (
         <View

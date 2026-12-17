@@ -4,7 +4,7 @@ import { brand } from '../brand';
 import type { RemoteConfig } from '../config/remoteConfigDefaults';
 import { CONFIRM_TIMEOUT_MS, type ConfirmationRequest, type ConfirmFn } from './confirm';
 import type { AgentDevice } from './device';
-import { runAgent, type StepRecord, type TaskResult } from './loop';
+import { runAgent, userWords, type Clarification, type StepRecord, type TaskResult } from './loop';
 import { SYSTEM_PROMPT_VERSION } from './prompts/system';
 import { appName } from './safety/decide';
 import { effectiveAppLists, type AppLists } from './safety/lists';
@@ -36,6 +36,13 @@ export type TaskUi = Pick<
 
 export type RunTaskOptions = {
   command: string;
+  /** CMD-5: earlier questions of this task and the user's answers (from the chat). */
+  clarifications?: readonly Clarification[];
+  /**
+   * CMD-5: called when the task ends with a question (the chat shows it and waits for the answer).
+   * The home screen brings the app to the front here, so the user sees the question.
+   */
+  onQuestion?: (question: string) => void;
   device: AgentDevice;
   ai: { provider: AIProvider; model: string };
   /** Latest remote config (a getter, so a kill switch fetched mid-task is seen). */
@@ -155,11 +162,13 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
     // Inside the try: if Android refuses the foreground service, the task fails cleanly (review SHOULD-9).
     ui.clearStop();
     pushPolicy();
-    ui.setTaskCommand(o.command);
+    // SAFE-2a native recipient check: the user's own words (command + answers), never the AI's questions.
+    ui.setTaskCommand(userWords(o.command, o.clarifications));
     ui.startForeground('Working on your task…');
     ui.showPill('Starting…');
     result = await runAgent({
       command: o.command,
+      clarifications: o.clarifications,
       device: o.device,
       provider: o.ai.provider,
       model: o.ai.model,
@@ -198,8 +207,16 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
     ui.hidePill();
     ui.stopForeground();
   }
-  // AGT-7: no "bring the app to the front" here — the user stays on the result screen.
+  // AGT-7: no "bring the app to the front" here — the user stays on the result screen. Only a
+  // question (CMD-5) brings the chat forward, because the task waits for the user's answer.
   ui.notifyResult(resultTitle(result), result.summary);
+  if (result.status === 'needs_user') {
+    try {
+      o.onQuestion?.(result.summary);
+    } catch (e) {
+      log(`showing the question failed: ${(e as Error).message}`);
+    }
+  }
   log(
     `task end: ${result.status} ${result.error ?? ''} steps=${result.steps.length} tokens=${result.usage.inputTokens}+${result.usage.outputTokens} prompt=${result.promptVersion} app=${result.finalPkg ?? '-'}`,
   );

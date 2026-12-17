@@ -9,7 +9,7 @@ import { buildSystemPrompt, SYSTEM_PROMPT_VERSION } from './prompts/system';
 import { buildQuickAction, checkIntentSpec, intentTargetPackages, isQuickAction } from './quickActions';
 import { appName, decideTap, describeGuardedAction } from './safety/decide';
 import { effectiveAppLists, type AppLists } from './safety/lists';
-import { isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_STOP_MESSAGES, PAYMENT_TASK_MESSAGE, screenShowsMoney } from './safety/money';
+import { isMoneyQuestion, isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_STOP_MESSAGES, PAYMENT_TASK_MESSAGE, screenShowsMoney } from './safety/money';
 import { asksForSecret, typingRefusal } from './safety/secrets';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './safety/settings';
 import { estimateTokens, formatScreenForModel, hasFlag, stripControl, type ScreenNode, type ScreenSnapshot } from './screen';
@@ -334,13 +334,13 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
         case 'ask_user': {
           const question = str(call.args.question).replace(/\s+/g, ' ').trim().slice(0, 300);
           // CMD-5: a question about payments or secrets is never put to the user (QUESTIONS 16, SAFE-4).
-          if (isPaymentCommand(question)) {
-            record(blocked(PAYMENT_TASK_MESSAGE));
-            return finish('failed', PAYMENT_TASK_MESSAGE, 'BLOCKED_ACTION');
-          }
           if (asksForSecret(question)) {
             record(blocked(SECRET_QUESTION_MESSAGE));
             return finish('failed', SECRET_QUESTION_MESSAGE, 'BLOCKED_ACTION');
+          }
+          if (isMoneyQuestion(question)) {
+            record(blocked(PAYMENT_TASK_MESSAGE));
+            return finish('failed', PAYMENT_TASK_MESSAGE, 'BLOCKED_ACTION');
           }
           if (clarifications.length >= MAX_CLARIFICATIONS) {
             record(blocked('Too many questions.'));
