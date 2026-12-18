@@ -86,3 +86,26 @@ message_input	I have 3 kids and 123 cats	allow
 message_input	Bill 123 for the account	allow
 message_input	The security code was wrong	allow
 message_input	Call me at 9876543210	allow
+# QA fix round 2 (review MUST-4, SHOULD-1): CVV glued or spaced, more password forms; false refusals fixed both ways.
+message_input	cvv123	block
+message_input	Card ending 1234 cvv567	block
+message_input	CVV: 1 2 3	block
+message_input	cvc-123	block
+message_input	c v v 123	block
+message_input	sec code 123	block
+message_input	pw: hunter2	block
+message_input	pass: hunter2	block
+message_input	password hunter2	block
+message_input	Password - hunter2	block
+message_input	wifi password sunshine99	block
+message_input	wifi pass is sunny	block
+message_input	ac no 123456789012	block
+message_input	पासवर्ड hunter2 है	block
+message_input	password hai kya?	allow
+message_input	Account manager phone 9876543210	allow
+message_input	My a/c was blocked, ref 123456789	allow
+message_input	password-protected file	allow
+message_input	My bus pass is valid	allow
+message_input	Pass the salt	allow
+message_input	I passed 3 exams	allow
+message_input	password reset link sent	allow
