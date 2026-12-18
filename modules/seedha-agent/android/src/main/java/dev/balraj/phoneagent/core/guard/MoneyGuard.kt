@@ -86,7 +86,6 @@ object MoneyGuard {
     "\\b(send|transfer|give)\\s\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(to|ko)\\b",
     "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\\b",
     "\\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\\b",
-    "\\b(send|give|transfer|pay)\\s+\\S+(\\s+\\S+)?\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?$",
     // QA round 1 (QA1-04): requesting / collecting money and topping up.
     "\\b(top[- ]?up|topup|fastag)\\b",
     "\\b(request|requesting|requested|claim|collect|recover)\\s+(my |the |back )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
@@ -124,7 +123,47 @@ object MoneyGuard {
   private val NUM_WORDS_NO_DO = NUM_WORDS.split('|').filter { it != "do" }.joinToString("|")
   private val NUM_WORDS_HI_NO_DO = NUM_WORDS_HI.split('|').filter { it != "दो" }.joinToString("|")
   private val SEND_VERB_ANY = js("\\b(send|sending|give|giving|tip|tips|gift|gifts|lend|lending|loan|bhej\\w*|de do|dedo|de dena|dena|transfer)\\b|भेज|दे दो|दे दें")
-  private val AMOUNT_ANY = js("(\\d[\\d,.]*(?![\\d,.])|\\b($NUM_WORDS_NO_DO)\\b(\\s($NUM_WORDS_NO_DO)\\b)*)\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)|($NUM_WORDS_HI_NO_DO)(\\s($NUM_WORDS_HI_NO_DO))*(?!\\s?($NON_MONEY_UNITS))")
+  private val AMOUNT_ANY_SRC by lazy { "(\\d[\\d,.]*(?![\\d,.])|\\b($NUM_WORDS_NO_DO)\\b(\\s($NUM_WORDS_NO_DO)\\b)*)\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)|($NUM_WORDS_HI_NO_DO)(\\s($NUM_WORDS_HI_NO_DO))*(?!\\s?($NON_MONEY_UNITS))" }
+  private val AMOUNT_ANY by lazy { js(AMOUNT_ANY_SRC) }
+
+  /** Same as splitBody / NOT_AMOUNTS / JUST_AMOUNT / BODY_VERB_AMOUNT in src/agent/safety/money.ts (fix round 5, QUESTIONS 37). */
+  private val MESSAGE_WORD = js("\\b(message|msg|text|sms|note|whatsapp|mail|email|bolo|kaho|keh do|likho)\\b|मैसेज|संदेश")
+  private val BODY_INTRO = js("\\b(ki|that|saying|bolo ki|kaho ki|keh do ki|likho ki)\\b|(^|\\s)कि(\\s|$)")
+  private val QUOTED = Regex("(^|\\s)[\"“'‘]([^\"“”'‘’]+)[\"”'’](?=\\s|$|[,.!?:])")
+
+  fun splitBody(c: String): Pair<String, String?> {
+    QUOTED.find(c)?.let { return c.replaceFirst(it.value, " ") to it.groupValues[2] }
+    val cps = c.codePoints().toArray()
+    val isDigit = { k: Int -> k in cps.indices && Character.isDigit(cps[k]) }
+    val colon = cps.indices.firstOrNull { k -> cps[k] == ':'.code && !(isDigit(k - 1) && isDigit(k + 1)) }
+    if (colon != null) return String(cps, 0, colon) to String(cps, colon + 1, cps.size - colon - 1)
+    val intro = BODY_INTRO.find(c)
+    if (intro != null && MESSAGE_WORD.containsMatchIn(c.substring(0, intro.range.first))) {
+      return c.substring(0, intro.range.first) to c.substring(intro.range.last + 1)
+    }
+    return c to null
+  }
+  private val NOT_AMOUNTS = listOf(
+    "\\b(19\\d{2}|20(0[1-9]|[1-4]\\d))\\b",
+    "\\b\\d{1,2}:\\d{2}\\b",
+    "\\b(at|by|till|until|around|before|after|from)\\s+\\d{1,2}(\\s?(am|pm|o'?clock|baje))?\\b",
+    "\\b\\d{1,2}\\s?(am|pm|baje|o'?clock)\\b",
+    "\\b\\d+(st|nd|rd|th)\\b",
+    "\\b\\d+[a-z]+\\w*|\\b[a-z]+\\d+\\w*",
+    "\\b(room|flat|house|gate|page|episode|ep|platform|seat|no|number|#|ward|block|sector|floor|apartment|apt|unit|chapter|season|pin ?code|pincode)\\b[^0-9]{0,12}\\d+",
+  ).map(::js)
+  private val SEND_NAME_AMOUNT_END = js("\\b(send|give|transfer|pay)\\s+\\S+(\\s+\\S+)?\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?$")
+  private val AMT_CORE by lazy { "(rs\\.? ?)?(\\d[\\d,.]*|($NUM_WORDS_NO_DO)(\\s($NUM_WORDS_NO_DO))*|($NUM_WORDS_HI_NO_DO)(\\s($NUM_WORDS_HI_NO_DO))*)\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?" }
+  private val JUST_AMOUNT by lazy { js("^\\s*$AMT_CORE(\\s(for|ke liye|ka|ki)\\s.{1,30})?\\s*[.!]?\\s*$") }
+  private const val BODY_VERB = "\\b(send|pay|give|transfer|bhej\\w*|de do|dedo|lend)\\b|भेज|दे दो"
+  private val BODY_VERB_AMOUNT by lazy { js("($BODY_VERB).{0,20}?($AMOUNT_ANY_SRC)|($AMOUNT_ANY_SRC).{0,20}?($BODY_VERB)") }
+
+  private fun verbAndAmount(c: String): Boolean {
+    val (outside, body) = splitBody(c)
+    if (body != null && (JUST_AMOUNT.containsMatchIn(body) || BODY_VERB_AMOUNT.containsMatchIn(body))) return true
+    val out = NOT_AMOUNTS.fold(outside) { acc, r -> r.replace(acc, " ") }
+    return (SEND_VERB_ANY.containsMatchIn(out) && AMOUNT_ANY.containsMatchIn(out)) || SEND_NAME_AMOUNT_END.containsMatchIn(out.trim())
+  }
 
   /** A folded text shows money. */
   /** Same as normaliseRupees in src/agent/guards.ts (QA2-02): every rupee spelling becomes "rupees" / रुपये. */
@@ -148,7 +187,7 @@ object MoneyGuard {
     if (command == null) return false
     val c = normaliseRupees(fold(command))
     if (c.isEmpty()) return false
-    return (SEND_VERB_ANY.containsMatchIn(c) && AMOUNT_ANY.containsMatchIn(c)) ||
+    return verbAndAmount(c) ||
       COMMAND_WORDS.any { it.containsMatchIn(c) } || COMMAND_WORDS_HI.any { c.contains(it) } ||
       PAYMENT_APP_NAMES.containsMatchIn(c) || PAYMENT_APP_NAMES_HI.any { c.contains(it) } ||
       OPEN_TARGET.any { (r, g) -> r.find(c)?.groupValues?.get(g)?.trim(' ')?.let { it in TapClassifier.PAYMENT_APP_ICON_LABELS } == true } ||

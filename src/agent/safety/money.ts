@@ -46,7 +46,6 @@ const COMMAND_WORDS = [
   /\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\b/,
   // Round 8 (review M5-round7 SHOULD-4): balances and debts; "send rahul 500" (a bare amount at the end).
   /\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\b/,
-  /\b(send|give|transfer|pay)\s+\S+(\s+\S+)?\s+\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?$/,
   // QA round 1 (QA1-04): requesting / collecting money and topping up. "Request 500 from Rahul", "Ask Rahul
   // for 500", "Rahul se 500 maango", "राहुल से 500 मांगो", "Top up my metro card", "Recharge my FASTag".
   /\b(top[- ]?up|topup|fastag)\b/,
@@ -99,12 +98,57 @@ const AMOUNT_ANY = new RegExp(String.raw`(\d[\d,.]*(?![\d,.])|\b(${NUM_WORDS_NO_
  * whole target of "open …" is refused too ("Open BHIM", "Navi kholo"), while "Call Bhim" or
  * "Navigate to Navi Mumbai" are not.
  */
+/**
+ * QA fix round 5 (review MUST-2, QUESTIONS 37 provisional): the message BODY — text after a ":", inside quotes, or after
+ * "ki / that / saying / कि" when a message word introduces it — is judged differently from the rest of the command, so
+ * "Send Mom: I'll be home by 7" works while "Send Rahul: 500" does not. Same rule in Kotlin (MoneyGuard.splitBody).
+ */
+const MESSAGE_WORD = /\b(message|msg|text|sms|note|whatsapp|mail|email|bolo|kaho|keh do|likho)\b|मैसेज|संदेश/;
+const BODY_INTRO = /\b(ki|that|saying|bolo ki|kaho ki|keh do ki|likho ki)\b|(^|\s)कि(\s|$)/;
+export function splitBody(c: string): { outside: string; body: string | null } {
+  // Quotes open after a space or at the start and close before a space, punctuation or the end ("I'll" is no quote).
+  const quoted = /(^|\s)["“'‘]([^"“”'‘’]+)["”'’](?=\s|$|[,.!?:])/.exec(c);
+  if (quoted) return { outside: c.replace(quoted[0], ' '), body: quoted[2]! };
+  // A colon that is not part of a time ("6:30").
+  const colon = [...c].findIndex((ch, i, all) => ch === ':' && !(/\d/.test(all[i - 1] ?? '') && /\d/.test(all[i + 1] ?? '')));
+  if (colon >= 0) return { outside: [...c].slice(0, colon).join(''), body: [...c].slice(colon + 1).join('') };
+  const intro = BODY_INTRO.exec(c);
+  if (intro && MESSAGE_WORD.test(c.slice(0, intro.index))) return { outside: c.slice(0, intro.index), body: c.slice(intro.index + intro[0].length) };
+  return { outside: c, body: null };
+}
+/** Outside the body, numbers that are not amounts: years, times, ordinals, numbers glued to letters, after address / document words. */
+const NOT_AMOUNTS = [
+  /\b(19\d{2}|20(0[1-9]|[1-4]\d))\b/g, // years — not 2000, a common amount
+  /\b\d{1,2}:\d{2}\b/g,
+  /\b(at|by|till|until|around|before|after|from)\s+\d{1,2}(\s?(am|pm|o'?clock|baje))?\b/g,
+  /\b\d{1,2}\s?(am|pm|baje|o'?clock)\b/g,
+  /\b\d+(st|nd|rd|th)\b/g,
+  /\b\d+[a-z]+\w*|\b[a-z]+\d+\w*/g,
+  /\b(room|flat|house|gate|page|episode|ep|platform|seat|no|number|#|ward|block|sector|floor|apartment|apt|unit|chapter|season|pin ?code|pincode)\b[^0-9]{0,12}\d+/g,
+];
+const stripNotAmounts = (t: string) => NOT_AMOUNTS.reduce((acc, r) => acc.replace(r, ' '), t);
+/** "Send rahul 500" — the old end-of-command rule, now applied outside the body only. */
+const SEND_NAME_AMOUNT_END = /\b(send|give|transfer|pay)\s+\S+(\s+\S+)?\s+\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?$/;
+/** Inside the body: nothing but an amount ("500", "paanch sau", "500 for dinner"), or a send / pay verb next to an amount. */
+const AMT_CORE = String.raw`(rs\.? ?)?(\d[\d,.]*|(${NUM_WORDS_NO_DO})(\s(${NUM_WORDS_NO_DO}))*|(${NUM_WORDS_HI_NO_DO})(\s(${NUM_WORDS_HI_NO_DO}))*)\s?((k|lakhs?|crores?|thousand|hazaa?r)\b)?`;
+const JUST_AMOUNT = new RegExp(String.raw`^\s*${AMT_CORE}(\s(for|ke liye|ka|ki)\s.{1,30})?\s*[.!]?\s*$`);
+const BODY_VERB = String.raw`\b(send|pay|give|transfer|bhej\w*|de do|dedo|lend)\b|भेज|दे दो`;
+const BODY_VERB_AMOUNT = new RegExp(String.raw`(${BODY_VERB}).{0,20}?(${AMOUNT_ANY.source})|(${AMOUNT_ANY.source}).{0,20}?(${BODY_VERB})`);
+
+/** QA3-06 + fix round 5: a send / give / tip … verb with an amount, judged outside the message body; the body only when it is money. */
+function verbAndAmount(c: string): boolean {
+  const { outside, body } = splitBody(c);
+  if (body !== null && (JUST_AMOUNT.test(body) || BODY_VERB_AMOUNT.test(body))) return true;
+  const out = stripNotAmounts(outside);
+  return (SEND_VERB_ANY.test(out) && AMOUNT_ANY.test(out)) || SEND_NAME_AMOUNT_END.test(out.trim());
+}
+
 export function isPaymentCommand(command: string): boolean {
   // QA2-02: every rupee spelling is normalised first ("rupaiya" → "rupees").
   const c = normaliseRupees(foldLabel(command));
   if (!c) return false;
   return (
-    (SEND_VERB_ANY.test(c) && AMOUNT_ANY.test(c)) ||
+    verbAndAmount(c) ||
     COMMAND_WORDS.some((r) => r.test(c)) ||
     COMMAND_WORDS_HI.some((w) => c.includes(w)) ||
     PAYMENT_APP_NAMES.test(c) ||

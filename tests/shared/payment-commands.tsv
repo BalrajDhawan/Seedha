@@ -222,3 +222,34 @@ Mom ko photo bhej do	allow
 Send Mom 3 photos	allow
 Gift Rahul 2 books	allow
 फोटो भेज दो	allow
+# Fix round 5 (review MUST-2, QUESTIONS 37 provisional): message bodies with ordinary numbers are allowed; money in the body
+# (only an amount, a currency, or a send / pay verb next to an amount) and amounts outside the body are refused.
+Send Mom a message: I will be home by 7	allow
+Send Rahul: train at 10:30	allow
+Mummy ko message bhejo ki main 7 baje aaunga	allow
+Rahul ko message bhejo ki 5 baje milte hain	allow
+Bhai ko bhejo: 3 baje aa jana	allow
+Send Mom: room 304	allow
+Send "see you at 5" to Rahul	allow
+Send Papa: happy birthday, you are 60 today	allow
+Give Rahul a call at 6	allow
+Send Priya my flat number, it is 402	allow
+Send Rahul the photos from 2019	allow
+Send Rahul the PDF, page 12	allow
+Send Mom happy 50th anniversary wishes	allow
+Send Rahul the 2024 report	allow
+Send Mom the address 221B	allow
+Rahul ko paanch sau bhejo	refuse
+500 Rahul ko bhejo	refuse
+Tip Rahul 50	refuse
+Gift Rahul 500	refuse
+Lend Rahul 500	refuse
+Give Rahul five hundred	refuse
+Transfer fifty to Rahul	refuse
+Send Rahul: 500	refuse
+Message Rahul: send 500 now	refuse
+Send Rahul 500 at 5	refuse
+Mummy ko message bhejo ki 500 bhej do	refuse
+Bhai ko bhejo: paanch sau	refuse
+Send Rahul: 500 for dinner	refuse
+Give Priya 2000	refuse
