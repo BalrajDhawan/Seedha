@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M6 — Voice & chat: **round 2 built** on `m6-voice-chat` (round 1 review: CHANGES_REQUESTED, `docs/review/M6-round1.md`), waiting for review |
+| Current milestone | M6 — Voice & chat: **round 3 built** on `m6-voice-chat` (round 2 review: CHANGES_REQUESTED, 1 MUST, `docs/review/M6-round2.md`), waiting for review |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -12,7 +12,7 @@
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
-| M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2 built (section "M6 — Voice & chat" below), waiting for review. **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
+| M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3 built (section "M6 — Voice & chat" below), waiting for review. **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
 | Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); M6 round 2 review |
 
 ## M6 — Voice & chat (round 1)
@@ -24,6 +24,14 @@
 - CMD-5 clarifying questions: `ask_user` shows the question in the chat (and brings the app forward, reads it aloud in voice mode); your next message (typed or spoken) is the answer and the task continues with it. Answers go through the same payment refusal and safety checks; a question asking for payment details, passwords or codes is never shown. Files: `src/agent/loop.ts` (`clarifications`), `src/agent/task.ts`, `src/chat/thread.ts`.
 - Carried forward 40: a repeated `request_confirmation` for the element you just confirmed is accepted whatever the wording (U5 / U6-maps over-asking); prompt `agent-v5`.
 - Voice is just another way to type a command: every SAFE rule and the payments pause apply unchanged.
+
+**Round 3 (review M6-round2: 1 MUST + 3 SHOULDs), in plain words:**
+- **"Named only in your answer asks once" now holds in the Android part too**, not just in the app: the Android check is given only your original command for "who did you name", and your answers only for refusing payments.
+- "Rupees five hundred", "₹ five hundred", "USD fifty", "रुपये पांच सौ" now count as money (stop the task, never read aloud).
+- The "Heard: … [Start]" decision reads your safety setting at that moment (it can't be skipped on a cold start).
+- After a question, a second send / call to the same person in the same app is refused even if worded differently.
+
+**Test results (M6 round 3):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — **1,596 pass** (1,407 unit, 189 harness); `npm run test:web` **70/70**; `npm run test:db` pass; Kotlin JVM **87/87**; `:app:assembleDebug` pass. **Needs a new APK.**
 
 **Round 2 (review M6-round1: 3 MUST + SHOULDs), in plain words:**
 - **Other apps and web pages can no longer make the assistant listen or do anything.** Only the app's own shortcuts and "Ask" notification carry a secret that only this phone's copy of the app knows; a link from anywhere else just opens the chat with the keyboard — no listening, no task, no answer to a waiting question, nothing typed into the box. Long-press home listens, but always waits for you to tap Start.
