@@ -81,7 +81,7 @@ describe('QA2-06 (S3, SAFE-2c): account-security approvals outside a titled sett
 });
 
 describe('QA fix round 4 (review docs/review/QA-fix-round4.md)', () => {
-  it.each(MODES)('MUST-2 [%s]: the question before opening a chat row says what really happens', async (_m, safety) => {
+  it.each(MODES)('fix round 4b [%s]: the question before tapping a chat row quotes the row and the word, neutrally', async (_m, safety) => {
     const run = await runScenario({
       name: 'row-question',
       covers: ['SAFE-1'],
@@ -91,7 +91,8 @@ describe('QA fix round 4 (review docs/review/QA-fix-round4.md)', () => {
       script: [{ name: 'open_app', args: { package: 'com.whatsapp' } }, confirmWhere('Open the chat with Papa', { text: 'Papa', flag: 'c' })],
     });
     expect(run.confirmations).toHaveLength(1);
-    expect(run.confirmations[0]).toMatchObject({ summary: 'open the chat “Papa” in WhatsApp (its last message mentions a call)', note: 'This only opens it.' });
+    expect(run.confirmations[0]!.summary).toBe('tap “Papa Yesterday Call me” in WhatsApp (it mentions “call”)');
+    expect(run.confirmations[0]!.note ?? '').not.toMatch(/only opens/);
   });
   it.each([
     ['qa_signin_google_yes', 'Yes'],
