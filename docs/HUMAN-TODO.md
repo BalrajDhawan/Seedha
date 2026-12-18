@@ -20,7 +20,7 @@ Each item has exact steps. Status: after the server deploy (the session followin
 - ⏳ **Custom SMTP (you, in progress):** Authentication → SMTP Settings → your Gmail SMTP (needs a Gmail "app password"). Until custom SMTP is on, Supabase does not let you edit the email templates, so the emails contain **a sign-in link, not a code**.
   - The app handles this: after "Email me a code", tapping the link **on the same phone** signs you in (the link comes back to the app at `phoneagent://auth-callback` and finishes securely with PKCE). The code box is still there for when codes arrive.
   - After SMTP works: Authentication → Emails → Templates → **Magic Link** and **Confirm signup** → add a line `Your sign-in code: {{ .Token }}` (keep the link too). Then both code and link work.
-- ✅ **Site URL — leave it as it is for now** (`http://localhost:3000`). The app always tells Supabase where to send people back, so normal sign-in never uses it. Do **not** set it to `phoneagent://auth-callback`: flows the app didn't start (dashboard magic links, invites, email-change confirmations) fall back to the Site URL *with login tokens in the link*, and any other app could claim that link name. When the landing page exists (M9), set the Site URL to its `https://` address.
+- ✅ **Site URL — leave it as it is for now** (`http://localhost:3000`). The app always tells Supabase where to send people back, so normal sign-in never uses it. Do **not** set it to `phoneagent://auth-callback`: flows the app didn't start (dashboard magic links, invites, email-change confirmations) fall back to the Site URL *with login tokens in the link*, and any other app could claim that link name. When the landing page exists, set the Site URL to its `https://` address (item 25).
   - **Redirect URLs:** done — `http://localhost:8081/**` was added (nothing for you).
 
 ## Still open for you
@@ -70,6 +70,31 @@ Full steps: `docs/RELEASE.md`. Nothing is published by Claude; these are yours:
 4. **Download link (QUESTIONS 23):** while the repository is private, set remote config `update_download_url` to the newest APK's page before raising `recommended_native_version` / `min_native_version`.
 5. **Signing (your decision):** keep using EAS-managed credentials or hold the key yourself; never put the keystore in GitHub. Publish the APK's SHA-256 and the certificate fingerprint with every release (RELEASE.md section 6). Optional later: expo-updates code signing (a certificate in the app + a private key you keep) so phones only accept updates signed by you.
 6. **Free plan limits:** check the EAS Update free-plan limit on expo.dev/pricing before inviting many beta testers.
+
+### 22. Signing key fingerprint for the About screen (M9, OSS-4) — before the first public release
+1. Decide where the release signing key lives (RELEASE.md section 6): keep it **EAS-managed** (simplest) or download it once and keep it on your laptop + one offline backup. Never in GitHub, Drive or chat.
+2. Get its certificate fingerprint: `npx eas-cli credentials` → Android → `production` → the keystore's **SHA-256 fingerprint** (or, with any APK built with it: `apksigner verify --print-certs app.apk` → "Signer #1 certificate SHA-256 digest").
+3. Tell Claude the fingerprint (it is public, not a secret) — or put it yourself into `src/brand.ts` → `officialSigningCertSha256: 'AB:CD:…'` (32 pairs). This is a `[native]` change: it goes into the next APK. Until then the About screen says "Not published yet".
+4. Paste the same fingerprint into every GitHub release note, next to the APK's SHA-256.
+Note: the private test builds so far are signed with EAS's **preview** key; if the production key is different, testers' About screens will (correctly) say "Different".
+
+### 23. Demo GIF for the README (M9, OSS-6) — when the app works well on your phone
+1. On the phone: start Android's screen recorder (Quick settings → Screen record), give one short command (e.g. "WhatsApp <a family member>: I'll be late" in Ask-first mode, then press Confirm), stop recording. Use a chat with no private messages visible, or the practice app.
+2. Send the video to Claude in a session (or convert it yourself to a GIF under 5 MB, about 10 seconds, 360 px wide) — Claude saves it as `docs/media/demo.gif` and links it in README.md (the placeholder comment says where).
+
+### 24. Before making the repository public (M9, OSS-1/2/3/5) — about 30 minutes, in this order
+1. Merge the M9 pull request. Watch the first run of the new checks on it: GitHub → Actions → **ci** and **codeql** must be green (they run without any secrets). If a check fails only on GitHub, tell Claude the job name.
+2. Do the whole checklist in `docs/GITHUB-SECURITY.md` (2FA / passkey, the `main` ruleset with the required checks `ci`, `web`, `db`, `native`, `secrets`, `dco`, `codeql`, Actions settings, security features, the `v*` tag rule). The required checks can only be picked after they have run once (step 1).
+3. Check the history once more for secrets: `npm run scan:secrets -- --history` (needs Docker; Claude can run it). It was clean on 2026-12-21 (215 commits, one fake test value ignored in `.gitleaksignore`).
+4. Rotate anything that was ever pasted into chat or logs by mistake (Supabase service-role key, Expo token) — making a repository public also publishes its whole history.
+5. Settings → General → Danger Zone → **Change visibility → Public**.
+6. Right after: Settings → Code security → check that secret scanning + push protection and private vulnerability reporting are **on** (some only appear for public repositories).
+7. Answer QUESTIONS 25 (copyright line) and confirm the licence (Apache-2.0, PRD §14 open question) — both can be done earlier.
+
+### 25. Website: landing page, legal texts, Site URL (M9; QUESTIONS 3) — before strangers install the app
+1. Turn on GitHub Pages for the public repository (Settings → Pages → Deploy from branch `main`, folder `/docs`) — or ask Claude for a tiny landing page on GitHub Pages / Vercel. It should link only to the official releases page and show the privacy policy and terms (`docs/legal/`).
+2. Then in Supabase → Authentication → URL Configuration set the **Site URL** to that page's `https://` address (never the app scheme; see item 9).
+3. Tell Claude the address so the README and the privacy policy can link to it.
 
 ## Optional
 ### 8. Full local Supabase stack in cloud sessions
