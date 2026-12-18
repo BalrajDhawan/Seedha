@@ -1,0 +1,9 @@
+An AI phone agent for Android (working name and display name: see src/brand.ts)
+Copyright 2026 The project authors (see the git history and the Signed-off-by lines of each commit)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The project's name and logo are NOT licensed under the Apache License; see TRADEMARK.md.
+
+This product depends on third-party open-source packages (see package.json, package-lock.json and the
+Gradle files); their licences apply to them and are shipped inside their own packages.

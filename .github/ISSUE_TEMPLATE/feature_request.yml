@@ -1,0 +1,19 @@
+name: Idea or request
+description: Suggest something new (a quick action, an app that should work better, a language…).
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do with the app?
+      description: Describe the situation and the command you would give.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter?
+  - type: markdown
+    attributes:
+      value: |
+        Not planned for now (see ROADMAP.md): paying or buying anything automatically, iPhone, reading notifications in the background, any paid plan.

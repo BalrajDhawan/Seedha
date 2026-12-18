@@ -1,0 +1,149 @@
+# OSS-3: checks on every pull request (and on main after a merge).
+#
+# Safe for pull requests from strangers:
+#  - runs on `pull_request` only (never `pull_request_target`), so a PR's code runs WITHOUT secrets and with a
+#    read-only token; no step here needs a secret (live AI tests stay manual: `npm run test:live`);
+#  - every action and Docker image is pinned to a full commit SHA / image digest (Dependabot proposes updates);
+#  - the default token can only read the repository contents.
+# Required checks for the `main` ruleset (docs/GITHUB-SECURITY.md): ci, web, db, native, secrets, dco, codeql.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests + phone simulator harness (scripted AI, no network)
+        run: npm test -- --ci
+      - name: Legal texts in the app match docs/legal
+        run: npm run legal:build && git diff --exit-code -- src/legal/texts.generated.ts
+      - name: Native fingerprint (information only — does this PR need a new APK?)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          {
+            echo '### Native fingerprint against the target branch'
+            echo '```'
+            node scripts/fingerprint.mjs against "origin/${BASE_REF}" || true
+            echo '```'
+            echo 'DIFFERENT = the PR changes native code and needs a new APK (commit tag [native]); SAME = over-the-air is fine ([ota]).'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    name: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: UI tests on the web build (native module mocked, fake backend; uses the runner's Chrome)
+        run: npm run test:web
+
+  db:
+    name: db
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Migrations + row-level-security tests on a throwaway Supabase Postgres container
+        run: npm run test:db
+
+  native:
+    name: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - run: npm ci
+      - name: Generate the Android project
+        run: npm run prebuild:android
+      - name: Kotlin JVM tests (safety guards, screen compaction, signing fingerprint, …)
+        working-directory: android
+        run: ./gradlew --no-daemon :seedha-agent:testDebugUnitTest
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks (the PR's commits, or the whole history on main)
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
+        run: |
+          IMAGE="ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f" # v8.30.1
+          if [ -n "$RANGE" ]; then
+            docker run --rm -v "$PWD:/repo" "$IMAGE" git /repo --no-banner --redact --gitleaks-ignore-path /repo/.gitleaksignore --log-opts="$RANGE"
+          else
+            docker run --rm -v "$PWD:/repo" "$IMAGE" git /repo --no-banner --redact --gitleaks-ignore-path /repo/.gitleaksignore
+          fi
+
+  dco:
+    name: dco
+    # Contributors sign off their commits (OSS-1). The maintainer's own pull requests are exempt: he holds the
+    # copyright of his work (DECISIONS M9). A skipped job counts as passed for the required check.
+    if: github.event_name == 'pull_request' && github.event.pull_request.author_association != 'OWNER'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit is signed off (Developer Certificate of Origin)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/check-dco.sh "$BASE_SHA" "$HEAD_SHA"

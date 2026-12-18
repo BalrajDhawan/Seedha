@@ -16,7 +16,8 @@ export default defineConfig({
   webServer: {
     command:
       // Fake backend URL + key (not secrets): every request to it is answered by e2e/web/fakeBackend.ts.
-      'APP_VARIANT=development EXPO_PUBLIC_SUPABASE_URL=https://backend.test EXPO_PUBLIC_SUPABASE_ANON_KEY=test-anon-key npx expo export -p web --output-dir dist >/dev/null && node e2e/web/serve.js dist 8089',
+      // cross-env: the same command works on Windows (carried forward 4).
+      'npx cross-env APP_VARIANT=development EXPO_PUBLIC_SUPABASE_URL=https://backend.test EXPO_PUBLIC_SUPABASE_ANON_KEY=test-anon-key expo export -p web --output-dir dist && node e2e/web/serve.js dist 8089',
     url: 'http://127.0.0.1:8089',
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,
