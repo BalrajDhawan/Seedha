@@ -19,6 +19,40 @@ import { AnalyticsQueue, resultForStatus, type Flags, type Sender } from './queu
  * logged (without data) and never reaches the task or the screen.
  */
 let flagsCache: Flags | null = null;
+/** The account's switches are saved on the phone, so the next launch knows "analytics off" before any network. */
+export const FLAGS_KEY = 'analytics.flags.v1';
+const flagListeners = new Set<() => void>();
+
+function setFlags(next: Flags | null, save = true): void {
+  const changed = JSON.stringify(next) !== JSON.stringify(flagsCache);
+  flagsCache = next;
+  if (save) void (next ? AsyncStorage.setItem(FLAGS_KEY, JSON.stringify(next)) : AsyncStorage.removeItem(FLAGS_KEY)).catch(() => {});
+  if (changed) flagListeners.forEach((l) => l());
+}
+
+/** Loads the saved switches (call once at launch, before deciding about crash reports). */
+export async function loadSavedFlags(): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(FLAGS_KEY);
+    const f = raw ? (JSON.parse(raw) as Flags) : null;
+    if (f && flagsCache === null) setFlags({ analyticsEnabled: f.analyticsEnabled !== false, shareCommandText: f.shareCommandText === true }, false);
+  } catch {
+    // ignore: unknown = crash reports wait for the server's answer
+  }
+}
+
+/** Called whenever the account's switches change (crash reporting follows them). */
+export function onAnalyticsFlagsChange(listener: () => void): () => void {
+  flagListeners.add(listener);
+  return () => {
+    flagListeners.delete(listener);
+  };
+}
+
+/** True only when the account's analytics setting is KNOWN to be on (saved or fetched). */
+export function analyticsKnownOn(): boolean {
+  return flagsCache?.analyticsEnabled === true;
+}
 
 export function supabaseSender(sb: SupabaseClient): Sender {
   const res = (r: { error: unknown; status: number }) => (r.error ? resultForStatus(r.status || 0) : 'ok');
@@ -31,7 +65,7 @@ export function supabaseSender(sb: SupabaseClient): Sender {
       const { data, error } = await sb.from('profiles').select('share_command_text, analytics_enabled').eq('id', userId).maybeSingle();
       if (error || !data) return null;
       const row = data as { share_command_text: boolean; analytics_enabled: boolean };
-      flagsCache = { analyticsEnabled: row.analytics_enabled !== false, shareCommandText: row.share_command_text === true };
+      setFlags({ analyticsEnabled: row.analytics_enabled !== false, shareCommandText: row.share_command_text === true });
       return flagsCache;
     },
     sendTasks: async (rows) => res(await sb.from('tasks').upsert(rows, { onConflict: 'id' })),
@@ -61,7 +95,7 @@ export function getAnalyticsQueue(): AnalyticsQueue | null {
 
 // "Delete my account" wipes AsyncStorage (the queue with it); also forget what is in memory.
 registerLocalWiper(() => {
-  flagsCache = null;
+  setFlags(null, false);
   if (timer) clearTimeout(timer);
   timer = null;
 });
@@ -89,7 +123,7 @@ export function startAnalytics(): () => void {
       setTimeout(refreshFlags, 0);
       scheduleFlush(2_000, true);
     }
-    if (event === 'SIGNED_OUT') flagsCache = null;
+    if (event === 'SIGNED_OUT') setFlags(null);
   });
   return () => {
     app.remove();
@@ -97,14 +131,9 @@ export function startAnalytics(): () => void {
   };
 }
 
-/** False when the signed-in account has analytics switched off (crash reports honour it too, QUESTIONS 22). */
-export function analyticsAllowed(): boolean {
-  return flagsCache?.analyticsEnabled !== false;
-}
-
 /** Called after the user changes "Help improve" (or analytics) so the next task uses the new choice. */
 export function setAnalyticsFlags(flags: Partial<Flags>): void {
-  flagsCache = { analyticsEnabled: true, shareCommandText: false, ...(flagsCache ?? {}), ...flags };
+  setFlags({ analyticsEnabled: true, shareCommandText: false, ...(flagsCache ?? {}), ...flags });
 }
 
 async function signedInUser(): Promise<string | null> {

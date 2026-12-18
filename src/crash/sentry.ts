@@ -41,24 +41,63 @@ export function sentryOptions(dsn: string, allowed: () => boolean = () => true):
 }
 
 let started = false;
+/** The SDK, loaded only when crash reporting starts (tests pass a fake). */
+type Sdk = Pick<typeof SentryType, 'init' | 'close' | 'captureException' | 'nativeCrash'>;
+let sdk: Sdk | null = null;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const loadSdk = (): Sdk => require('@sentry/react-native') as Sdk;
 
 /**
- * Called once the signed-in user has accepted the CURRENT consent (which mentions crash reports) — not at
- * module load (review M7-round1 SHOULD-4, QUESTIONS 22). Returns true when crash reporting is on.
+ * Starts crash reporting. `allowed` is REQUIRED (review M7-round2 MUST-1): it says whether the account allows
+ * reports (QUESTIONS 22: analytics off = no crash reports). It is checked now — nothing starts when it is
+ * false — and again in `beforeSend` for every event. Call it only once the signed-in user accepted the current
+ * consent; use `syncCrashReporting`, which does both checks. Returns true when crash reporting is on.
  */
-export function initCrashReporting(allowed: () => boolean = () => true): boolean {
+export function initCrashReporting(
+  allowed: () => boolean,
+  opts: { dsn?: string | null; load?: () => Sdk } = {},
+): boolean {
   if (started) return true;
-  const dsn = sentryDsn();
-  if (!dsn) return false;
+  const dsn = opts.dsn !== undefined ? opts.dsn : sentryDsn();
+  if (!dsn || !allowed()) return false;
   try {
     // Loaded only when crash reporting is on (keeps the SDK out of tests and DSN-less builds' start-up).
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const Sentry = require('@sentry/react-native') as typeof SentryType;
-    Sentry.init(sentryOptions(dsn, allowed));
+    sdk = (opts.load ?? loadSdk)();
+    sdk.init(sentryOptions(dsn, allowed));
     started = true;
   } catch {
     started = false;
   }
+  return started;
+}
+
+/**
+ * Stops crash reporting (analytics switched off). `Sentry.close()` flushes and shuts the JS SDK and, as the
+ * React Native SDK documents it, the native Android SDK too; nothing is sent after that in this run, and the
+ * next launch does not start it while the saved setting says off.
+ */
+export function stopCrashReporting(): void {
+  if (!started) return;
+  started = false;
+  try {
+    void sdk?.close();
+  } catch {
+    // ignore
+  }
+}
+
+export const isCrashReportingOn = (): boolean => started;
+
+/**
+ * The one place that decides (root layout, on consent / setting changes): on only when the user accepted the
+ * current consent AND the account's analytics setting is known to be on; off otherwise.
+ */
+export function syncCrashReporting(
+  s: { consentGiven: boolean; analyticsOn: () => boolean },
+  opts: { dsn?: string | null; load?: () => Sdk } = {},
+): boolean {
+  if (s.consentGiven && s.analyticsOn()) return initCrashReporting(s.analyticsOn, opts);
+  if (!s.analyticsOn()) stopCrashReporting();
   return started;
 }
 
@@ -68,10 +107,8 @@ export function initCrashReporting(allowed: () => boolean = () => true): boolean
  * report must arrive without them. Returns false when crash reporting is off.
  */
 export function sendTestCrash(): boolean {
-  if (!started) return false;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const Sentry = require('@sentry/react-native') as typeof SentryType;
-  Sentry.captureException(new Error('Test crash from the Debug screen for Rahul Sharma, code 482913'));
+  if (!started || !sdk) return false;
+  sdk.captureException(new Error('Test crash from the Debug screen for Rahul Sharma, code 482913'));
   return true;
 }
 
@@ -81,9 +118,7 @@ export function sendTestCrash(): boolean {
  * checklist M7). Returns false when crash reporting is off.
  */
 export function sendNativeTestCrash(): boolean {
-  if (!started) return false;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const Sentry = require('@sentry/react-native') as typeof SentryType;
-  Sentry.nativeCrash();
+  if (!started || !sdk) return false;
+  sdk.nativeCrash();
   return true;
 }

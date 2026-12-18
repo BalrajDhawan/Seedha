@@ -25,6 +25,8 @@
 - **Prices** are labelled "rough estimates, not verified" in the server setting and on the screen (QUESTIONS 21: checking them is your task for later, HUMAN-TODO 20).
 - Admin view: tasks that never finished are counted separately and explained.
 
+**Round 3 (review M7-round2, 1 MUST):** crash reporting has one gated start (consent + analytics known on; the check is a required argument), the analytics setting is saved on the phone so a launch with analytics off never starts Sentry, and switching analytics off closes Sentry (native side after close not yet proven on a phone). Tests: `npm test` 1,713 pass, `test:web` 75/75.
+
 **Test results (M7 round 2):** tsc / lint pass; `npm test` exit 0 — **1,708 pass** (1,500 unit, 208 harness); `npm run test:web` **75/75**; `npm run test:db` pass; Kotlin JVM **87/87**; `:app:assembleDebug` pass.
 
 **Plan (developer, round 1):** USE-1 (reuse M5 token counts; one record per AI call), USE-2 (My usage screen from a usage book on the phone; price table from remote config, validated), ANL-1 (task / AI-call rows through an offline queue; "Help improve" switch), ANL-2 (setup-funnel events + owner-only SQL views), ANL-3 (Sentry behind `EXPO_PUBLIC_SENTRY_DSN`, scrubber). Files: `src/usage/`, `src/analytics/`, `src/crash/`, `src/app/usage.tsx`, `src/app/settings.tsx`, `src/agent/loop.ts`, `supabase/migrations/20261219000000_m7_analytics.sql`, `20261219000100_admin_views.sql`, `supabase/admin/`, docs.

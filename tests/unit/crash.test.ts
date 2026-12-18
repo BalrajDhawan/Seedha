@@ -1,5 +1,5 @@
 import { scrubBreadcrumb, scrubEvent, scrubRoute, scrubText, stripUrl } from '../../src/crash/scrub';
-import { sentryDsn, sentryOptions } from '../../src/crash/sentry';
+import { initCrashReporting, isCrashReportingOn, sentryDsn, sentryOptions, stopCrashReporting, syncCrashReporting } from '../../src/crash/sentry';
 
 /** ANL-3: crash reports leave the phone without screen text, commands, keys, names, codes or money. */
 const GEMINI_KEY = 'AIza' + 'SyFAKE-crash-test-0123456789abcdefgh';
@@ -163,5 +163,63 @@ describe('Sentry setup', () => {
     expect(o.beforeSend!({ message: 'x' } as never, {} as never)).toBeNull();
     on = true;
     expect(o.beforeSend!({ message: 'x' } as never, {} as never)).not.toBeNull();
+  });
+});
+
+describe('starting and stopping crash reporting (review M7-round2 MUST-1 / SHOULD-1, QUESTIONS 22)', () => {
+  const DSN = 'https://abc@o1.ingest.sentry.io/1';
+  const fakeSdk = () => {
+    const sdk = { inits: [] as { beforeSend?: (e: unknown, h: unknown) => unknown }[], closed: 0, init: (o: never) => void sdk.inits.push(o), close: async () => void (sdk.closed += 1), captureException: () => '', nativeCrash: () => {} };
+    return sdk;
+  };
+  afterEach(() => stopCrashReporting());
+
+  it('never starts before consent, even with analytics on', () => {
+    const sdk = fakeSdk();
+    expect(syncCrashReporting({ consentGiven: false, analyticsOn: () => true }, { dsn: DSN, load: () => sdk as never })).toBe(false);
+    expect(sdk.inits).toHaveLength(0);
+  });
+
+  it('never starts with consent while analytics is off (or not yet known)', () => {
+    const sdk = fakeSdk();
+    expect(syncCrashReporting({ consentGiven: true, analyticsOn: () => false }, { dsn: DSN, load: () => sdk as never })).toBe(false);
+    expect(initCrashReporting(() => false, { dsn: DSN, load: () => sdk as never })).toBe(false);
+    expect(sdk.inits).toHaveLength(0);
+  });
+
+  it('starts with consent + analytics on; events are dropped once analytics goes off; switching off closes the SDK', () => {
+    const sdk = fakeSdk();
+    let on = true;
+    expect(syncCrashReporting({ consentGiven: true, analyticsOn: () => on }, { dsn: DSN, load: () => sdk as never })).toBe(true);
+    expect(sdk.inits).toHaveLength(1);
+    const beforeSend = sdk.inits[0]!.beforeSend!;
+    expect(beforeSend({ message: 'x' }, {})).not.toBeNull();
+    on = false;
+    expect(beforeSend({ message: 'x' }, {})).toBeNull();
+    expect(syncCrashReporting({ consentGiven: true, analyticsOn: () => on }, { dsn: DSN, load: () => sdk as never })).toBe(false);
+    expect(sdk.closed).toBe(1);
+    expect(isCrashReportingOn()).toBe(false);
+  });
+
+  it('without a DSN nothing starts', () => {
+    const sdk = fakeSdk();
+    expect(syncCrashReporting({ consentGiven: true, analyticsOn: () => true }, { dsn: null, load: () => sdk as never })).toBe(false);
+    expect(sdk.inits).toHaveLength(0);
+  });
+
+  it('the app has exactly one gated start (root layout via syncCrashReporting); allowed is required', () => {
+    const fs = jest.requireActual<typeof import('fs')>('fs');
+    const path = jest.requireActual<typeof import('path')>('path');
+    const root = path.join(__dirname, '../../src');
+    const files: string[] = [];
+    const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.join(d, e.name))));
+    walk(root);
+    const callers = files.filter((f) => !f.endsWith(path.join('crash', 'sentry.ts')) && /initCrashReporting\(|syncCrashReporting\(/.test(fs.readFileSync(f, 'utf8')));
+    expect(callers.map((f) => path.relative(root, f))).toEqual([path.join('app', '_layout.tsx')]);
+    const layout = fs.readFileSync(path.join(root, 'app', '_layout.tsx'), 'utf8');
+    expect(layout).not.toMatch(/initCrashReporting\(/);
+    expect(layout).toMatch(/syncCrashReporting\(\{ consentGiven: consent === 'given', analyticsOn: analyticsKnownOn \}\)/);
+    // @ts-expect-error — `allowed` is a required parameter: an unchecked start does not compile.
+    expect(initCrashReporting()).toBe(false);
   });
 });

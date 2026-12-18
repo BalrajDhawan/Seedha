@@ -57,9 +57,14 @@ categories, quick actions, setup funnel. The funnel uses `setup_events` (first t
 connected) plus profiles, consents and tasks. No admin UI in the app.
 
 ## ANL-3 — crash reporting (`src/crash/`)
-- `sentry.ts`: `initCrashReporting()` runs only once the signed-in user has accepted the current consent (which
-  names crash reports; `src/app/_layout.tsx`, QUESTIONS 22, owner-agreed). Every event is dropped while the
-  account's `analytics_enabled` is false (the same flag M9's switch sets). It does nothing unless
+- `sentry.ts`: the root layout calls `syncCrashReporting` whenever consent or the account's switches change. It
+  starts Sentry only when the signed-in user accepted the current consent (which names crash reports) **and** the
+  account's `analytics_enabled` is known to be on — from the copy saved on the phone (`analytics.flags.v1`) or the
+  server; unknown = off (QUESTIONS 22, owner-agreed). `initCrashReporting(allowed)` needs the check as a required
+  argument, and `beforeSend` re-checks it for every event. When analytics goes off, `stopCrashReporting()` calls
+  `Sentry.close()`; the React Native SDK documents that this also closes the native Android SDK, but that native
+  reports really stop after `close()` in the same run is **not verified on a phone yet** (checked with the M9 switch; checklist step 116 covers the next-launch case). On
+  the next launch nothing is started while the saved setting says off. It does nothing unless
   `EXPO_PUBLIC_SENTRY_DSN` holds a well-formed https DSN (set as an EAS environment variable, never committed).
   The SDK is loaded only then. Options: no default PII, no screenshots, no view hierarchy (both would show screen
   text), no tracing, no failed-request capture, 30 breadcrumbs, environment = build profile, release = version.
