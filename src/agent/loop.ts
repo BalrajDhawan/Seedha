@@ -603,17 +603,18 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
           if (onFeedAfterBack && !isSearchControl(n)) {
             return { result: blocked('Going back landed on the feed, which this assistant avoids. Use youtube_search / instagram_profile, or tap search.') };
           }
-          // CMD-5 (pre-GO polish): the name the user gave matches several chats / contacts → ask, don't guess.
-          const choices = ambiguousNameTap(screen.nodes, n, command);
-          if (choices) {
-            stepDetail += ' — refused: several people match';
-            return { result: blocked(ambiguousNameMessage(choices)) };
-          }
           const d = decide(screen, n);
           if (d.action === 'payment') {
             // SAFE-3: payment buttons are never pressed, in any mode. The task ends here.
             stepDetail += ' — refused: payment';
             return { result: blocked(PAYMENT_MESSAGE), end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' } };
+          }
+          // CMD-5 (pre-GO polish): the name the user gave matches several chats / contacts → ask, don't guess.
+          // Checked after the payment decision (money on screen ends the task first). Any answer resolves it.
+          const choices = ambiguousNameTap(screen.nodes, n, command, clarifications.map((c) => c.answer));
+          if (choices) {
+            stepDetail += ' — refused: several people match';
+            return { result: blocked(ambiguousNameMessage(choices)) };
           }
           let note: string | undefined;
           if (d.action === 'guarded') {

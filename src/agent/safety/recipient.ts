@@ -211,7 +211,16 @@ export function isNavigationControl(n: N): boolean {
  * user's words (command + answers) don't already name one in full; otherwise null. A product rule of the JS
  * loop — the native named-recipient guard (SAFE-2a) still asks before anything is sent.
  */
-export function ambiguousNameTap(nodes: Pick<ScreenNode, 'i' | 'text' | 'desc' | 'f'>[], target: Pick<ScreenNode, 'i'>, userWordsText: string): string[] | null {
+export function ambiguousNameTap(
+  nodes: Pick<ScreenNode, 'i' | 'text' | 'desc' | 'f'>[],
+  target: Pick<ScreenNode, 'i'>,
+  userWordsText: string,
+  answers: readonly string[] = [],
+): string[] | null {
+  // Fix round 3b (review MUST-1): once the user has answered a question in this task ("Sharma", "Verma wala",
+  // "शर्मा", "the first one"), the tap is allowed. Safe: the named-recipient guard (SAFE-2a, JS and native) still asks
+  // before anything is sent to a name the user did not say in full.
+  if (answers.some((a) => a.trim() !== '')) return null;
   const said = foldLabel(userWordsText);
   for (const name of commandRecipients(userWordsText).names) {
     const rows = nodes
@@ -232,6 +241,11 @@ export function ambiguousNameTap(nodes: Pick<ScreenNode, 'i' | 'text' | 'desc' |
     const exact = fulls.includes(name.join(' '));
     if (fulls.length < 2 || exact || !rows.some((r) => r.i === target.i)) continue;
     if (fulls.some((f) => f.split(' ').length > name.length && said.includes(f))) continue;
+    // A word of the user's that appears in exactly one of the full names ("Message Rahul Sharma …" is caught above;
+    // this also covers a surname said elsewhere in the command).
+    const saidWords = new Set(tokenize(said).map((w) => foldLabel(w)));
+    const distinctive = fulls.filter((f) => f.split(' ').slice(name.length).some((w) => saidWords.has(w) && fulls.filter((g) => g.split(' ').includes(w)).length === 1));
+    if (distinctive.length === 1) continue;
     return fulls;
   }
   return null;
