@@ -575,8 +575,12 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             stepDetail = `${appName(pkg)} — refused: payment app`;
             return { result: { ok: false, error: 'BLOCKED_APP', message: PAYMENT_MESSAGE }, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' } };
           }
-          // SAFE-4 / SAFE-5: never open a blocked or switched-off app.
-          if (lists.blocked.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE } };
+          // SAFE-4 / SAFE-5: never open a blocked or switched-off app. QA round 1 (QA1-06): asking for a
+          // password manager or authenticator ends the task as refused, so the AI cannot report it "done".
+          if (lists.blocked.includes(pkg)) {
+            stepDetail = `${appName(pkg)} — refused: passwords / security codes`;
+            return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE }, end: { status: 'failed', summary: BLOCKED_APP_MESSAGE, error: 'BLOCKED_APP' } };
+          }
           if (lists.disabled.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
           const refusal = opts.allowOpenFeedApps ? null : feedAppRefusal(pkg);
           if (refusal) return { result: blocked(refusal) };
@@ -700,7 +704,10 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
         if (targets.some((p) => lists.payment.includes(p))) {
           return { result: { ok: false, error: 'BLOCKED_APP', message: PAYMENT_MESSAGE }, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' } };
         }
-        if (targets.some((p) => lists.disabled.includes(p) || lists.blocked.includes(p))) {
+        if (targets.some((p) => lists.blocked.includes(p))) {
+          return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE }, end: { status: 'failed', summary: BLOCKED_APP_MESSAGE, error: 'BLOCKED_APP' } };
+        }
+        if (targets.some((p) => lists.disabled.includes(p))) {
           return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
         }
         stepDetail = built.describe;

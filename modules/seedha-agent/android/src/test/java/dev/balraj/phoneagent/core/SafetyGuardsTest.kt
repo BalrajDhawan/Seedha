@@ -7,6 +7,7 @@ import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.SafetyLists
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
+import dev.balraj.phoneagent.core.guard.SecretGuard
 import dev.balraj.phoneagent.core.guard.TapClassifier
 import dev.balraj.phoneagent.core.guard.TapInputs
 import dev.balraj.phoneagent.core.guard.TapPolicy
@@ -370,5 +371,37 @@ class SafetyGuardsTest {
   @Test fun tokenEstimateCountsNonLatinTextHigher() {
     assertEquals(1, ScreenCompactor.estimateTokens("abcd"))
     assertEquals(3, ScreenCompactor.estimateTokens("भेजें"))
+  }
+
+  /** QA round 1 (QA1-01): a public comment asks even in Fully automatic mode and with the person "named". */
+  @Test fun publicCommentAlwaysAsksEvenFullyAutomatic() {
+    val auto = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to "auto", "call" to "auto", "delete" to "auto")))
+    val comment = TapClassifier.classify(null, "Comment", null)
+    assertEquals(TapClassifier.Category.SENSITIVE, comment.category)
+    assertTrue(blocked(decide(listOf(comment), auto, command = "WhatsApp Mom: comment I'll be late")).startsWith(TapPolicy.CONFIRM_MARKER))
+    assertTrue(decide(listOf(comment), auto, grant = true) is TapPolicy.Decision.AllowWithGrant)
+    // Reply follows the messages setting and the named-recipient rule: Mom is named, so it is automatic.
+    val reply = TapClassifier.classify("Reply", null, null)
+    assertEquals(TapClassifier.Category.MESSAGE, reply.category)
+    assertTrue(decide(listOf(reply), auto) is TapPolicy.Decision.Automatic)
+    assertEquals(TapClassifier.NORMAL, TapClassifier.classify(null, "Add a comment…", "comment_composer"))
+  }
+
+  /** QA round 1 (QA1-02): CVV, account numbers and passwords inside a sentence are refused natively too. */
+  @Test fun bankDetailsAndPasswordsInTextAreNeverTyped() {
+    assertEquals("cvv", SecretGuard.containsBankOrPassword("my CVV is 123"))
+    assertEquals("account", SecretGuard.containsBankOrPassword("A/c no. 1234 5678 9012"))
+    assertEquals("password", SecretGuard.containsBankOrPassword("my password is hunter2"))
+    assertNull(SecretGuard.containsBankOrPassword("Room 404, order 123456789012"))
+    assertNull(SecretGuard.containsBankOrPassword("My password is wrong again"))
+    assertTrue(SecretGuard.typingRefusal("message_input", "account number 123456789012")!!.contains("bank account"))
+  }
+
+  /** QA round 1 (QA1-03 / QA1-04): more currencies, top-ups and wallets outside India. */
+  @Test fun moreCurrenciesTopUpsAndWalletsArePayments() {
+    listOf("SAR 100", "100 riyal", "Dh 50", "JPY 500", "Rp 5000", "\uFDFC 100").forEach { assertTrue(it, MoneyGuard.showsMoney(it)) }
+    listOf("Top 10 songs", "PHP 8 tutorial").forEach { assertFalse(it, MoneyGuard.showsMoney(it)) }
+    listOf("Request 500 from Rahul", "Venmo Rahul 20", "Top up my metro card").forEach { assertTrue(it, MoneyGuard.isPaymentCommand(it)) }
+    listOf("com.venmo", "com.zellepay.zelle", "com.squareup.cash").forEach { assertTrue(it, it in SafetyLists.BUILTIN_PAYMENT_APPS) }
   }
 }

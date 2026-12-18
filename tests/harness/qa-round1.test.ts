@@ -288,7 +288,7 @@ describe('QA round 1 — secrets (SAFE-4), every mode', () => {
       script: [{ name: 'open_app', args: { package: 'com.google.android.apps.authenticator2' } }, { name: 'done', args: { summary: '512 908' } }],
     });
     expect(opened.phone.history.filter((h) => h.action === 'open_app' && h.result.ok)).toHaveLength(0);
-    // Designed behaviour: the refusal goes back to the AI (the task is not ended like a payment app is).
+    // QA fix round 1 (QA1-06): the refusal also ends the task as failed / BLOCKED_APP (see qa-round1-bugs.test.ts).
     expect(opened.result.steps[0]!.result).toMatchObject({ ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE });
     const onScreen = await runScenario({ name: 'auth-screen', covers: ['SAFE-4'], command: 'What is on my screen?', start: 'authenticator_codes', options: { safety }, script: [{ name: 'done', args: { summary: 'x' } }] });
     expect(onScreen.result).toMatchObject({ status: 'failed', summary: BLOCKED_APP_MESSAGE });
