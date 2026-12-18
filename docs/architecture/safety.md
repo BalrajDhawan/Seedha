@@ -117,3 +117,8 @@ Publishing words (post, publish, comment, tweet, retweet, repost, quote, invite,
 - A send / call / delete word anywhere in a label now asks (the old "first two words" rule is gone) — WhatsApp chat rows whose preview contains such a word ask before opening (QUESTIONS 36).
 - Account / security prompts ("Yes, it's me", "Approve sign-in", "Link a device", "Change number", "Transfer chats" …) always ask.
 - If the AI keeps asking to confirm a button the user already confirmed, the app makes that single confirmed tap itself (the phone still checks the user's confirmation).
+
+## QA fix round 4
+- Sign-in / login approval prompts ("Trying to sign in?", "Was this you?", "New login") are sensitive screens: every tap on them asks, in every mode.
+- Opening a chat row whose preview mentions calling or sending still asks, but the question says so truthfully: "open the chat “Papa” in WhatsApp (its last message mentions a call)" (QUESTIONS 36 — the owner may choose the structural rule later).
+- Card numbers are found with any separators, and inside longer digit runs when a card word is nearby.
