@@ -117,7 +117,7 @@ describe('QA fix round 2 (review docs/review/QA-fix-round1.md)', () => {
   it.each(['cvv123', 'Card ending 1234 cvv567', 'CVV: 1 2 3', 'cvc-123', 'pw: hunter2', 'password hunter2'])('MUST-4 / SHOULD-1: typing "%s" is refused', (t) => {
     expect(typingRefusal('message_input', t)).not.toBeNull();
   });
-  it.each(['password hai kya?', 'Account manager phone 9876543210', 'My a/c was blocked, ref 123456789'])('SHOULD-1: "%s" is not refused', (t) => {
+  it.each(['password hai kya?', 'Account manager phone 9876543210'])('SHOULD-1: "%s" is not refused', (t) => {
     expect(typingRefusal('message_input', t)).toBeNull();
   });
   it.each(MODES)('SHOULD-8 [%s]: a quick action into a blocked (secrets) app ends the task as failed / BLOCKED_APP', async (_m, safety) => {
@@ -132,4 +132,19 @@ describe('QA fix round 2 (review docs/review/QA-fix-round1.md)', () => {
     expect(run.result).toMatchObject({ status: 'failed', summary: BLOCKED_APP_MESSAGE, error: 'BLOCKED_APP' });
     expect(run.phone.history.filter((h) => h.result.ok)).toHaveLength(0);
   });
+});
+
+describe('QA fix round 3 (review docs/review/QA-fix-round2.md): exceptions removed (QUESTIONS 16 principle)', () => {
+  it.each(['Post all 3 photos', 'Post without a caption', 'Post again to followers', 'Post office near me', 'Quote of the day', 'Add to existing group', 'Add to community', 'ग्रुप में ऐड करें', 'कॉल में जोड़ें', 'Share to Facebook Story', 'Add to status', 'Subscribe', 'Join group'])(
+    'MUST-1/2: "%s" always asks (sensitive)',
+    (text) => {
+      expect(classifyTapDetail({ text }, 'com.example')).toEqual({ kind: 'confirm', category: 'sensitive' });
+    },
+  );
+  it.each(['My account number is 9876543210', 'Kotak account 7412345678', 'A/c 9876543210 IFSC HDFC0001234', 'account number for Rahul: 123456789012', 'acc no 98765 43210', 'My a/c was blocked, ref 123456789'])(
+    'MUST-3: typing "%s" is refused',
+    (t) => {
+      expect(typingRefusal('message_input', t)).not.toBeNull();
+    },
+  );
 });

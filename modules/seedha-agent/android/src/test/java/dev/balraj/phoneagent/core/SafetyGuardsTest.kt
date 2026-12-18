@@ -415,10 +415,23 @@ class SafetyGuardsTest {
     }
     assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify(null, "Reply", null, "com.twitter.android").category)
     assertEquals(TapClassifier.Category.MESSAGE, TapClassifier.classify(null, "Reply", null, "com.whatsapp").category)
-    assertEquals(TapClassifier.NORMAL, TapClassifier.classify("Post Malone – Circles", null, null))
+    // QA fix round 3: no look-alike exception any more (accepted false ask, QUESTIONS 16 principle).
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify("Post Malone – Circles", null, null).category)
     listOf("cvv123", "CVV: 1 2 3", "pw: hunter2").forEach { assertEquals(it, true, SecretGuard.containsBankOrPassword(it) != null) }
     assertNull(SecretGuard.containsBankOrPassword("Account manager phone 9876543210"))
     assertTrue(MoneyGuard.anyShowsMoney(listOf("Hotel Manila", "PHP 2,500")))
     assertFalse(MoneyGuard.anyShowsMoney(listOf("Matches 14 Won 9")))
+  }
+
+  /** QA fix round 3 (review MUST-1..3): publishing words anywhere, adding people in any order, account numbers near "account". */
+  @Test fun publishingAddingPeopleAndAccountNumbersHaveNoExceptions() {
+    listOf("Post all 3 photos", "Post without a caption", "Add to existing group", "ग्रुप में ऐड करें", "कॉल में जोड़ें", "Add to status", "Subscribe").forEach {
+      assertEquals(it, TapClassifier.Category.SENSITIVE, TapClassifier.classify(it, null, null).category)
+    }
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify(null, "Post button, double tap to activate", null).category)
+    listOf("My account number is 9876543210", "Kotak account 7412345678", "account number for Rahul: 123456789012").forEach {
+      assertEquals(it, "account", SecretGuard.containsBankOrPassword(it))
+    }
+    assertNull(SecretGuard.containsBankOrPassword("Account manager phone 9876543210"))
   }
 }
