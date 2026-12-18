@@ -135,3 +135,4 @@ Publishing words (post, publish, comment, tweet, retweet, repost, quote, invite,
 - Secret checks see through every Unicode space, dash, full-width form and blank filler; card groups may be separated by any 1–3 non-alphanumeric characters.
 - A command's message body ("Send Mom: …", "… ko message bhejo ki …", text in quotes) is judged on its own: ordinary numbers in it are fine; an amount alone, a currency, or an amount next to a send / pay / request word (chahiye, lauta, due, please …) is refused. Outside the body, any send / give / tip / gift / lend verb with a number is refused (fix round 5c, QUESTIONS 37).
 - Mail compose questions name To, Subject and Body.
+- Fix round 5d: inside a marked message, times, ordinals, scores, room / page / seat numbers and numbers with a non-money unit are set aside; a remaining amount is refused when the message has 4 or fewer other words or a request word (chahiye, lauta, due, please, spare …) is within two words of it.
