@@ -170,6 +170,11 @@ export interface PhoneAgentCoreNative {
   openAssistantSettings(): boolean;
   /** CMD-5: brings the app to the front on its own ask link (a question waits in the chat). */
   showApp(uri: string): boolean;
+  /**
+   * OSS-4 About screen: SHA-256 fingerprint(s) ("AB:CD:…") of the certificate this installed app is signed with.
+   * Missing in APKs built before M9 (the JS wrapper checks).
+   */
+  getSigningCertSha256?(): string[];
   addListener<K extends keyof PhoneAgentCoreEvents>(
     event: K,
     listener: PhoneAgentCoreEvents[K],

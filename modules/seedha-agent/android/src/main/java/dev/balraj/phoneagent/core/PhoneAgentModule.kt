@@ -3,6 +3,7 @@ package dev.balraj.phoneagent.core
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import dev.balraj.phoneagent.core.about.SigningCert
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
@@ -379,6 +380,15 @@ class PhoneAgentModule : Module() {
     Function("cancelLoopbackCallback") {
       LoopbackServer.current?.cancel()
       LoopbackServer.current = null
+    }
+
+    /** OSS-4 About screen: SHA-256 fingerprint(s) of the certificate this installed app is signed with. */
+    Function("getSigningCertSha256") {
+      try {
+        SigningCert.read(context)
+      } catch (e: Exception) {
+        emptyList<String>()
+      }
     }
   }
 }

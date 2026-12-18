@@ -75,10 +75,12 @@ export type MockControl = {
   shown?: string[];
   /** CMD-4: the per-install launch token the mock reports (default MOCK_LAUNCH_TOKEN). */
   launchToken?: string;
+  /** OSS-4: what getSigningCertSha256 reports (default: nothing, like web). */
+  signingCerts?: string[];
 };
 
 /** The mock's launch token (tests build "the app's own" links with it). */
-export const MOCK_LAUNCH_TOKEN = '0123456789abcdef0123456789abcdef';
+export const MOCK_LAUNCH_TOKEN = '0123456789abcdef0123456789abcdef'; // gitleaks:allow (fake test value)
 
 function control(): MockControl & { opened: string[] } {
   const g = globalThis as { __PHONE_AGENT_MOCK__?: MockControl };
@@ -297,6 +299,7 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
       (control().shown ??= []).push(uri);
       return true;
     },
+    getSigningCertSha256: () => control().signingCerts ?? [],
     addListener: ((event: string, listener: (e: never) => void) => {
       if (event === 'onSpeech') {
         const l = listener as (e: NativeSpeechEvent) => void;
