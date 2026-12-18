@@ -460,3 +460,7 @@ Money and commands (`guards.ts`, `money.ts` / `MoneyGuard.kt`):
 - **MUST-2 (SAFE-2c, both layers):** `SIGNIN_TITLE` is matched in the text and description of every non-editable element, of any length, clickable or not, and in the joined text of all of them (split titles). The 10-word limit is removed; false asks such as a chat message "Was this you in the photo?" are accepted (QUESTIONS 16).
 - **SHOULD:** Bitget and Exodus are crypto names (both layers).
 - **Exception inventory:** no new exception; the row wording (round 4) is removed.
+
+## 2026-12-18 · Fix round 4c (review docs/review/QA-fix-round4c.md, 1 MUST)
+- **MUST-1 (SAFE-1):** an element with no text, description or id is described from screen facts only: the text of its clickable parent, or the nearest text in the same row ("tap the switch next to “Two-step verification” in WhatsApp"), else "tap an unlabelled ‹switch / icon / button / …› on this screen". The AI's words are never put inside the label quotes; when shown they are marked "(the assistant says: …)".
+- **SHOULD-2/3:** the send / call wording is used only when the recipient logic found a person AND the tapped element's own label is a send / call button ("Send", "Video call", id `send_button`); "Share contact" and a "Call me tonight" bubble are quoted as they are. **SHOULD-1 (both layers):** Hindi sign-in forms "साइन इन का प्रयास", "लॉगिन का प्रयास", "… की कोशिश", "क्या यह आप थे".
