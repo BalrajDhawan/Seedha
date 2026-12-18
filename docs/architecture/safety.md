@@ -130,3 +130,8 @@ Publishing words (post, publish, comment, tweet, retweet, repost, quote, invite,
 - Every Unicode digit form (full-width, Arabic-Indic, Devanagari …) and every invisible character is normalised before every secret check.
 - Sign-in prompts: more titles plus a broad "sign-in word + question mark / confirm / allow / unusual …" rule.
 - "Rahul ko paanch sau bhejo", "500 Rahul ko bhejo", "Tip / Gift / Lend Rahul 500" are refused.
+
+## Fix round 5
+- Secret checks see through every Unicode space, dash, full-width form and blank filler; card groups may be separated by any 1–3 non-alphanumeric characters.
+- A command's message body ("Send Mom: …", "… ko message bhejo ki …") is judged on its own: ordinary numbers in it are fine; only an amount, a currency or a send / pay request in it is refused (QUESTIONS 37).
+- Mail compose questions name To, Subject and Body.

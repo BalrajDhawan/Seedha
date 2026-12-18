@@ -18,6 +18,9 @@
 | M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: CHANGES_REQUESTED (`docs/review/M9-round2.md`, 1 MUST: secret-scan ignore file); round 3: **PASS** (`docs/review/M9-round3.md`). **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
 | Next | Owner: phone checkpoints 1–4 with build 2 (HUMAN-TODO 26) and a debug report; Loop B — QA (`docs/qa/TEST-CASES.md`, QA reports until GO) |
 
+## Fix round 5 (review `docs/review/QA-fix-round5.md`)
+**In plain words:** card numbers written with any kind of space, dash or invisible filler are caught on the Android side too. Ordinary messages with numbers ("Send Mom: I'll be home by 7", "Mummy ko message bhejo ki main 7 baje aaunga") work again, while "Send Rahul: 500" or "Tip Rahul 50" stay refused (QUESTIONS 37). Email questions name To / Subject / Body; more messenger apps are covered.
+
 ## QA round 3 fixes (from QA report round 3 = NO-GO)
 **In plain words:** the "Send" question now shows the message that will really be sent — if there are several filled text boxes it lists them all and says it can't tell which one goes; long or space-padded messages show their start and end. A button without any label in a chat app (or next to a typed message) asks first. Card numbers in full-width or Arabic digits, or split by invisible characters, are never typed. More sign-in prompts ("Confirm login", "Unusual sign-in activity" …) always ask. "Rahul ko paanch sau bhejo", "Tip Rahul 50" are refused. Needs a new APK for the Android half.
 
