@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M6 — Voice & chat: **round 3 built** on `m6-voice-chat` (round 2 review: CHANGES_REQUESTED, 1 MUST, `docs/review/M6-round2.md`), waiting for review |
+| Current milestone | M6 — Voice & chat: **PASS** in round 3 (`docs/review/M6-round3.md`, polish check `docs/review/M6-round3b.md`); ready for the owner to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -12,8 +12,8 @@
 | M3 | Round 1: CHANGES_REQUESTED (`docs/review/M3-round1.md`); round 2: **PASS** (`docs/review/M3-round2.md`). **Needs a new APK** (expo-secure-store + sign-in listener are native) |
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
-| M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3 built (section "M6 — Voice & chat" below), waiting for review. **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); M6 round 2 review |
+| M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); owner merges M6, then M6 APK + Notion sync for M6; then M7 — Usage & analytics |
 
 ## M6 — Voice & chat (round 1)
 **Plan (developer, round 1):**
@@ -427,6 +427,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 43. M5 round 8 review SHOULD-2: a launcher icon whose clickable container merges the name with a badge-count child ("navi 3") is missed — also match any single part of the label on a launcher. Phone checklist step 75 will show whether the owner's launcher does this.
 44. M5 round 8 review SHOULD-3: attacker-only characters/formats still pass both layers (variation selectors, CGJ, Hangul fillers, full-width "Ｒｓ", math/Myanmar digits, "Total — 500", "₹-500"). Fix: NFKC + strip default-ignorable characters in both layers.
 45. M6: QUESTIONS 18–20 answered by the session watcher on the owner's behalf (round 2) — owner may change them at the M6 phone check.
+46. M6 review round 3b (non-blocking): after a clarifying question, actions without a recipient are matched by button label, so a *different* delete in the same app (e.g. another email) is also refused. Errs on the safe side; add a phone-checklist note if it comes up.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
