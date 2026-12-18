@@ -100,7 +100,7 @@ const MONEY_WORDS = 'amount|amt|price|balance|payable|pay|paid|total|subtotal|gr
 /** QA2-03: crypto amounts count as money (QUESTIONS 35). Same list in Kotlin (MoneyGuard.CRYPTO). */
 export const CRYPTO = 'btc|eth|usdt|usdc|bnb|doge|dogecoin|xrp|ltc|shib|bitcoins?|ethereum|ether|solana|tether';
 const MONEY_WORDS_HI = 'राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया';
-const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
+const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|give|lend|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
 /** M6 (review M6-round1 SHOULD-6): amounts written as words next to a currency word ("five hundred rupees", "पांच सौ रुपये"). */
 export const NUM_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakhs?|crores?|ek|do|teen|char|paanch|panch|chhe|saat|aath|nau|das|bees|pachas|sau|hazaa?r';
 export const NUM_WORDS_HI = 'एक|दो|तीन|चार|पांच|छह|छः|सात|आठ|नौ|दस|बीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड';

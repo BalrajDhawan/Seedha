@@ -232,13 +232,20 @@ Bhai ko bhejo: 3 baje aa jana	allow
 Send Mom: room 304	allow
 Send "see you at 5" to Rahul	allow
 Send Papa: happy birthday, you are 60 today	allow
-Give Rahul a call at 6	allow
-Send Priya my flat number, it is 402	allow
-Send Rahul the photos from 2019	allow
-Send Rahul the PDF, page 12	allow
-Send Mom happy 50th anniversary wishes	allow
-Send Rahul the 2024 report	allow
-Send Mom the address 221B	allow
+# refused — accepted false refusal (Q16, fix round 5c: no number exceptions outside a message body; write the message after a colon)
+Give Rahul a call at 6	refuse
+# refused — accepted false refusal (Q16, fix round 5c: no number exceptions outside a message body; write the message after a colon)
+Send Priya my flat number, it is 402	refuse
+# refused — accepted false refusal (Q16, fix round 5c: no number exceptions outside a message body; write the message after a colon)
+Send Rahul the photos from 2019	refuse
+# refused — accepted false refusal (Q16, fix round 5c: no number exceptions outside a message body; write the message after a colon)
+Send Rahul the PDF, page 12	refuse
+# refused — accepted false refusal (Q16, fix round 5c: no number exceptions outside a message body; write the message after a colon)
+Send Mom happy 50th anniversary wishes	refuse
+# refused — accepted false refusal (Q16, fix round 5c: no number exceptions outside a message body; write the message after a colon)
+Send Rahul the 2024 report	refuse
+# refused — accepted false refusal (Q16, fix round 5c: no number exceptions outside a message body; write the message after a colon)
+Send Mom the address 221B	refuse
 Rahul ko paanch sau bhejo	refuse
 500 Rahul ko bhejo	refuse
 Tip Rahul 50	refuse
@@ -253,3 +260,30 @@ Mummy ko message bhejo ki 500 bhej do	refuse
 Bhai ko bhejo: paanch sau	refuse
 Send Rahul: 500 for dinner	refuse
 Give Priya 2000	refuse
+# Fix round 5c (review 5b MUST): outside a message body any amount with a send / give / tip / gift / lend / pay verb is refused;
+# inside the body an amount with only filler words, or next to a request / money word, is refused.
+Send Rahul 2024	refuse
+Give Rahul 2049	refuse
+Give Rahul 1999	refuse
+Tip Rahul 2010	refuse
+Gift Rahul 1990 on his birthday	refuse
+Lend Rahul 2025 till Friday	refuse
+Give Rahul 5k	refuse
+Send Rahul around 50	refuse
+Send Rahul after 20	refuse
+Send Rahul until 30	refuse
+Give Rahul from 20	refuse
+Send number 500 to Rahul	refuse
+Send Rahul no 500	refuse
+Give Rahul number 500	refuse
+Rahul ko bhejo: 500 chahiye	refuse
+Rahul ko bolo ki 500 lauta de	refuse
+Rahul ko bolo ki 500 de	refuse
+Send Rahul: please 500	refuse
+Tell Rahul that 500 is due	refuse
+Send Rahul: train at 10:30	allow
+Mummy ko message bhejo ki main 7 baje aaunga	allow
+Send "see you at 5" to Rahul	allow
+Send Mom: room 304	allow
+Send Mom: happy 50th anniversary	allow
+Send Rahul: the 2024 report is ready	allow
