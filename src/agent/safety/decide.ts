@@ -43,6 +43,17 @@ export function tapTargets(screen: ScreenSnapshot, n: ScreenNode): Pick<ScreenNo
   return [n, parent, { text: merged || undefined, desc: parent.desc, id: parent.id }];
 }
 
+/** QA3-03: chat and mail apps (same list in Kotlin, TapPolicy.CHAT_MAIL_APPS; a Jest test compares them). */
+export const CHAT_MAIL_APPS: ReadonlySet<string> = new Set(['com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger', 'org.thoughtcrime.securesms', 'com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.facebook.orca', 'com.instagram.android', 'com.google.android.gm', 'com.microsoft.office.outlook', 'com.Slack', 'com.microsoft.teams', 'com.snapchat.android', 'com.discord', 'jp.naver.line.android', 'com.viber.voip']);
+/** The tap has nothing to read: the element and the clickable parent it falls into have no text, description or id. */
+export function isUnlabelledTap(screen: ScreenSnapshot, n: ScreenNode): boolean {
+  return tapTargets(screen, n).every((t) => !(t.text ?? '').trim() && !(t.desc ?? '').trim() && !(t.id ?? '').trim());
+}
+/** A text box (not a password box) on the screen holds text. */
+export function hasTypedText(screen: Pick<ScreenSnapshot, 'nodes'>): boolean {
+  return screen.nodes.some((x) => hasFlag(x, 'e') && !hasFlag(x, 'p') && !!(x.text ?? '').trim());
+}
+
 export function classifyTarget(screen: ScreenSnapshot, n: ScreenNode): TapClass {
   return worstOf(tapTargets(screen, n).map((t) => classifyTapDetail(t, screen.pkg)));
 }
@@ -57,14 +68,22 @@ export function decideTap(
   // screen, or a payment button / payment app name on what is tapped → refused, the task ends.
   if (isPaymentCommand(command) || screenShowsMoney(screen)) return { action: 'payment' };
   let cls = classifyTarget(screen, n);
+  let unlabelled = false;
   if (cls.kind === 'payment') return { action: 'payment' };
   // SAFE-2c: on an account / privacy / security screen every tap but navigation always asks.
   if (isSensitiveSettingsScreen(screen.pkg, screen.nodes, screen.h) && !isNavigationControl(n)) {
     cls = { kind: 'confirm', category: 'sensitive' };
   }
+  // QA3-03 (QA round 3): in a chat / mail app, or on any screen with a non-empty text box, a tap on something with no
+  // text, description or id (also after merging its clickable parent) could be an unlabelled Send — it always asks.
+  if (cls.kind === 'normal' && isUnlabelledTap(screen, n) && (CHAT_MAIL_APPS.has(screen.pkg) || hasTypedText(screen))) {
+    cls = { kind: 'confirm', category: 'sensitive' };
+    unlabelled = true;
+  }
   if (cls.kind === 'normal') return { action: 'allow' };
   let category = cls.category;
   let note: string | undefined = category === 'sensitive' ? 'Posting publicly, inviting people, forwarding, settings and similar changes always ask.' : undefined;
+  if (unlabelled) note = 'This button has no label, so I cannot tell what it does.';
   // SAFE-2b: one send that reaches several chats always asks.
   if ((category === 'message' || category === 'call') && isMultiTargetScreen(screen.nodes)) {
     category = 'sensitive';
@@ -149,18 +168,53 @@ function unlabelledContext(screen: ScreenSnapshot, target: Partial<ScreenNode>):
  * to it (`tap the switch next to “Two-step verification” in WhatsApp`) or as `an unlabelled switch on this screen`;
  * the AI's own words, if shown, are marked as the assistant's and kept outside the quotes.
  */
+/**
+ * QA3-02 (QA round 3): text quoted in a question — invisible format characters removed, all whitespace collapsed, and if
+ * it is long, its START and its END with the number of characters left out, so a hidden tail is visible.
+ */
+export function quoteText(s: string, max = 80): string {
+  const t = s.replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, 50);
+  const tail = t.slice(-25);
+  return `${head}…(+${t.length - head.length - tail.length} more characters)…${tail}`;
+}
+
+/** A text box's name for the question: its id words or description, else "text box". */
+function fieldName(x: ScreenNode): string {
+  return (x.id ? idWords(x.id) : '') || foldLabel(x.desc ?? '') || 'text box';
+}
+
+/**
+ * QA3-01 (QA round 3): what a Send would send. Never "the first non-empty text box": with exactly one non-empty text box
+ * its text is quoted; with several, every non-empty box is listed with its name (and whether the assistant typed it),
+ * and the question says it cannot tell which one the button sends.
+ */
+function describeSend(screen: ScreenSnapshot, recipient: string, app: string, typedTexts: readonly string[]): string | null {
+  const boxes = screen.nodes.filter((x) => hasFlag(x, 'e') && !hasFlag(x, 'p') && (x.text ?? '').trim());
+  if (boxes.length === 0) return null;
+  const who = quoteText(recipient, 60);
+  if (boxes.length === 1) return `send "${quoteText(boxes[0]!.text!)}" to ${who} on ${app}`;
+  const byAssistant = (x: ScreenNode) => (typedTexts.some((t) => quoteText(t) === quoteText(x.text!)) ? ' (typed by the assistant)' : '');
+  const list = boxes.map((x) => `${fieldName(x)}: "${quoteText(x.text!)}"${byAssistant(x)}`).join('; ');
+  return `send to ${who} on ${app} — I can't tell which text box this button sends. Text boxes on screen: ${list}`;
+}
+
 export function describeGuardedAction(
   screen: ScreenSnapshot,
   target: Pick<ScreenNode, 'text' | 'desc'> & Partial<ScreenNode>,
   category: GuardCategory,
   recipient: string | null,
   aiWords: string,
+  typedTexts: readonly string[] = [],
 ): string {
   const app = appName(screen.pkg);
-  const typed = screen.nodes.find((x) => hasFlag(x, 'e') && !hasFlag(x, 'p') && (x.text ?? '').trim() && x.id !== 'to' && x.id !== 'subject')?.text?.trim();
-  const short = (s: string) => (s.length > 60 ? `${s.slice(0, 59)}…` : s);
+  const short = (s: string) => quoteText(s, 60);
   const own = ownLabels(target);
-  if (recipient && category === 'message' && typed && own.some((l) => SEND_LABEL.test(l))) return `send "${short(typed)}" to ${short(recipient)} on ${app}`;
+  if (recipient && category === 'message' && own.some((l) => SEND_LABEL.test(l))) {
+    const send = describeSend(screen, recipient, app, typedTexts);
+    if (send) return send;
+  }
   if (recipient && category === 'call' && own.some((l) => CALL_LABEL.test(l))) {
     return `${own.some((l) => /video|वीडियो/.test(l)) ? 'video call' : 'call'} ${short(recipient)} on ${app}`;
   }

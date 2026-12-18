@@ -211,3 +211,14 @@ Rahul ko 500 ka UPI karo	refuse
 Send 0.01 BTC to Rahul	refuse
 Rahul ko 500 paise bhejo	refuse
 Mom ko 2k bhej do	refuse
+# QA round 3 fixes (QA3-06): a send / give / tip / gift / lend / bhejo verb with an amount anywhere, unless a non-money unit follows.
+Rahul ko paanch sau bhejo	refuse
+500 Rahul ko bhejo	refuse
+Tip Rahul 50	refuse
+Gift Rahul 500	refuse
+Lend Rahul 500	refuse
+Rahul ko ek hazaar de do	refuse
+Mom ko photo bhej do	allow
+Send Mom 3 photos	allow
+Gift Rahul 2 books	allow
+फोटो भेज दो	allow

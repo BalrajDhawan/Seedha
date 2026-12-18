@@ -318,6 +318,8 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
     /** The fresh go-ahead came from Fully automatic (no native grant to renew). */
     let automaticConfirm = false;
     let repeatedConfirmations = 0;
+    /** QA3-01: the texts the assistant typed in this run (to mark them in the confirmation question). */
+    const typedTexts: string[] = [];
     /** QA2-07: guarded actions the loop tapped itself because the AI kept re-asking; asking for them again is refused. */
     const autoTapped = new Map<string, string>();
     let repeatsAfterAutoTap = 0;
@@ -536,7 +538,7 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             continue;
           }
           const summary =
-            d.action === 'guarded' ? describeGuardedAction(screen, target, d.category, d.recipient, action) : `${action} (in ${screen.pkg})`;
+            d.action === 'guarded' ? describeGuardedAction(screen, target, d.category, d.recipient, action, typedTexts) : `${action} (in ${screen.pkg})`;
           let answer: ConfirmationAnswer | undefined;
           try {
             answer = await waitOrStop(
@@ -675,7 +677,7 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
               }
             }
             confirmedAtStep = -1; // one confirmed tap only
-            note = describeGuardedAction(screen, n, d.category, d.recipient, '');
+            note = describeGuardedAction(screen, n, d.category, d.recipient, '', typedTexts);
             const actionKey = doneKey(d.category, screen.pkg, d.recipient, elementLabel(n));
             if (doneBefore.has(actionKey)) {
               // CMD-5: already done before the user's answer to a question — never repeated by the continuation.
@@ -727,7 +729,10 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             return { result: blocked(secret) };
           }
           // SAFE-1: no line breaks, so typing can never press "Enter to send".
-          return paymentEnd(await device.typeText(screen.sid, index, singleLine(str(call.args.text))));
+          const typedResult = await device.typeText(screen.sid, index, singleLine(str(call.args.text)));
+          // QA3-01: remember what the assistant typed, so the question can mark it.
+          if (typedResult.ok) typedTexts.push(singleLine(str(call.args.text)));
+          return paymentEnd(typedResult);
         }
         case 'scroll': {
           const index = num(call.args.index, -1);

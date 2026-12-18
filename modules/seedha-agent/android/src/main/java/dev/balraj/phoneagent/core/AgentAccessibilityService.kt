@@ -201,6 +201,8 @@ class AgentAccessibilityService : AccessibilityService() {
         policy = AgentRuntime.policy,
         grantMatches = target != null && AgentRuntime.grants.matches(target, key, tapSid),
         moneyOnScreen = w.pkg != packageName && MoneyGuard.windowShowsMoney(w.raw),
+        unlabelledTarget = (rawTarget?.let { TapInputs.merged(it) } ?: ownLabels(node)).let { it.text == null && it.desc == null && it.id == null } &&
+          ownLabels(node).let { it.text == null && it.desc == null && it.id == null },
       ),
     )
     return TapContext(decision, w, classes)

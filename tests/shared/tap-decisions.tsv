@@ -77,3 +77,8 @@ qa_signin_split_title	What is on my screen?	auto	3	ask
 qa_telegram_long_login	What is on my screen?	auto	1	ask
 # Fix round 4c (review SHOULD-1): Hindi sign-in attempt title.
 qa_signin_hindi	What is on my screen?	auto	2	ask
+# QA round 3 fixes: QA3-03 unlabelled button next to a typed message asks (both modes); QA3-05 "Confirm login" screen asks.
+qa_chat_unlabelled_send_typed	Message Mom: I'll be late	ask	3	ask
+qa_chat_unlabelled_send_typed	Message Mom: I'll be late	auto	3	ask
+qa_chat_unlabelled_send	Message Mom: I'll be late	auto	3	allow
+qa_signin_confirm_login	What is on my screen?	auto	2	ask

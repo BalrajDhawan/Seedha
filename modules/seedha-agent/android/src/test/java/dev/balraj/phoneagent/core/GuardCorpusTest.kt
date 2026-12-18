@@ -113,6 +113,7 @@ class GuardCorpusTest {
           pkg, TapInputs.compactTargets(nodes, n).map { TapClassifier.classify(it, pkg) }, nodes, h,
           RecipientGuard.isNavigationControl(n.text, n.desc, n.id), r[1], policy, grantMatches = false,
           moneyOnScreen = MoneyGuard.anyShowsMoney(nodes.flatMap { listOf(it.text, it.desc) }),
+          unlabelledTarget = TapInputs.compactTargets(nodes, n).all { it.text == null && it.desc == null && it.id == null },
         ),
       )
       when (d) {

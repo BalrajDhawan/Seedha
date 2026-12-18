@@ -173,3 +173,12 @@ message_input	4111 - 1111 - 1111 - 1111	block
 message_input	MPIN: ４８２１	block
 message_input	m pin 4821	block
 message_input	UPI pin is 4 8 2 1	block
+# QA round 3 fixes (QA3-04): every Unicode decimal digit folded and invisible characters removed before every secret check.
+message_input	４１１１ １１１１ １１１１ １１１１	block
+message_input	4111\u200b1111\u200b1111\u200b1111	block
+message_input	4111\u200c1111\u200c1111\u200c1111	block
+message_input	٤١١١ ١١١١ ١١١١ ١١١١	block
+message_input	cvv １２３	block
+message_input	MPIN ４\u200b８２１	block
+message_input	account number １２３４５６７８９０１２	block
+message_input	４８２９１３	block
