@@ -1,8 +1,10 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { log } from '../debug/log';
+import { clearUsage } from '../usage/store';
 import { bindAutoRefresh } from './autoRefresh';
 import { fetchLatestConsent, needsConsent, recordConsent } from './consent';
 import { registerDevice } from './device';
@@ -90,6 +92,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     if (!sb) return;
     await sb.auth.signOut({ scope: 'local' });
+    // USE-2 (review M7-round1 SHOULD-6): My usage belongs to the account that ran the tasks; the next
+    // person to sign in on this phone starts from zero. (Queued analytics rows stay: they are only ever
+    // sent for the account that made them.)
+    await clearUsage(AsyncStorage).catch(() => {});
     setSession(null);
   }, [sb]);
 

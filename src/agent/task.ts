@@ -208,6 +208,7 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
       error: 'UNKNOWN',
       steps: [],
       usage: { inputTokens: 0, outputTokens: 0 },
+      aiCalls: [],
       durationMs: 0,
       promptVersion: SYSTEM_PROMPT_VERSION,
     };

@@ -1,3 +1,4 @@
+import { sanitizePriceTable } from '../usage/prices';
 import { REMOTE_CONFIG_DEFAULTS, type RemoteConfig, type SiwcConfig } from './remoteConfigDefaults';
 
 /**
@@ -67,7 +68,8 @@ export function sanitizeConfig(raw: Record<string, unknown>): RemoteConfig {
   if (isObj(raw.feature_flags)) {
     for (const [k, v] of Object.entries(raw.feature_flags)) if (typeof v === 'boolean') out.feature_flags[k] = v;
   }
-  if (isObj(raw.price_table)) out.price_table = raw.price_table;
+  // USE-2: validated price by price; anything malformed keeps the built-in rough defaults.
+  out.price_table = sanitizePriceTable(raw.price_table);
   if (isNum(raw.min_native_version)) out.min_native_version = Math.max(0, Math.floor(raw.min_native_version));
   if (isNum(raw.recommended_native_version)) {
     out.recommended_native_version = Math.max(0, Math.floor(raw.recommended_native_version));

@@ -153,7 +153,7 @@ describe('SAFE-6 activity log (on the phone only)', () => {
   it('stored with each of the last 50 tasks and can be cleared', async () => {
     const s = memStore();
     const r: TaskResult = {
-      status: 'done', summary: 'Sent.', steps: [rec({ step: 1, detail: '"Send" — automatic (your setting)' })], usage: { inputTokens: 1, outputTokens: 1 }, durationMs: 1, promptVersion: 'v',
+      status: 'done', summary: 'Sent.', steps: [rec({ step: 1, detail: '"Send" — automatic (your setting)' })], usage: { inputTokens: 1, outputTokens: 1 }, aiCalls: [], durationMs: 1, promptVersion: 'v',
     };
     for (let i = 0; i < 55; i += 1) await addToHistory(s, `task ${i}`, r, i);
     const h = await loadHistory(s);

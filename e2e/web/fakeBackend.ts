@@ -31,6 +31,17 @@ export type FakeState = {
   siwcEnabled: boolean;
   /** Every request the app made to the backend (url + headers + body), for "no key leaks" checks (AI-2). */
   allRequests: string[];
+  /** M7: the signed-in user's profile switches (Help improve, analytics). */
+  profile: { share_command_text: boolean; analytics_enabled: boolean };
+  /** M7 analytics rows as the app sent them (ANL-1), and the Prefer header of each upsert. */
+  tasks: Record<string, unknown>[];
+  aiCalls: Record<string, unknown>[];
+  setupEvents: Record<string, unknown>[];
+  upsertPrefer: string[];
+  /** M7: answer analytics writes with this HTTP status (e.g. 503 = offline-like). */
+  analyticsStatus: number;
+  /** M7: `price_table` served by remote config (USE-2); left out when undefined. */
+  priceTable?: unknown;
 };
 
 const cors = {
@@ -52,6 +63,12 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
     failConsentInsert: false,
     siwcEnabled: false,
     allRequests: [],
+    profile: { share_command_text: false, analytics_enabled: true },
+    tasks: [],
+    aiCalls: [],
+    setupEvents: [],
+    upsertPrefer: [],
+    analyticsStatus: 201,
     ...init,
   };
   const challenges = new Map<string, string>(); // auth code -> code_challenge
@@ -73,6 +90,17 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
     state.allRequests.push(`${req.method()} ${req.url()} ${JSON.stringify(req.headers())} ${req.postData() ?? ''}`);
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const body = req.postData() ? (JSON.parse(req.postData()!) as Record<string, unknown>) : {};
+    const rows = (Array.isArray(body) ? body : [body]) as Record<string, unknown>[];
+    const analyticsWrite = (list: Record<string, unknown>[], key: (r: Record<string, unknown>) => string) => {
+      state.upsertPrefer.push(`${url.pathname} ${req.headers()['prefer'] ?? ''} ${url.searchParams.get('on_conflict') ?? ''}`);
+      if (state.analyticsStatus >= 300) return json({ message: 'unavailable' }, state.analyticsStatus);
+      for (const r of rows) {
+        const i = list.findIndex((x) => key(x) === key(r));
+        if (i >= 0) list[i] = { ...list[i], ...r };
+        else list.push(r);
+      }
+      return route.fulfill({ status: 201, headers: cors });
+    };
 
     switch (`${req.method()} ${url.pathname}`) {
       case 'POST /auth/v1/otp': {
@@ -118,8 +146,24 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
           body: `<p>Pretend Google sign-in page</p><script>setTimeout(() => location.replace(${JSON.stringify(target)}), 300)</script>`,
         });
       }
-      case 'GET /rest/v1/consents':
-        return json(state.consents.slice(-1));
+      case 'GET /rest/v1/consents': {
+        // Like PostgREST: filtered by kind (kind=eq.agent_data), newest first.
+        const kind = (url.searchParams.get('kind') ?? '').replace(/^eq\./, '');
+        return json(state.consents.filter((c) => !kind || c.kind === kind).slice(-1));
+      }
+      case 'GET /rest/v1/profiles': {
+        const row = { id: user.id, ...state.profile };
+        return json((req.headers()['accept'] ?? '').includes('vnd.pgrst.object') ? row : [row]);
+      }
+      case 'PATCH /rest/v1/profiles':
+        state.profile = { ...state.profile, ...(body as Partial<FakeState['profile']>) };
+        return route.fulfill({ status: 204, headers: cors });
+      case 'POST /rest/v1/tasks':
+        return analyticsWrite(state.tasks, (r) => String(r.id));
+      case 'POST /rest/v1/ai_calls':
+        return analyticsWrite(state.aiCalls, (r) => String(r.id));
+      case 'POST /rest/v1/setup_events':
+        return analyticsWrite(state.setupEvents, (r) => String(r.step));
       case 'POST /rest/v1/consents':
         if (state.failConsentInsert) return json({ message: 'down' }, 500);
         state.consents.push({ ...(body as FakeState['consents'][number]), created_at: new Date().toISOString() });
@@ -136,6 +180,7 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
           consents: state.consents,
           tasks: [{ id: 't1', status: 'done' }],
           ai_calls: [],
+          setup_events: state.setupEvents,
         });
       case 'POST /functions/v1/delete-account':
         state.deleteCalls.push(body);
@@ -145,7 +190,11 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
           {
             version: state.siwcEnabled ? 12 : 11,
             etag: state.siwcEnabled ? 'e12' : 'e11',
-            config: { limits: { max_steps: 25, max_duration_ms: 180000 }, feature_flags: { siwc_enabled: state.siwcEnabled } },
+            config: {
+              limits: { max_steps: 25, max_duration_ms: 180000 },
+              feature_flags: { siwc_enabled: state.siwcEnabled },
+              ...(state.priceTable === undefined ? {} : { price_table: state.priceTable }),
+            },
           },
           200,
           { etag: state.siwcEnabled ? '"e12"' : '"e11"' },

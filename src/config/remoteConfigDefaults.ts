@@ -1,3 +1,5 @@
+import { DEFAULT_PRICE_TABLE, type PriceTable } from '../usage/prices';
+
 /**
  * Built-in remote config: used before the first fetch, offline, and whenever a server
  * value is missing or malformed. Keep in step with the seed rows in
@@ -15,8 +17,11 @@ export type RemoteConfig = {
   blocked_apps: string[];
   payment_apps: string[];
   feature_flags: Record<string, boolean>;
-  /** AI token prices for the usage screen's cost ESTIMATE (USE-2). Not app pricing. */
-  price_table: Record<string, unknown>;
+  /**
+   * AI provider token prices for the My usage screen's rough ESTIMATE of what the user's own AI provider
+   * may charge them (USE-2). Not app pricing: the app never charges anything. Validated in src/usage/prices.ts.
+   */
+  price_table: PriceTable;
   min_native_version: number;
   recommended_native_version: number;
   system_prompt_version: string;
@@ -64,7 +69,7 @@ export const REMOTE_CONFIG_DEFAULTS: RemoteConfig = {
   payment_apps: [],
   // focus_allow_open_feed_apps: owner decision QUESTIONS 9 — off: a bare "Open YouTube" is refused.
   feature_flags: { siwc_enabled: false, focus_allow_open_feed_apps: false },
-  price_table: {},
+  price_table: DEFAULT_PRICE_TABLE,
   min_native_version: 1,
   recommended_native_version: 1,
   system_prompt_version: 'm0-placeholder',

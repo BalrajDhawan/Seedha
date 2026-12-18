@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { getSupabase } from '../backend/supabase';
+import { sendNativeTestCrash, sendTestCrash } from '../crash/sentry';
 import { buildInfo } from '../config/build';
 import {
   readSavedNativeResult,
@@ -141,7 +142,11 @@ function DebugInner() {
       <Text style={ui.muted}>
         Build: {buildInfo.buildProfile} · {Platform.OS} · service {nativeAgent.isServiceEnabled() ? 'on' : 'off'}
       </Text>
-      {!!message && <Text style={[ui.body, { color: colors.primary }]}>{message}</Text>}
+      {!!message && (
+        <Text style={[ui.body, { color: colors.primary }]} testID="debug-message">
+          {message}
+        </Text>
+      )}
 
       <Text style={ui.h2}>AGT-9 background test</Text>
       <Text style={ui.muted}>
@@ -172,6 +177,20 @@ function DebugInner() {
       <TextInput style={ui.input} placeholder="What happened? (optional)" value={note} onChangeText={setNote} multiline />
       <Button title="Send debug report" onPress={sendReport} disabled={!supabase || !signedInAs} testID="send-report" />
       <Text style={ui.muted}>Sends: the log below, the last 20 screens the agent read, test results. Never API keys.</Text>
+      <Button
+        title="Send a test crash report (Sentry)"
+        secondary
+        onPress={() => setMessage(sendTestCrash() ? 'Test crash sent. It should arrive in Sentry without the name or code in it.' : 'Crash reporting is off in this build (no Sentry DSN, or consent not given).')}
+        testID="test-crash"
+      />
+      <Button
+        title="Native test crash (closes the app)"
+        secondary
+        onPress={() => {
+          if (!sendNativeTestCrash()) setMessage('Crash reporting is off in this build (no Sentry DSN, or consent not given).');
+        }}
+        testID="native-test-crash"
+      />
 
       <Text style={ui.h2}>Live log</Text>
       <Button title="Clear log" secondary onPress={clearLog} />

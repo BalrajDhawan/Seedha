@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M6 — Voice & chat: **PASS** in round 3 (`docs/review/M6-round3.md`, polish check `docs/review/M6-round3b.md`); ready for the owner to merge |
+| Current milestone | M7 — Usage & analytics: **PASS** in round 3 (`docs/review/M7-round3.md`); ready for the owner to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -13,7 +13,37 @@
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); owner merges M6, then M6 APK + Notion sync for M6; then M7 — Usage & analytics |
+| M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 (pending — connection failed); owner merges M7, then the two M7 migrations go on the hosted project and Notion sync for M7; then M8 — Updates & release prep; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
+
+## M7 — Usage & analytics (round 1)
+**Round 2 (review M7-round1: 1 MUST + 7 SHOULDs), in plain words:**
+- **The privacy texts no longer over-promise:** the policy and the "Help improve" switch now say plainly that, when you switch it on, the names and message words in your commands are shared (numbers and addresses are still removed). The crash-report paragraph says exactly what is cleaned.
+- **Crash reports are cleaned harder:** only common error words, error type names and our own error categories survive; names written as "RahulSharma", "rahul.sharma" or in file names are removed; web addresses keep only the site name. They start only after you agree on the consent screen, and nothing is sent while analytics is off (your answer to QUESTIONS 22). A "Native test crash" button on the Debug screen checks the Android side at the phone test.
+- **"Help improve" never shares** a command that mentions a password, PIN, code, OTP or CVV; spelled-out numbers ("four two nine one", "paanch sau") and spelled-out e-mail addresses are removed too.
+- **My usage** now counts the "Practice with your AI" runs and is cleared when you sign out.
+- **Prices** are labelled "rough estimates, not verified" in the server setting and on the screen (QUESTIONS 21: checking them is your task for later, HUMAN-TODO 20).
+- Admin view: tasks that never finished are counted separately and explained.
+
+**Round 3 (review M7-round2, 1 MUST):** crash reporting has one gated start (consent + analytics known on; the check is a required argument), the analytics setting is saved on the phone so a launch with analytics off never starts Sentry, and switching analytics off closes Sentry (native side after close not yet proven on a phone). Tests: `npm test` 1,713 pass, `test:web` 75/75.
+
+**Test results (M7 round 2):** tsc / lint pass; `npm test` exit 0 — **1,708 pass** (1,500 unit, 208 harness); `npm run test:web` **75/75**; `npm run test:db` pass; Kotlin JVM **87/87**; `:app:assembleDebug` pass.
+
+**Plan (developer, round 1):** USE-1 (reuse M5 token counts; one record per AI call), USE-2 (My usage screen from a usage book on the phone; price table from remote config, validated), ANL-1 (task / AI-call rows through an offline queue; "Help improve" switch), ANL-2 (setup-funnel events + owner-only SQL views), ANL-3 (Sentry behind `EXPO_PUBLIC_SENTRY_DSN`, scrubber). Files: `src/usage/`, `src/analytics/`, `src/crash/`, `src/app/usage.tsx`, `src/app/settings.tsx`, `src/agent/loop.ts`, `supabase/migrations/20261219000000_m7_analytics.sql`, `20261219000100_admin_views.sql`, `supabase/admin/`, docs.
+
+**What works now (in plain words):**
+- **My usage** (Settings → My usage): how many tasks you ran and how many AI "tokens" they used — today, the last 7 days and all time — for each AI (Gemini, OpenAI, Claude, ChatGPT plan), with a rough guess of what *your AI provider* may charge you for them. The screen says clearly that this is only an estimate of the provider's bill and that the app itself is free; there is nothing to buy anywhere. It is counted on the phone, so it works offline. The prices come from a server setting you can change without an app update (rough defaults for now — please check them, QUESTIONS 21).
+- **Usage numbers on the server**, for your admin view: one row per task (finished or not, why it failed, steps, time, tokens, AI and model, quick action, which apps were opened) and one per AI request. **Never** screen text, names, messages, codes, money amounts or keys — tests compare every row against every text on the pretend-phone screens. If the phone is offline or the server is down, the rows wait on the phone and are sent later; this can never slow down or break a task.
+- **"Help improve"** (Settings → Privacy) is now a real switch (it was only a database column before): off by default; when on, your commands are shared with numbers and addresses removed ("Set alarm # am"); switching it off deletes them.
+- **Admin view:** saved SQL queries for daily active users, tasks per user, success rate, tokens per day, top failing apps, why tasks fail, quick actions and where people drop out of setup. Run them in the Supabase dashboard → SQL Editor (`docs/ADMIN-QUERIES.md`). The app can never read them.
+- **Crash reports** with Sentry, but only once you create a Sentry project and put its address into the build (HUMAN-TODO 19). Before a report leaves the phone, names, quotes, numbers, addresses, keys and anything that looks like money are removed; no screenshots. A "Send a test crash report" button on the Debug screen lets you check.
+- The consent screen and the privacy-policy draft now mention these details (you will be asked to agree once more).
+
+**What does not work yet / not tested:** nothing ran on a real phone; the two new database migrations are not on the hosted project yet (the orchestrator applies them); crash reports are off until the Sentry DSN is set; release-build stack traces stay unreadable until source-map upload is set up (optional, later); native Android crashes rely on Sentry's own server-side scrubbing; the on-screen "analytics off" switch is M9 (OSS-7) — the server and app already honour it.
+
+**Test results (M7 round 1):** `npx tsc --noEmit` / `npm run lint` pass; `npm test` exit 0 with `GEMINI_API_KEY` set — **1,689 pass** (1,481 unit, 208 harness); `npm run test:web` **75/75**; `npm run test:db` pass (debug_reports, M1, M3, **M7** checks); Kotlin JVM **87/87**; `:app:assembleDebug` pass (with the Sentry SDK); `npm run test:live` **13/13 conclusive PASS** (17 tests). Edge Functions unchanged (no `check:functions` needed). **Needs a new APK** (Sentry native SDK); build it with the next combined phone checkpoint.
+
+**For you (owner):** QUESTIONS 21 (check the AI prices), 22 (should M9's analytics switch also stop crash reports — recommended yes); HUMAN-TODO 19 (Sentry, optional before the public beta); phone checklist "M7" section (steps 106–113) with the next combined build.
 
 ## M6 — Voice & chat (round 1)
 **Plan (developer, round 1):**
@@ -428,6 +458,9 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 44. M5 round 8 review SHOULD-3: attacker-only characters/formats still pass both layers (variation selectors, CGJ, Hangul fillers, full-width "Ｒｓ", math/Myanmar digits, "Total — 500", "₹-500"). Fix: NFKC + strip default-ignorable characters in both layers.
 45. M6: QUESTIONS 18–20 answered by the session watcher on the owner's behalf (round 2) — owner may change them at the M6 phone check.
 46. M6 review round 3b (non-blocking): after a clarifying question, actions without a recipient are matched by button label, so a *different* delete in the same app (e.g. another email) is also refused. Errs on the safe side; add a phone-checklist note if it comes up.
+47. M7 round 3 review SHOULD-1: the saved analytics setting has no user id; if the account changes without a sign-out, the old account's "on" applies until the profile loads (consent is still required). Fix with the M9 switch.
+48. M7 round 3 review SHOULD-2: `sentryOptions` in `src/crash/sentry.ts` still defaults its check to "always allowed" — remove the default.
+49. M7 round 3 review SHOULD-3 / M9: check on a phone that a native crash after `Sentry.close()` in the same run is not reported. Also: no production Sentry DSN until phone step 114 shows a clean native report (round 2 condition).
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
@@ -514,7 +547,8 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M5 round 5 review: CHANGES_REQUESTED (1 MUST, stop rule). Round 6 (extra, QUESTIONS 15): whole label judged too; review: CHANGES_REQUESTED (first-person "Note:" bypass) → handed back (QUESTIONS 16).
 - 17 Dec: owner paused payments (QUESTIONS 16). Round 7: payment tasks refused, payment apps a block list, money on screen stops the task — both layers, no exceptions; the payment classifier, checkout heuristics and money sweep removed; prompt agent-v4. Waiting for the final fresh review.
 - M5 round 7 review: CHANGES_REQUESTED (2 MUST: invisible bidi characters hid money; some payment apps' icons could be tapped). Round 8: both fixed in both layers, plus SHOULD-1–6 (split money, money words, scroll, commands, stale comment, full-command check). Waiting for the final fresh review.
+- M7 round 1 (19 Dec): usage counting per AI call, My usage with a rough AI-provider cost estimate, analytics rows (counts only) through an offline queue, Help improve switch, setup funnel + owner-only admin views, Sentry crash reports behind a DSN with a scrubber; consent / privacy draft updated. Waiting for review.
 
 ## Notion
-M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). M5 synced after the M5 merge (PR #7). Notion sync pending for M6.
+M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). M5 synced after the M5 merge (PR #7). **Notion sync pending for M6** — the Notion connection started failing (HTTP 400 on every call, even reads) after one edit. Done: README page has the M6 sentence. Still to do: architecture pages Tech stack, Overview, Folder map, Safety, App, Agent, Native module, Testing; Diagrams page (agent-loop.png, architecture.png); Milestones (M6 row: merged via PR #8, 3 rounds + polish, 2026-12-18, APK deferred; M5 row: checkpoint 3 APK c5c31fd8, owner testing 1–3); Decisions (M6 rounds 1–3 + polish; Q18/18b/19/20 answered by the session watcher on the owner's behalf); root page "Last synced: 2026-12-18 — after Milestone 6". Retry when Notion works (it may need reconnecting in the session settings).
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).

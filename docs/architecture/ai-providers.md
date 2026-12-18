@@ -6,6 +6,8 @@ Diagram: `../diagrams/chatgpt-sign-in.drawio` (+ `.png`) for the ChatGPT sign-in
 
 ## The interface (AI-6, `src/ai/types.ts`)
 `AIProvider.complete({ messages, tools, model, signal }) → { toolCall | text, usage: { inputTokens, outputTokens }, latencyMs, raw? }`
+
+M7 (USE-1): the agent loop records every answer's `usage` (the provider's own counts) and `latencyMs` per call in `TaskResult.aiCalls`; they feed My usage and the `ai_calls` table (`analytics.md`).
 - `messages`: neutral list (`system`, `user`, `assistant` with optional `toolCall`, `tool` results). `tools`: name, description, JSON schema.
 - `raw`: the provider's own data for the assistant turn (Gemini "thought signatures", Claude thinking blocks, OpenAI encrypted reasoning). The agent loop stores it on the assistant message and the same provider sends it back on the next request. Newer models reject follow-up requests without it (verified live for Gemini 3.5).
 - `signal`: STOP. Every provider passes it to `fetch` (AGT-4).

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useAiConnection } from '../ai/AiConnectionProvider';
 import { PROVIDERS } from '../ai/catalog';
 import { isAiPracticeVisible, runPractice } from '../ai/practice';
+import { startTaskTracking, trackSetupStep } from '../analytics/client';
 import { brand } from '../brand';
 import { chatTurns, pendingQuestion, planRun, statusIcon, statusWord } from '../chat/thread';
 import { runSandboxDemo } from '../agent/demo';
@@ -16,6 +17,7 @@ import type { RunOptions, TaskResult } from '../agent/loop';
 import { buildInfo } from '../config/build';
 import { getRemoteConfigClient } from '../config/RemoteConfigProvider';
 import { log } from '../debug/log';
+import { recordTaskUsage } from '../usage/store';
 import { createNativeDevice, nativeAgent } from '../native/agent';
 import { ensureNotificationPermission } from '../native/permissions';
 import { canStartAgentTask } from '../permissions/checklist';
@@ -81,6 +83,10 @@ export default function Home() {
     }, []),
   );
   const aiLabel = ai.settings.provider ? PROVIDERS[ai.settings.provider].label : null;
+  // ANL-2 setup funnel: an AI is connected (sent once per account).
+  useEffect(() => {
+    if (ai.settings.provider) trackSetupStep('ai_connected');
+  }, [ai.settings.provider]);
   const question = pendingQuestion(history, clock, dismissed);
 
   // A sample command picked on the tutorial screen (kept in memory by the app, never a link parameter).
@@ -119,6 +125,8 @@ export default function Home() {
       setResult(null);
       setStatus('Starting…');
       await ensureNotificationPermission();
+      // USE-1 / ANL-1: counts only (never screen contents); never affects the task.
+      const tracker = startTaskTracking({ command: plan.command, provider: active.provider.id, model: active.model });
       try {
         const r = await runTask({
           command: plan.command,
@@ -135,6 +143,7 @@ export default function Home() {
           // CMD-5: the chat comes to the front so the question can be answered.
           onQuestion: () => nativeAgent.showApp(askUri(false)),
         });
+        tracker.finish(r);
         setResult(r);
         setStatus('');
         setHistory(await addToHistory(AsyncStorage, text, r, Date.now(), {
@@ -236,6 +245,9 @@ export default function Home() {
       const r = active
         ? await runPractice(device, buildInfo.sandboxPackage, active, opts)
         : await runSandboxDemo(device, buildInfo.sandboxPackage, opts);
+      // USE-1 / USE-2 (review M7-round1 SHOULD-5): "Practice with your AI" spends real tokens, so it counts in
+      // My usage (on the phone only; practice runs are not sent as analytics events).
+      if (active) void recordTaskUsage(AsyncStorage, r, { provider: active.provider.id, model: active.model });
       setResult(r);
       log(`demo finished: ${r.status} ${r.error ?? ''} ${r.summary}`);
     } catch (e) {

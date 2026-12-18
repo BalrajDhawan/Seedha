@@ -185,7 +185,7 @@ describe('task history (on the phone only)', () => {
     const m = new Map<string, string>();
     return { getItem: async (k: string) => m.get(k) ?? null, setItem: async (k: string, v: string) => void m.set(k, v), m };
   };
-  const r = (summary: string): TaskResult => ({ status: 'done', summary, steps: [], usage: { inputTokens: 0, outputTokens: 0 }, durationMs: 1, promptVersion: 'v' });
+  const r = (summary: string): TaskResult => ({ status: 'done', summary, steps: [], usage: { inputTokens: 0, outputTokens: 0 }, aiCalls: [], durationMs: 1, promptVersion: 'v' });
 
   it('newest first, capped at 50, no screen contents (only the SAFE-6 action lines)', async () => {
     const s = mem();

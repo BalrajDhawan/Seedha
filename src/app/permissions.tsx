@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { trackSetupStep } from '../analytics/client';
 import { useSetup } from '../onboarding/SetupProvider';
 import { fixPermission, openMakerSettings } from '../permissions/actions';
 import { buildChecklist, isComplete, progress, type ChecklistItem, type StepState } from '../permissions/checklist';
@@ -25,6 +26,8 @@ export default function Permissions() {
   const { done, total } = progress(items);
   const a11yOn = items.find((i) => i.id === 'accessibility')?.state === 'done';
   const onboarding = setup.status !== 'done';
+  // ANL-2 setup funnel: the checklist was shown (once per account).
+  useEffect(() => trackSetupStep('setup_shown'), []);
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={ui.content} testID="permissions-screen">
