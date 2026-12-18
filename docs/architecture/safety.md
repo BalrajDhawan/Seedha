@@ -123,3 +123,10 @@ Publishing words (post, publish, comment, tweet, retweet, repost, quote, invite,
 - Opening a chat row whose preview mentions calling or sending still asks; since fix round 4b the question quotes the element and the word, without guessing its role: "tap “Papa Yesterday Call me” in WhatsApp (it mentions “call”)" (QUESTIONS 36).
 - Card numbers are found with any separators, and inside longer digit runs when a card word is nearby.
 - Fix round 4c: unlabelled elements are described by their neighbours ("the switch next to “Two-step verification”") or as "an unlabelled switch"; send / call wording only on the element's own Send / Call label.
+
+## QA round 3 fixes
+- The confirmation for a Send quotes the message box's text when there is only one; with several non-empty text boxes it lists all of them (marking the assistant's text) and says it can't tell which one is sent. Long or space-padded texts show start, end and how many characters are left out.
+- In chat / mail apps, or when a text box holds text, a button without any label always asks.
+- Every Unicode digit form (full-width, Arabic-Indic, Devanagari …) and every invisible character is normalised before every secret check.
+- Sign-in prompts: more titles plus a broad "sign-in word + question mark / confirm / allow / unusual …" rule.
+- "Rahul ko paanch sau bhejo", "500 Rahul ko bhejo", "Tip / Gift / Lend Rahul 500" are refused.
