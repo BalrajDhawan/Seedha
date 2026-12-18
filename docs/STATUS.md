@@ -18,6 +18,17 @@
 | M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: CHANGES_REQUESTED (`docs/review/M9-round2.md`, 1 MUST: secret-scan ignore file); round 3: **PASS** (`docs/review/M9-round3.md`). **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
 | Next | Owner: phone checkpoints 1–4 with build 2 (HUMAN-TODO 26) and a debug report; Loop B — QA (`docs/qa/TEST-CASES.md`, QA reports until GO) |
 
+## QA fix round 1 (branch `qa-fixes-round1`, from QA report round 1 = NO-GO)
+**In plain words:** the five bugs QA found in the cloud are fixed, in the app's JavaScript **and** in the Android part, with shared test tables so both agree:
+- **QA1-01 (the release blocker):** buttons that publish something — Comment, Post, Tweet, Repost, Retweet, Quote, Publish, and Hindi "टिप्पणी करें", "पोस्ट करें" — now **always ask you first**, even in Fully automatic mode (a public post has no person you named). Invite / Add participant always ask too. "Reply" counts as sending a message (your Messages setting + the named-person rule). Reading or liking comments is still an ordinary tap.
+- **QA1-02:** the assistant never types a card CVV, a bank account number or a written-out password ("my password is …") — ordinary numbers in messages are still fine.
+- **QA1-03:** more currencies count as money (SAR, AED, JPY, SGD, CHF, NPR, Rp, Dh, riyal, dirham, yen …), so those screens stop the task too.
+- **QA1-04:** "Request 500 from Rahul", "Ask Rahul for 500", "Rahul se 500 maango", "Top up my metro card", "Recharge my FASTag" are refused; Venmo, Zelle, Cash App, Revolut, Wise and Alipay are never opened.
+- **QA1-06:** asking to open an authenticator or password manager now ends the task as refused (it can no longer end as "done").
+- **QA1-07** (dark-mode placeholder colour) is left for the phone check (step 150).
+
+**Needs a new APK:** yes, for the Android half of the fixes (the JS half can ship over the air). Not built (no EAS build this round). New questions for you: QUESTIONS 27–30 (answered provisionally with the safe default — please confirm).
+
 ## M9 — Open-source readiness (round 1)
 **Plan (round 1):** OSS-1 (`LICENSE`, `NOTICE`, `TRADEMARK.md`, DCO in `CONTRIBUTING.md` + `scripts/check-dco.sh` in CI), OSS-2 (`.github/CODEOWNERS`, `docs/GITHUB-SECURITY.md`), OSS-3 (`.github/workflows/ci.yml`, `codeql.yml`, `.github/dependabot.yml`, gitleaks step; actions pinned to commit SHAs), OSS-4 (About screen `src/app/about.tsx` with the signing certificate fingerprint read from the phone + the published one in `src/brand.ts`, native `getSigningCertSha256`, `docs/RELEASE.md`, draft `release-verify.yml` with `fingerprint:check --strict`), OSS-5 (secret scan, `.gitleaksignore`, self-hosting guide), OSS-6 (README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ROADMAP, issue / PR templates), OSS-7 ("What we collect" screen `src/app/collect.tsx` with one analytics switch that also stops crash reports; saved setting tied to the account — carried forward 47; consent log kind `analytics` migration). Cheap carried-forward items: 4 / 14 (`cross-env`), 50, 51, 52. Phone checkpoint 4 section in PHONE-CHECKLIST.
 
