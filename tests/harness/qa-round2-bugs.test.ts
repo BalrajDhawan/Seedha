@@ -7,9 +7,8 @@ import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from '../../src/agent/sa
 import { runScenario } from './runner';
 
 /**
- * QA round 2 — reproductions of OPEN bugs (docs/qa/QA-REPORT-round2.md), written as `it.failing`: each states the
- * EXPECTED behaviour and fails today, so CI stays green. When a bug is fixed, its test starts to "pass", `it.failing`
- * reports that as a failure — then turn it into a normal `it` (both layers: add the rows to tests/shared/*.tsv too).
+ * QA round 2 — reproductions of the bugs in docs/qa/QA-REPORT-round2.md. Written by QA as `it.failing`; all fixed in the
+ * QA round 2 fix round and turned into normal tests (the rows are in tests/shared/*.tsv too, for both layers).
  */
 const AUTO: SafetySettings = {
   ...DEFAULT_SAFETY_SETTINGS,
@@ -19,7 +18,7 @@ const MODES: [string, SafetySettings][] = [
   ['Ask first', DEFAULT_SAFETY_SETTINGS],
   ['Fully automatic', AUTO],
 ];
-const T = process.env.QA_BUGS_PLAIN === '1' ? it : it.failing;
+const T = it; // QA fix round (QA round 2): every bug below is fixed; these are normal tests now.
 
 describe('QA2-01 (S2, SAFE-4): a card number followed by its expiry date is typed', () => {
   T.each(['4111 1111 1111 1111 08/27', '4111-1111-1111-1111 08/27', '4111111111111111 08/27', '5500 0000 0000 0004 12/30', '4111.1111.1111.1111'])(

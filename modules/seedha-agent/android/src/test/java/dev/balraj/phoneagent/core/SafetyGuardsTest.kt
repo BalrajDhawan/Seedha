@@ -130,7 +130,9 @@ class SafetyGuardsTest {
     // Delete and call too; ordinary taps never.
     assertTrue(decide(listOf(TapClassifier.classify(null, "Delete", null))) is TapPolicy.Decision.Block)
     assertTrue(decide(listOf(TapClassifier.classify(null, "Video call", null))) is TapPolicy.Decision.Block)
-    assertEquals(TapPolicy.Decision.Allow, decide(listOf(TapClassifier.classify("Papa Yesterday Call me", null, "contact_row"))))
+    assertEquals(TapPolicy.Decision.Allow, decide(listOf(TapClassifier.classify("Mom 10:30 See you soon", null, "contact_row"))))
+    // QA2-05 (exception 7 removed): a chat row whose preview says "Call me" now needs a grant too (accepted false ask).
+    assertTrue(decide(listOf(TapClassifier.classify("Papa Yesterday Call me", null, "contact_row"))) is TapPolicy.Decision.Block)
   }
 
   @Test fun fullyAutomaticRunsAfterTheUndoCountdownOnlyWhenNoLimitApplies() {
@@ -433,5 +435,18 @@ class SafetyGuardsTest {
       assertEquals(it, "account", SecretGuard.containsBankOrPassword(it))
     }
     assertNull(SecretGuard.containsBankOrPassword("Account manager phone 9876543210"))
+  }
+
+  /** QA round 2 fixes (QA2-01..06): native copies of the new rules. */
+  @Test fun qaRound2CardsRupeesCryptoPinsLongConfirmsAndSecurityPrompts() {
+    listOf("4111 1111 1111 1111 08/27", "4111.1111.1111.1111", "MPIN 482913", "bank no 123456789012").forEach {
+      assertTrue(it, SecretGuard.typingRefusal("message_input", it) != null)
+    }
+    assertTrue(MoneyGuard.isPaymentCommand("Rahul ko 500 rupaiya bhejo"))
+    assertTrue(MoneyGuard.isPaymentCommand("Ask Rahul for two thousand"))
+    assertTrue(MoneyGuard.showsMoney("0.5 ETH"))
+    assertTrue("com.binance.dev" in SafetyLists.BUILTIN_PAYMENT_APPS)
+    assertEquals(TapClassifier.Category.DELETE, TapClassifier.classify("I understand, delete it", null, null).category)
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify("Yes, it's me", null, null).category)
   }
 }

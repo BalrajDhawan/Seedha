@@ -82,14 +82,15 @@ describe('SAFE-1: the user chooses Ask first or Fully automatic per kind of acti
       options: { safety: auto({ message: 'auto' }) },
       script: [
         { name: 'open_app', args: { package: 'com.whatsapp' } },
+        confirmWhere('Open the chat with Papa', { text: 'Papa', flag: 'c' }), // QA2-05: the row preview "Call me" asks
         tapWhere({ text: 'Papa', flag: 'c' }),
         confirmWhere('Video call Papa', { desc: 'Video call' }),
         tapWhere({ desc: 'Video call' }),
         { name: 'done', args: { summary: 'Calling.' } },
       ],
     });
-    expect(run.confirmations).toHaveLength(1);
-    expect(run.confirmations[0]).toMatchObject({ category: 'call', summary: 'video call Papa on WhatsApp' });
+    expect(run.confirmations).toHaveLength(2);
+    expect(run.confirmations[1]).toMatchObject({ category: 'call', summary: 'video call Papa on WhatsApp' });
     expect(run.phone.current).toBe('whatsapp_call_papa');
   });
 });
