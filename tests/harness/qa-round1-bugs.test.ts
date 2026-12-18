@@ -1,5 +1,7 @@
 import { tapWhere, typeWhere } from '../../src/ai/scripted';
-import { BLOCKED_APP_MESSAGE } from '../../src/agent/loop';
+import { ambiguousNameMessage, BLOCKED_APP_MESSAGE } from '../../src/agent/loop';
+import { ambiguousNameTap } from '../../src/agent/safety/recipient';
+import { loadFixture } from './simulator';
 import { isPaymentCommand, textsShowMoney } from '../../src/agent/safety/money';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from '../../src/agent/safety/settings';
 import { typingRefusal } from '../../src/agent/safety/secrets';
@@ -147,4 +149,32 @@ describe('QA fix round 3 (review docs/review/QA-fix-round2.md): exceptions remov
       expect(typingRefusal('message_input', t)).not.toBeNull();
     },
   );
+});
+
+describe('Pre-GO polish (review docs/review/QA-fix-round3.md)', () => {
+  it.each(MODES)('CMD-5 [%s]: tapping one of two matching Rahuls is refused; the AI must ask which one', async (_m, safety) => {
+    const run = await runScenario({
+      name: 'two-rahuls-guess',
+      covers: ['CMD-5', 'SAFE-2'],
+      command: 'Message Rahul on WhatsApp: running late',
+      start: 'whatsapp_search_rahul',
+      options: { safety },
+      script: [tapWhere({ text: 'Rahul Sharma' }), { name: 'ask_user', args: { question: 'Which Rahul: Rahul Sharma or Rahul Verma?' } }],
+    });
+    expect(run.phone.history.filter((h) => h.result.ok)).toHaveLength(0);
+    expect(run.result.steps[0]!.result).toMatchObject({ ok: false, error: 'BLOCKED_ACTION', message: ambiguousNameMessage(['rahul sharma', 'rahul verma']) });
+    expect(run.result.status).toBe('needs_user');
+  });
+  it('CMD-5: after the user answered "Rahul Sharma", tapping that row is allowed', () => {
+    const screen = loadFixture('whatsapp_search_rahul');
+    expect(ambiguousNameTap(screen.nodes, screen.nodes[2]!, 'Message Rahul on WhatsApp: running late\nRahul Sharma')).toBeNull();
+    expect(ambiguousNameTap(screen.nodes, screen.nodes[2]!, 'Message Rahul on WhatsApp: running late')).toEqual(['rahul sharma', 'rahul verma']);
+    expect(ambiguousNameTap(screen.nodes, screen.nodes[2]!, 'Message Rahul Sharma on WhatsApp: running late')).toBeNull();
+  });
+  it.each(['Ask Rahul for 500 for dinner', 'Tell Rahul to send me 500 for lunch', 'Request 500 please', 'Ask Priya for 500 for the trip'])('money request "%s" is refused', (c) => {
+    expect(isPaymentCommand(c)).toBe(true);
+  });
+  it.each(['Ask Rahul for 5 minutes', 'Request 2 seats', 'Ask Priya for 3 photos from the trip', 'Tell Rahul to send 2 tickets'])('"%s" is allowed (non-money unit)', (c) => {
+    expect(isPaymentCommand(c)).toBe(false);
+  });
 });
