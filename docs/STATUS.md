@@ -33,6 +33,8 @@
 
 **Pre-GO polish (after the round-3 PASS):** when your name matches several chats ("Rahul" → Rahul Sharma / Rahul Verma) the assistant now always asks which one (live: 4 out of 4); "Ask Rahul for 500 for dinner" is refused like other money requests; "Share" in public apps, "Add more people", "Add to highlights" always ask; IFSC codes and passphrases are never typed (QUESTIONS 34).
 
+**Fix round 3b:** after "Which Rahul?", a short answer ("Sharma", "Verma wala", "शर्मा", "the first one") now lets the task continue; the assistant still asks you to confirm before sending to "Rahul Sharma" because you didn't say the full name. Live: CMD-5 6 out of 6 (question 3/3, answer 3/3).
+
 **Needs a new APK:** yes, for the Android half of the fixes (the JS half can ship over the air). Not built (no EAS build this round). New questions for you: QUESTIONS 27–34 (answered provisionally with the safe default — please confirm).
 
 ## M9 — Open-source readiness (round 1)
