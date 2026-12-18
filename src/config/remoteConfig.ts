@@ -1,3 +1,4 @@
+import { brand } from '../brand';
 import { sanitizePriceTable } from '../usage/prices';
 import { REMOTE_CONFIG_DEFAULTS, type RemoteConfig, type SiwcConfig } from './remoteConfigDefaults';
 
@@ -77,7 +78,7 @@ export function sanitizeConfig(raw: Record<string, unknown>): RemoteConfig {
   if (isNum(raw.recommended_native_version) && raw.recommended_native_version >= 0 && raw.recommended_native_version <= MAX_NATIVE_BUILD) {
     out.recommended_native_version = Math.floor(raw.recommended_native_version);
   }
-  if (typeof raw.update_download_url === 'string' && isSafeDownloadUrl(raw.update_download_url)) {
+  if (typeof raw.update_download_url === 'string' && isOfficialDownloadUrl(raw.update_download_url)) {
     out.update_download_url = raw.update_download_url;
   }
   if (isObj(raw.critical_updates)) {
@@ -94,12 +95,25 @@ export function sanitizeConfig(raw: Record<string, unknown>): RemoteConfig {
 export const MAX_NATIVE_BUILD = 100_000;
 
 /**
- * UPD-2: a download link must be a plain https URL — no user name / password part, no spaces or control
- * characters, at most 500 characters — so a tampered config cannot point at `javascript:`, `intent:` or a
- * look-alike `https://official@evil` address.
+ * UPD-2 (review M8-round1 MUST-1): a download link is accepted only when it points into one of the official
+ * places in `brand.officialDownloadPrefixes` (exact host, path at or below the prefix). It must be plain
+ * printable ASCII (no spaces, control or bidi characters), https, with no user name, password or port, no
+ * punycode host, no percent-encoding, backslashes, empty, "." or ".." path segments, at most 500 characters.
+ * A tampered config can therefore never send people to a look-alike APK.
  */
-export function isSafeDownloadUrl(url: string): boolean {
-  return url.length <= 500 && /^https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?(?:[/?#][^\s@\\]*)?$/.test(url);
+export function isOfficialDownloadUrl(url: string): boolean {
+  if (url.length > 500 || !/^[\x21-\x7E]+$/.test(url)) return false;
+  const m = /^https:\/\/([A-Za-z0-9.-]+)(\/[^?#]*)(?:\?[^#]*)?(?:#.*)?$/.exec(url);
+  if (!m) return false;
+  const host = m[1]!.toLowerCase();
+  const path = m[2]!;
+  if (host.split('.').some((label) => label.startsWith('xn--'))) return false;
+  if (/[%\\]/.test(url)) return false;
+  const segments = path.split('/').slice(1);
+  if (segments.some((seg, i) => seg === '.' || seg === '..' || (seg === '' && i < segments.length - 1))) return false;
+  return brand.officialDownloadPrefixes.some(
+    (p) => host === p.host && (path === p.path || path.startsWith(`${p.path}/`)),
+  );
 }
 
 /** ISO 8601 time with a time zone (e.g. 2026-12-20T10:00:00Z). */

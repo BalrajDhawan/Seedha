@@ -42,7 +42,7 @@ const UPDATES_URL = EAS_PROJECT_ID ? `https://u.expo.dev/${EAS_PROJECT_ID}` : un
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: brand.displayName,
-  owner: 'balrajdhawan',
+  owner: brand.expoOwner,
   slug: brand.slug,
   version: APP_VERSION,
   orientation: 'portrait',

@@ -8,7 +8,7 @@ import { installFakeBackend, signIn } from './fakeBackend';
  * (UPD-1: over-the-air updates are off in web / development builds). The installed native build number is
  * pretended through the native mock (`nativeBuild`), since the web build has none.
  */
-const DOWNLOAD = 'https://expo.dev/accounts/example/projects/example/builds/abc';
+const DOWNLOAD = 'https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/abc-123';
 
 async function pretendBuild(page: Page, nativeBuild: number) {
   await page.addInitScript((n) => {
@@ -61,11 +61,11 @@ test('UPD-2: blocked before sign-in too, without export / delete (nothing to exp
   await expect(page.getByTestId('update-download-url')).toContainText('https://github.com/');
 });
 
-test('UPD-2: an unsafe download link from the server is ignored', async ({ page }) => {
+test('UPD-2: a download link outside the official places is ignored (review M8-round1 MUST-1)', async ({ page }) => {
   await pretendBuild(page, 1);
-  await installFakeBackend(page, { remoteExtra: { min_native_version: 2, update_download_url: 'javascript:alert(1)' } });
+  await installFakeBackend(page, { remoteExtra: { min_native_version: 2, update_download_url: 'https://github.com.evil.io/BalrajDhawan/Seedha/releases' } });
   await page.goto('/');
-  await expect(page.getByTestId('update-download-url')).toContainText('https://github.com/');
+  await expect(page.getByTestId('update-download-url')).toHaveText('https://github.com/BalrajDhawan/Seedha/releases/latest');
 });
 
 test('UPD-2: a recommended build shows a banner; "Not now" hides it until a newer one is recommended', async ({ page }) => {
