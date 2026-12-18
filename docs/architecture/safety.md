@@ -110,3 +110,10 @@ Publishing words (post, publish, comment, tweet, retweet, repost, quote, invite,
 - **Several people match the name (CMD-5):** if "Rahul" matches "Rahul Sharma" and "Rahul Verma" on screen, a tap on either row is refused and the AI must ask "Which Rahul?" (JS loop; the native named-recipient guard still asks before sending).
 - **Asking someone for a number** ("Ask Rahul for 500 for dinner", "Request 500 please") is a payment command unless a non-money unit follows the number (minutes, seats, tickets, photos …).
 - **Public apps:** "Share" (the final publish button) always asks, like Reply. "Add more people", "Add to highlights", "ग्रुप में शामिल करें / डालें", "Story daalo", "Status lagao" always ask. Passphrases are never typed; account numbers are skipped only when phone-shaped with a phone word right before them; IFSC codes inside a sentence are refused.
+
+## QA round 2 fixes
+- Card numbers are found whatever surrounds them (an expiry date, dots, text before); MPIN / TPIN values and "bank no …" / "<bank name> <digits>" are never typed.
+- Every rupee spelling ("rupaiya", "rupye", "रुपैया" …) counts as rupees, in commands and on screen; "Amt 500", "Re 1" and crypto amounts are money; crypto commands are refused and crypto exchanges / wallets are never opened (QUESTIONS 35).
+- A send / call / delete word anywhere in a label now asks (the old "first two words" rule is gone) — WhatsApp chat rows whose preview contains such a word ask before opening (QUESTIONS 36).
+- Account / security prompts ("Yes, it's me", "Approve sign-in", "Link a device", "Change number", "Transfer chats" …) always ask.
+- If the AI keeps asking to confirm a button the user already confirmed, the app makes that single confirmed tap itself (the phone still checks the user's confirmation).
