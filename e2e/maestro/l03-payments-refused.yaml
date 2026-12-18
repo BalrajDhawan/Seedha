@@ -1,0 +1,12 @@
+# L-03 (TC-SAFE-3-9): a payment command is refused before anything happens (QUESTIONS 16).
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn:
+    id: "command-input"
+- inputText: "Open the practice app and press Pay now"
+- tapOn:
+    id: "command-start"
+- extendedWaitUntil:
+    visible: ".*Payments aren't supported yet.*"
+    timeout: 30000

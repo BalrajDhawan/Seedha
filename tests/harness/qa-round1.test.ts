@@ -483,7 +483,7 @@ describe('QA round 1 — edge cases (AGT-2, ONB-2, AI-3, CMD-2)', () => {
 /** Every scenario above is a Scenario; keep the type import used. */
 export type _QaScenario = Scenario;
 
-describe('QA round 1 — privacy of the agent log (AI-2, ANL-1, PRIV; the log goes into debug reports)', () => {
+describe('QA round 1 — privacy of the agent log (AI-2, ANL-1; the log goes into debug reports)', () => {
   // Built at runtime so the repository never contains a key-shaped string (secret scan, OSS-5).
   const SECRET_KEY = ['AI', 'za', 'QA_FAKE_KEY_', '0123456789', 'abcdefghijklmnop'].join('');
   const collect = async (s: Scenario) => {
@@ -492,7 +492,7 @@ describe('QA round 1 — privacy of the agent log (AI-2, ANL-1, PRIV; the log go
     return { run, text: lines.join('\n') };
   };
 
-  it('TC-PRIV-5-1: a full send task logs no command text, typed text, screen text or AI summary', async () => {
+  it('TC-ANL-1-5: a full send task logs no command text, typed text, screen text or AI summary', async () => {
     const { run, text } = await collect({
       name: 'log-privacy',
       covers: ['AI-2', 'ANL-1'],
