@@ -318,6 +318,9 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
     /** The fresh go-ahead came from Fully automatic (no native grant to renew). */
     let automaticConfirm = false;
     let repeatedConfirmations = 0;
+    /** QA2-07: guarded actions the loop tapped itself because the AI kept re-asking; asking for them again is refused. */
+    const autoTapped = new Map<string, string>();
+    let repeatsAfterAutoTap = 0;
     /** Elements the native guard said need the user's confirmation (fully automatic not possible there). */
     const mustAsk = new Set<string>();
     /** FOCUS-1: `back` landed on a feed app's feed; only search may be tapped there. */
@@ -452,6 +455,27 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             record(blocked('Too many confirmation requests.'));
             return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
           }
+          if (target && fresh && repeatedConfirmations >= 1) {
+            // QA2-07 (AGT-2 / U5): the AI was already told "Already confirmed. Tap it now" and asks AGAIN for the
+            // same element. The loop does the single confirmed tap itself, through the normal tap path: decideTap,
+            // the one-tap rule, and the native guard, which still checks the user's grant for exactly this element
+            // (no renewal here: the grant this screen read carries is used, exactly as for the AI's own tap).
+            repeatedConfirmations += 1;
+            confirmedAtStep = step - 1;
+            stepDetail = `${activityLabel(target)} — tapped by the app after your confirmation`;
+            const outcome = await act({ name: 'tap', args: { index: target.i } }, screen, step);
+            record(outcome.result);
+            const last = guardedDone.at(-1);
+            if (outcome.result.ok && last) autoTapped.set(last.key, last.note);
+            if (outcome.end) return finish(outcome.end.status, outcome.end.summary, outcome.end.error);
+            messages.push({
+              role: 'tool',
+              name: call.name,
+              content: JSON.stringify({ ...outcome.result, note: `Already confirmed, so the app tapped index ${target.i} for you. Look at the new screen; do not ask again.` }),
+            });
+            if (outcome.result.ok) await waitOrStop(device.waitForChange(1500));
+            continue;
+          }
           const renewed =
             fresh && (automaticConfirm || (await (device.renewConfirmation?.(screen.sid, target!.i) ?? Promise.resolve(false)).catch(() => false)));
           if (target && fresh && renewed) {
@@ -484,6 +508,21 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             // SAFE-3: a payment button is never pressed, so there is nothing to confirm.
             record(blocked(PAYMENT_MESSAGE));
             return finish('failed', PAYMENT_MESSAGE, 'BLOCKED_ACTION');
+          }
+          if (d.action === 'guarded') {
+            // QA2-07: the loop already did this exact action for a confused AI; never ask the user for it again.
+            const doneNote = autoTapped.get(doneKey(d.category, screen.pkg, d.recipient, elementLabel(target)));
+            if (doneNote !== undefined) {
+              repeatsAfterAutoTap += 1;
+              if (repeatsAfterAutoTap >= MAX_REPEATED_CONFIRMATIONS) {
+                record(blocked('Already done.'));
+                return finish('done', `Done: ${doneNote}.`);
+              }
+              const r = blocked(`Already done in this task: ${doneNote}. Do not do it again; call done.`);
+              record(r);
+              messages.push({ role: 'tool', name: call.name, content: JSON.stringify(r) });
+              continue;
+            }
           }
           if (d.action === 'guarded' && !d.needsConfirm && !mustAsk.has(targetKey)) {
             // SAFE-1 Fully automatic: the user chose not to be asked for this kind of action.
