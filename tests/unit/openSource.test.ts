@@ -118,9 +118,11 @@ describe('OSS-7: an unconfirmed "off" reaches the server at the next launch', ()
   it('the sender loads the saved copy first, keeps "off" against the server\'s "on", and saves it there', async () => {
     await AsyncStorage.setItem(FLAGS_KEY, JSON.stringify({ userId: A, analyticsEnabled: false, shareCommandText: false, pending: true }));
     const updates: unknown[] = [];
+    const consents: unknown[] = [];
     let failUpdate = true;
     const sb = {
-      from: () => ({
+      from: (table: string) => ({
+        insert: async (row: unknown) => (table === 'consents' && consents.push(row), { error: null }),
         update: (row: unknown) => ({ eq: async () => (updates.push(row), { error: failUpdate ? { message: 'offline' } : null }) }),
         select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { analytics_enabled: true, share_command_text: false }, error: null }) }) }),
       }),
@@ -135,6 +137,8 @@ describe('OSS-7: an unconfirmed "off" reaches the server at the next launch', ()
     expect(await sender.flags(A)).toEqual({ analyticsEnabled: false, shareCommandText: false });
     expect(updates).toHaveLength(2);
     expect(updates[1]).toMatchObject({ analytics_enabled: false });
+    // MUST-1 (review M9-round1): the confirmed "off" is logged as a consent record too, once.
+    expect(consents).toEqual([{ kind: 'analytics', version: expect.any(String), accepted: false }]);
     expect(flagStore.isPending()).toBe(false);
     expect(analyticsKnownOn()).toBe(false);
     flagStore.clear();
@@ -219,6 +223,16 @@ describe('OSS-7: "What we collect" lists every column the app sends', () => {
     const task = taskEndRow(meta, { status: 'done', summary: '', steps: [], usage: { inputTokens: 1, outputTokens: 1 }, aiCalls: [], durationMs: 1, promptVersion: 'agent-v5' }, 1);
     const calls = aiCallRows(meta, [{ provider: 'gemini', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: 1, at: 1 }], () => 'id');
     for (const col of [...Object.keys(task), ...Object.keys(calls[0]!), 'user_id', 'step', 'created_at']) expect(listed).toContain(col);
+  });
+
+  it('the device row: every column it sends is listed (review M9-round1 SHOULD-4)', () => {
+    const src = read('src/backend/device.ts');
+    const upsert = src.slice(src.indexOf(".from('devices').upsert("), src.indexOf('onConflict'));
+    const cols = [...upsert.matchAll(/^\s+([a-z_]+):/gm)].map((m) => m[1]);
+    expect(cols).toEqual(expect.arrayContaining(['install_id', 'platform', 'last_seen_at']));
+    const device = ALWAYS.find((i) => i.id === 'device')!;
+    for (const c of cols) expect(device.columns).toContain(c);
+    expect(LEGAL_TEXTS.privacy).toContain('when the app was last opened');
   });
 
   it('matches the privacy policy and the analytics page', () => {

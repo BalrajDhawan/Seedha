@@ -5,7 +5,7 @@ import { installFakeBackend, signIn } from './fakeBackend';
 /**
  * M9 OSS-7 on the web build: "What we collect" lists what is sent, and its ONE switch turns usage numbers and
  * crash reports off (saved on the account + logged as a consent record), from Settings and from the consent
- * screen; an "off" that could not be saved stays off on the phone and reaches the server later.
+ * screen; an "off" that could not be saved stays off on the phone and reaches the server later (profile + consent record).
  */
 test('OSS-7: Settings → What we collect: the list and one switch (off and on again)', async ({ page }) => {
   const state = await installFakeBackend(page);
@@ -68,6 +68,8 @@ test('OSS-7: offline "off" stays off on the phone and is saved on the server at 
   await page.reload();
   await expect.poll(() => state.profile.analytics_enabled).toBe(false);
   await expect(page.getByTestId('analytics-value')).toHaveText('Off');
+  // The withdrawal is logged as a consent record when the server confirms it (review M9-round1 MUST-1).
+  await expect.poll(() => state.consents.filter((c) => c.kind === 'analytics').map((c) => c.accepted)).toEqual([false]);
 });
 
 test('OSS-7: signed out, the screen only explains (nothing is sent)', async ({ page }) => {

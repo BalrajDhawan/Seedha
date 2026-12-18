@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import type { TaskResult } from '../agent/loop';
 import { randomUuid } from '../ai/siwc/pkce';
 import { registerLocalWiper } from '../backend/account';
+import { saveAnalyticsEnabled } from '../backend/privacyChoices';
 import { getSupabase } from '../backend/supabase';
 import { brand } from '../brand';
 import { buildInfo } from '../config/build';
@@ -56,8 +57,14 @@ export function supabaseSender(sb: SupabaseClient): Sender {
       // OSS-7: an "analytics off" the server has not confirmed yet wins; try to save it there now.
       const local = flagStore.current();
       if (flagStore.isPending() && flagStore.currentUser() === userId && local) {
-        const { error } = await sb.from('profiles').update({ analytics_enabled: local.analyticsEnabled, updated_at: new Date().toISOString() }).eq('id', userId);
-        if (!error) flagStore.confirmSynced(userId);
+        // The same two requests as the online switch (review M9-round1 MUST-1): the profile, then the consent
+        // record of kind `analytics` — withdrawing is the record that matters most.
+        try {
+          await saveAnalyticsEnabled(sb, userId, local.analyticsEnabled);
+          flagStore.confirmSynced(userId);
+        } catch {
+          // still offline: stays pending, retried at the next read
+        }
         return local;
       }
       const { data, error } = await sb.from('profiles').select('share_command_text, analytics_enabled').eq('id', userId).maybeSingle();

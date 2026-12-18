@@ -1,7 +1,7 @@
 /**
  * OSS-7: the exact list shown on the "What we collect" screen. Kept as data next to the row builders
  * (src/analytics/events.ts) so a unit test can prove that every column the app sends is listed here
- * (tests/unit/whatWeCollect.test.ts). Must match docs/architecture/analytics.md and the privacy policy.
+ * (tests/unit/openSource.test.ts, "What we collect lists every column"). Must match docs/architecture/analytics.md and the privacy policy.
  */
 export type CollectItem = {
   id: string;
@@ -78,7 +78,8 @@ export const ALWAYS: CollectItem[] = [
   {
     id: 'device',
     title: 'This phone',
-    details: ['a random install id, phone maker and model, Android version, app version'],
+    details: ['a random install id, the platform (Android), phone maker and model, Android version, app version, and when the app was last opened'],
+    columns: ['user_id', 'install_id', 'platform', 'os_version', 'model', 'manufacturer', 'app_version', 'last_seen_at'],
     where: 'our server (table "devices")',
   },
 ];

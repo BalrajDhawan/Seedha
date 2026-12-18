@@ -32,5 +32,9 @@ export async function setShareCommandText(sb: SupabaseClient, userId: string, on
 export async function saveAnalyticsEnabled(sb: SupabaseClient, userId: string, on: boolean): Promise<void> {
   const { error } = await sb.from('profiles').update({ analytics_enabled: on, updated_at: new Date().toISOString() }).eq('id', userId);
   if (error) throw new Error('Could not save your choice. Check your connection and try again.');
-  await sb.from('consents').insert({ kind: 'analytics', version: CONSENT_VERSION, accepted: on });
+  try {
+    await sb.from('consents').insert({ kind: 'analytics', version: CONSENT_VERSION, accepted: on });
+  } catch {
+    // best effort: the profile already holds the choice
+  }
 }

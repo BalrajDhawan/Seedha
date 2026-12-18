@@ -36,7 +36,7 @@ If you speak a command, your phone's own speech recognition service (chosen by y
 |---|---|---|
 | Account: email address, sign-in method (Google or email code). If you sign in with Google, Google shares your name, email address and profile picture with us | To log you in | Until you delete your account |
 | Consent records: what you agreed to, which version, when | To prove you agreed (required by law) | Until you delete your account |
-| Device: a random install id, phone model, Android version, app version | To support the app on your phone | Until you delete your account |
+| Device: a random install id, platform (Android), phone maker and model, Android version, app version, and when the app was last opened | To support the app on your phone | Until you delete your account |
 | Usage numbers per task: started/finished, success or failure type, number of steps, duration, AI tokens, AI provider and model, which quick action was used, which apps were opened (their Android package names), app and assistant-instructions version | To improve the app and keep costs visible | Until you delete your account |
 | Per AI request: AI provider, model, number of tokens, how long it took | To show your usage and find slow or failing AI services | Until you delete your account |
 | Setup steps: which phone-setup steps you finished (for example "Accessibility switched on", "AI connected") and when | To see where people get stuck during setup | Until you delete your account |
