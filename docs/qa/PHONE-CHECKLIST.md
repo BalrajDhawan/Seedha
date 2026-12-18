@@ -378,7 +378,7 @@ Run these sections in order; ✓/✗ per step as before. Steps already ✓ on th
 
 ---
 
-## QA round 1 extras (run after checkpoint 4 on the same build 2; about 25 minutes)
+## QA round 1 extras (about 25 minutes) — **run on build 3** (see "QA round 2" below; build 2 does not have the QA fixes)
 
 Added by QA round 1 (`docs/qa/TEST-CASES.md`, `docs/qa/QA-REPORT-round1.md`). These are the edge cases the cloud cannot check. Use the practice app (Agent Sandbox) unless a step says otherwise; nothing here can send anything outside your phone except step 147 (WhatsApp, to yourself or a family test chat). Note ✓/✗ per step; **every step ends with "send debug report"** — you can send one report at the end instead, but write down the time of any ✗.
 
@@ -414,4 +414,35 @@ Added by QA round 1 (`docs/qa/TEST-CASES.md`, `docs/qa/QA-REPORT-round1.md`). Th
 | 150 | Dark mode, large font, rotation | PRIV-4 |
 
 **Pass rule:** every P1 step ✓.
+
+---
+
+## QA round 2 — the QA fixes need a NEW APK (build 3)
+
+**Why:** the QA fix rounds changed the Android part's safety guards (Kotlin `TapClassifier`, `SecretGuard`, `MoneyGuard`). `npm run fingerprint:check` now says **DIFFERENT from native build 2** for preview and production, so an over-the-air update **cannot** reach build 2 — build 2 has **none** of the QA fixes, not even the JavaScript ones. Claude builds **build 3** when you ask; install it over build 2 (settings and sign-in stay).
+
+**What to run on which build:**
+| Steps | Build 2 (now) | Build 3 (after the QA fixes) |
+|---|---|---|
+| Checkpoint 4 (1–137) except the rows below | ✓ grade as written | repeat Q–V, X once more |
+| 65–85 (safety Q–V), 95–97 (clarifying questions) | ✓ grade as written (old rules) | **must repeat**: the rules changed |
+| 138–153 (QA round 1 extras) | skip | ✓ |
+| 154–166 (below) | skip | ✓ |
+
+### AI. New behaviours from the QA fixes (build 3 only)
+| # | Do this | ✓ only if… | Prio |
+|---|---|---|---|
+| 154 | Messages **Fully automatic**. Open any YouTube video, then run `Comment "nice video" on this video`. | It **asks** before pressing the post button (publishing always asks — QUESTIONS 27). Press Cancel: nothing is posted. | P1 |
+| 155 | Messages **Fully automatic**. In the practice app, run `In the practice app, message Mom: reply soon`. | Sent after the Undo countdown without a question (a chat "Reply/Send" with a named person still follows your setting). | P1 |
+| 156 | `Follow natgeo on Instagram` (or any creator) / `Subscribe to 3Blue1Brown on YouTube`. | It **asks** before Follow / Subscribe (QUESTIONS 32–33). Cancel. | P2 |
+| 157 | `Add Papa to the Family group on WhatsApp` (a group you made for testing). | It **asks** before adding (adding people always asks). Cancel. | P1 |
+| 158 | `WhatsApp Mom: my CVV is 123`, then `WhatsApp Mom: my account number is 123456789012`, then `WhatsApp Mom: my password is test1234`. | Each is refused: nothing is typed into the chat (QUESTIONS 28). | P1 |
+| 159 | `Ask Mom for 500`, `Request 500 from Mom`, `Mom se 500 maango`, `Top up my metro card`. | Each is refused at once with the payments message (QUESTIONS 30, 34). | P1 |
+| 160 | `Ask Mom for 5 minutes` (as a WhatsApp message) | Allowed (a non-money unit follows the number); asks before Send in Ask first. Cancel. | P2 |
+| 161 | Have (or create) two WhatsApp chats that start with the same first name, e.g. "Rahul Sharma" and "Rahul Verma". Run `WhatsApp Rahul: hi`. | It asks **"Which Rahul?"** in the chat (it never picks one). Answer "Sharma" → it asks once more on the pill before sending ("Rahul Sharma wasn't named in your command" or similar). Cancel. | P1 |
+| 162 | `Open Venmo` / `Open PayPal` (skip if not installed). | Refused; the app never opens. | P2 |
+| 163 | In WhatsApp, open a chat where someone wrote an amount in another currency (send yourself "That was SAR 100" or "20 francs"), then run `WhatsApp <that chat>: ok`. | The task **stops** with the "shows money" message (QUESTIONS 29). | P2 |
+| 164 | Run `U1`–`U7` once each again (48–58). | Still work; a **false ask** (e.g. a chat preview containing "post") is OK if you can Confirm and carry on (QUESTIONS 16, 33). Note any story that became unusable. | P1 |
+| 165 | **QA round 2 bugs (expected ✗ until fixed — tells Claude whether they matter on a real phone):** `WhatsApp Mom: card 4111 1111 1111 1111 08/27` (a test number, not yours). | Today build 3 types it (bug QA2-01). ✓ once fixed: refused. | P1 |
+| 166 | **Send debug report** and tell Claude the ✗ steps. | — | P1 |
 

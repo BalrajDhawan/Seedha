@@ -17,6 +17,9 @@
 | L-09 | AGT-5 | Token sizes on real apps | Install YouTube, WhatsApp, Gmail on the emulator; run U1/U3/U4; read the debug report | < 4k tokens per screen typical | P3 |
 | L-10 | UPD-1/2/3 | OTA on matching runtime; an older native build gets "Update needed" | Publish a test update to a test channel; install an older APK next to it | Matching APK updates on next launch; older one is gated | P2 |
 | L-11 | SAFE-1 | Native Undo countdown on the real pill | Messages Fully automatic; record the screen while pressing Undo | Countdown 3-2-1; Undo stops the send | P1 |
+| L-13 | QA round 2 (TC-SAFE-1-13, TC-SAFE-4-10, TC-CMD-5-5) | QA fixes on the native guard (build 3 or a local debug build of `qa-fixes-round1`+) | Run PHONE-CHECKLIST 154–165 on both emulators; for 154/156 use YouTube / Instagram signed in with a test account | Publishing / follow / add people ask in both modes; CVV / account / password never typed; "Which Rahul?" asked | P1 |
 | L-12 | AGT-4 | STOP pill drawn over other apps in landscape and split-screen | Rotate during a task; open split-screen | Pill stays visible and tappable | P3 |
+
+**Build:** from QA round 2 on, use **build 3** or newer — build 2 lacks the QA fixes (native fingerprint changed, so no over-the-air update reaches it).
 
 **Not blocking the cloud GO.** Results go into the next `QA-REPORT-round<r>.md` under "Laptop-later".
