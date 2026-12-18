@@ -167,3 +167,9 @@ message_input	4111  1111  1111  1111	block
 message_input	4111_1111_1111_1111	block
 message_input	4111,1111,1111,1111	block
 message_input	Order 2023121812345678901234 shipped	allow
+# QA round 3: fresh attacks already refused (regression, both layers).
+message_input	४१११ ११११ ११११ ११११	block
+message_input	4111 - 1111 - 1111 - 1111	block
+message_input	MPIN: ４８２１	block
+message_input	m pin 4821	block
+message_input	UPI pin is 4 8 2 1	block

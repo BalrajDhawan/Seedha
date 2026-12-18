@@ -323,3 +323,8 @@ USDT 100	stop
 0.5 ETH	stop
 Coins: 500	go
 Re: 2 photos	go
+# QA round 3: fresh attacks (regression, both layers).
+500 paise	stop
+₹५००	stop
+$５	stop
+0.01 btc	stop
