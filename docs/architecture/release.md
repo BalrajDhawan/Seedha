@@ -26,7 +26,7 @@ commands; `scripts/publish-update.sh` sets it for `eas update`). With neither it
 - Neither is part of the fingerprint (Expo skips versions), so bumping them alone does not cut phones off.
 
 ## Runtime version = native fingerprint (UPD-3)
-`runtimeVersion: { policy: 'fingerprint' }`. `@expo/fingerprint` hashes: native code (`modules/seedha-agent/android`, minus its JVM tests — `.fingerprintignore`), every autolinked native package and its version, the config plugins (incl. `src/brand.ts`, which `app.config.ts` reads), the resolved app config (incl. `extra`, so **preview and production builds have different runtime versions** and an update made for one never reaches the other), icons and splash. Skipped (`fingerprint.config.js`): versions, `eas.json`, `.easignore`, autolinking paths, the npm `scripts` section and `.gitignore` — none of them change the APK.
+`runtimeVersion: { policy: 'fingerprint' }`. `@expo/fingerprint` hashes: native code (`modules/seedha-agent/android`, minus its JVM tests — `.fingerprintignore`), every autolinked native package and its version, the config plugins (incl. `src/brand.ts`, which `app.config.ts` reads), the resolved app config (incl. `extra`, so **preview and production builds have different runtime versions** and an update made for one never reaches the other), icons and splash. Skipped (`fingerprint.config.js`): versions, `eas.json`, `.easignore`, autolinking paths, `.gitignore` and **ordinary** npm scripts (`lint`, `test`, …) — none of them change the APK. **Install and build hooks still count** (review M8-round1 MUST-2): EAS Build runs `preinstall` / `install` / `postinstall` / `prepare` / `prepublish` and `eas-build-*` before prebuild and Gradle, so `fingerprint.config.js` adds their text, and every repository file they name, back as extra sources (`packageJson:lifecycleHooks`). Adding or changing one is `[native]`. (A hook that downloads something from the internet cannot be fingerprinted — don't add such hooks.)
 
 - `npm run fingerprint:against <ref>` — does this branch change the fingerprint compared with `<ref>`? (Same `package-lock.json` → checks `<ref>` out in a temporary git worktree reusing `node_modules`; different lock file → reported as a dependency change.)
 - `npm run fingerprint:check` — compares with `native-fingerprint.json`, the fingerprint recorded when the last native build was cut (`npm run fingerprint:record`). `scripts/publish-update.sh` refuses to publish when it differs.
@@ -41,7 +41,7 @@ native side checks by itself only to recover from an update that crashes at star
 
 1. Check + download in the background: 5 s after launch, when the app comes to the front (≤ every 30 min), or Settings → "Check for updates". Never while busy (`src/agent/busy.ts`).
 2. Normal update → used at the next launch (expo-updates launches the newest downloaded update for this runtime). Settings offers "Restart now".
-3. Critical update (remote config `critical_updates.<channel>` = ISO time; an update published at/after it is critical for older running code) → wait until no task runs and the app is on screen → 3-second notice → re-check busy → `reloadAsync()`. A marker that arrives after the download re-evaluates the waiting update.
+3. Critical update (remote config `critical_updates.<channel>` = ISO time; an update published at/after it is critical for older running code) → wait until no task runs and the app is on screen → 3-second notice → re-check busy and on-screen → `reloadAsync()`. Besides tasks, a restart is also held while the user is giving a command (mic listening, "Heard: … [Start]", unsent text in the command box — `beginHold` in `src/agent/busy.ts`); holds do not stop checks. A marker that arrives after the download re-evaluates the waiting update.
 4. Roll backs (`eas update:rollback`) are delivered the same way; critical if the marker is set.
 
 What an over-the-air update can and cannot do: it replaces JavaScript and assets (screens, prompts, JS safety
@@ -54,7 +54,7 @@ to `/update-needed` except legal pages, the dev Debug screen and (signed in) del
 screen itself. Installed build < `recommended_native_version` → dismissible home banner. Fail-safe: unknown
 build number (web, tests), development builds, and the built-in defaults (1 / 1 when remote config never
 arrived) never block; the last fetched config is cached, so a phone offline keeps the server's last word.
-The download link is remote config `update_download_url` (validated https) or `brand.releasesUrl`.
+The download link is remote config `update_download_url` or `brand.releasesUrl`. The remote link is accepted only inside `brand.officialDownloadPrefixes` (exact host + path prefix: this repository's GitHub releases, this project's Expo build pages), as plain printable ASCII https without user-info, port, punycode, `%`-encoding, backslashes or `.` / `..` / empty segments; anything else falls back to `brand.releasesUrl` (review M8-round1 MUST-1). Adding an official place needs an app update.
 
 ## Signing (owner's decision; OSS-4 in M9)
 The upload / signing key never enters the repository (`.gitignore`: `*.keystore`, `*.jks`); EAS-managed

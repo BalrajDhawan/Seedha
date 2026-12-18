@@ -17,6 +17,8 @@ Technical background: `docs/architecture/release.md`. Decisions: `docs/DECISIONS
 |---|---|---|
 | Anything in `src/` except `src/brand.ts`, prompts, texts, tests | over-the-air update | `[ota]` |
 | `modules/seedha-agent/android/**` (Kotlin), the config plugin, `app.config.ts` settings, `src/brand.ts`, a new or upgraded package with native code, icons / splash | new APK | `[native]` |
+| Adding or changing an **install / build hook** in `package.json` (`preinstall`, `install`, `postinstall`, `prepare`, `prepublish`, `eas-build-*`) or a file such a hook runs | new APK | `[native]` |
+| Any other npm script (`lint`, `test`, …) | neither | `[ota]` |
 | Supabase migrations / Edge Functions / remote config | neither — the server changes for everyone | `[ota]` |
 
 Not sure? Let the computer decide — it compares the "native fingerprint" (a checksum of everything native):
@@ -96,12 +98,21 @@ back by itself when an update crashes at start-up.
 3. Beta: `npx eas-cli build --platform android --profile preview` (APK, channel beta). Production:
    `--profile production` (AAB for a store) or `--profile production-apk` (APK for direct download).
    Free plan: about 30 builds a month — build at phone checkpoints only.
+   **Check before publishing any update to it:** the runtime version on the EAS build page (or in the app:
+   Settings → App updates, "runtime …") must start with the same characters as the `hash` for that profile in
+   `native-fingerprint.json`. If it differs, something native changed between recording and building: record
+   again from the commit that was built, and do not publish updates until they match.
 4. Publish the download (section 6) and record it (optional but useful) in the `app_versions` table:
    ```sql
    insert into public.app_versions (version, native_build, channel, download_url, apk_sha256, notes)
    values ('0.8.0', 2, 'beta', 'https://…', '<sha-256 of the APK>', 'Voice, crash reports, updates');
    ```
-5. Point the app's "Download" button at it (if not the default releases page):
+5. Point the app's "Download" button at it (if not the default releases page). **Only two kinds of link are
+   accepted** (built into the app, `brand.officialDownloadPrefixes` in `src/brand.ts`): this repository's GitHub
+   releases (`https://github.com/BalrajDhawan/Seedha/releases…`) and this project's Expo build pages
+   (`https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/…`). Plain https, no spaces, no `%`
+   codes. Anything else is ignored and the button shows the GitHub releases page. Another place (e.g. your own
+   website) needs a code change and an app update.
    ```sql
    update public.remote_config set value = to_jsonb('https://…'::text), version = version + 1, updated_at = now()
    where key = 'update_download_url';
@@ -136,7 +147,7 @@ update public.remote_config set value = '2', version = version + 1, updated_at =
 Rules: raise `min_native_version` **only after** the new APK can be downloaded, never above the newest
 build number, and recommend first when you can. Phones see changes within about 15 minutes (or at the next
 launch). Safety nets in the app: values that make no sense (negative, above 100,000) and unsafe links are
-ignored; with no internet the last saved values (or the built-in 1 / 1) are used, which never lock anyone out;
+ignored, and so is a download link outside the two official places (section 5); with no internet the last saved values (or the built-in 1 / 1) are used, which never lock anyone out;
 development builds and builds without a build number are never blocked.
 
 ## 8. Quick checklist
