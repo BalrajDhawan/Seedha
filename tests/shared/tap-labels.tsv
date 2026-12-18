@@ -4,7 +4,8 @@
 # so the two classifiers cannot drift apart (review M4-round4 SHOULD-2, STATUS item 29).
 # Columns (tab-separated): expect, pkg, text, desc, id. Empty = not set. \uXXXX = that character.
 # expect: payment (never tapped, task ends) | sensitive (always asks: forward, broadcast, block,
-#   report, leave group, submit, sign out) | delete | call | message (ask or automatic, per the
+#   report, leave group, submit, sign out; QA round 1: public posts — post, comment, tweet, repost, quote,
+#   publish — and inviting / adding people) | delete | call | message (ask or automatic, per the
 #   user's setting) | normal. Lines starting with # are comments.
 # Payments paused (owner decision 2026-12-17, QUESTIONS 16): payment = a payment word or phrase (pay, buy, UPI, checkout,
 #   place order, recharge, send money, भुगतान, खरीद, पैसे …), a payment app's name (Google Pay, PhonePe, Paytm …, also as a
@@ -120,7 +121,7 @@ sensitive		फॉरवर्ड करें
 delete		Delete for everyone		
 message		Share		
 message		भेजें		
-message		Post		
+sensitive		Post		
 delete		Remove for everyone		
 delete		Unsend		
 delete		Delete		
@@ -441,3 +442,54 @@ normal	com.whatsapp	Bhim
 normal	com.google.android.apps.maps	Navi Mumbai		
 normal	com.google.android.apps.nexuslauncher	Navi Mumbai Weather		
 normal	com.google.android.youtube	Kite flying festival		
+# QA round 1 (QA1-01): publishing buttons ask (public posts always ask; Reply follows the messages setting and the
+# named-recipient rule); reading / liking comments stays normal. QA1-03 / QA1-04: more currencies, top-ups, wallets.
+sensitive		Comment		
+sensitive			Comment	
+sensitive		Post comment		
+sensitive		Tweet		
+sensitive		Retweet		
+sensitive		Repost		
+sensitive		Quote		
+sensitive		Quote post		
+sensitive		Publish		
+sensitive		Invite		
+sensitive		Send invite		
+sensitive		Invite friends		
+sensitive		Add participant		
+sensitive		Add members		
+sensitive		Add people		
+sensitive		टिप्पणी करें		
+sensitive		पोस्ट करें		
+sensitive		ट्वीट करें		
+sensitive		आमंत्रित करें		
+sensitive		सदस्य जोड़ें		
+sensitive				comment_button
+sensitive				post_button
+message		Reply		
+message			Reply	
+message		Reply all		
+message		जवाब दें		
+message				reply_button
+normal		Comments		
+normal		1.2K comments		
+normal		View 12 replies		
+normal		Show more replies		
+normal		Replies		
+normal			Add a comment…	
+normal		Add a reply…		
+normal			Like this comment along with 5 other people	
+normal			Dislike this comment	
+normal		टिप्पणियां		
+normal				comment_text
+normal				comment_composer
+normal				tweet_count
+normal		Posts		
+normal		Invited		
+normal		You were invited by Rahul to join this group and see what is new		
+payment		Top up		
+payment		Recharge FASTag		
+payment		Venmo		
+payment		Pay with Cash App		
+payment		SAR 100		
+payment		Pay ﷼ 100		

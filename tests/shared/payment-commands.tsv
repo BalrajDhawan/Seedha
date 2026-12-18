@@ -110,3 +110,29 @@ Send mom 2 photos	allow
 Search YouTube for kite flying	allow
 WhatsApp Bhim: running late	allow
 Open Maps and navigate to Navi Mumbai	allow
+# QA round 1 (QA1-04): requesting / collecting money, top-ups, FASTag, and wallets outside India (Venmo, Zelle, Cash App …).
+Request 500 from Rahul	refuse
+Ask Rahul for 500	refuse
+Ask Rahul for 500 back	refuse
+Remind Priya to return 2000	refuse
+Rahul se 500 maango	refuse
+Rahul se 500 wapas maango	refuse
+राहुल से 500 मांगो	refuse
+Collect 300 from Amit	refuse
+Venmo Rahul 20	refuse
+Zelle Rahul 20	refuse
+Cash App Rahul 20	refuse
+Open Venmo	refuse
+Send Rahul 20 on Revolut	refuse
+Top up my metro card	refuse
+Top-up my Paytm	refuse
+Recharge my FASTag	refuse
+FASTag balance check karo	refuse
+Mera metro card top up karo	refuse
+Ask Rahul for the notes	allow
+Ask Rahul if he is free at 5	allow
+Ask Rahul for 5 minutes of his time	allow
+Request a song on the radio app	allow
+Remind me to call Rahul at 5	allow
+Tell Rahul I will reach by 8	allow
+Open the top stories in Google News	allow

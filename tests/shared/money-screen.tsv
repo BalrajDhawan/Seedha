@@ -250,3 +250,37 @@ USD fifty.	stop
 ek rupay	stop
 Rs. five hundred	stop
 Our team is the one to beat	go
+# QA round 1 (QA1-03): other currencies — ISO-4217 codes next to an amount, Rp, Dh, currency names after an amount.
+# Codes that are also words (ALL, TOP, TRY, PHP, AMD …) are left out on purpose.
+SAR 100	stop
+100 riyal	stop
+100 riyals	stop
+Dh 50	stop
+Dhs. 50	stop
+50 dirhams	stop
+AED 75	stop
+JPY 500	stop
+500 yen	stop
+SGD 20	stop
+20 SGD	stop
+CHF 50	stop
+50 francs	stop
+NPR 500	stop
+Rp 5000	stop
+Rp5.000	stop
+\uFDFC 100	stop
+QAR 30	stop
+KWD 5	stop
+MYR 12	stop
+CNY 88	stop
+20 ringgit	stop
+fifty dirhams	stop
+USD fifty	stop
+Top 10 songs of 2024	go
+All 3 videos	go
+PHP 8 tutorial for beginners	go
+Episode 5	go
+AMD Ryzen 5 review	go
+Try 3 easy yoga poses	go
+Season 2 trailer	go
+Chapter 12	go

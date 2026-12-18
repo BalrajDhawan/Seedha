@@ -64,7 +64,7 @@ export function decideTap(
   }
   if (cls.kind === 'normal') return { action: 'allow' };
   let category = cls.category;
-  let note: string | undefined = category === 'sensitive' ? 'Settings, forwarding and similar changes always ask.' : undefined;
+  let note: string | undefined = category === 'sensitive' ? 'Posting publicly, inviting people, forwarding, settings and similar changes always ask.' : undefined;
   // SAFE-2b: one send that reaches several chats always asks.
   if ((category === 'message' || category === 'call') && isMultiTargetScreen(screen.nodes)) {
     category = 'sensitive';

@@ -4,8 +4,8 @@ import type { ScreenSnapshot } from '../screen';
 /**
  * Payments are paused (owner decision 2026-12-17, QUESTIONS 16; DECISIONS "payments paused").
  *
- *  1. A command about paying, sending money, UPI, banking, wallets, recharges, shopping orders or
- *     investing is refused before any step runs ([isPaymentCommand]). When unsure: refuse.
+ *  1. A command about paying, sending or requesting money, UPI, banking, wallets, recharges / top-ups,
+ *     shopping orders or investing is refused before any step runs ([isPaymentCommand]). When unsure: refuse.
  *  2. Payment / UPI / bank / wallet apps are never opened (src/agent/safety/lists.ts, a block list).
  *  3. Safety net: if anything on the screen looks like money (a money word or currency symbol next to
  *     an amount), the task stops and is handed back to the user ([screenShowsMoney]). Chat messages
@@ -43,6 +43,13 @@ const COMMAND_WORDS = [
   // Round 8 (review M5-round7 SHOULD-4): balances and debts; "send rahul 500" (a bare amount at the end).
   /\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\b/,
   /\b(send|give|transfer|pay)\s+\S+(\s+\S+)?\s+\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?$/,
+  // QA round 1 (QA1-04): requesting / collecting money and topping up. "Request 500 from Rahul", "Ask Rahul
+  // for 500", "Rahul se 500 maango", "राहुल से 500 मांगो", "Top up my metro card", "Recharge my FASTag".
+  /\b(top[- ]?up|topup|fastag)\b/,
+  /\b(request|requesting|requested|claim|collect|recover)\s+\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s+(back\s+)?(from|se)\b/,
+  /\b(request|ask|remind|tell)\s+\S+(\s+\S+)?\s+(for|to (pay|return|give)( me)?( back)?)\s+\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\s+(back|now|today|please|asap))?[.!]?$/,
+  /\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(wapas |vapas )?(maang\w*|mang(o|lo|na|wa\w*)|le lo|lelo)\b/,
+  /\d[\d,.]*\s?(k|हजार|लाख)?\s?(वापस )?(मांग|ले लो|लेलो)/,
 ];
 /** "Open BHIM", "launch the HDFC Bank app", "Navi kholo": a payment app's name as the whole target. */
 const OPEN_TARGET = [
@@ -52,7 +59,7 @@ const OPEN_TARGET = [
 /** Hindi words in a command that mean the same. */
 const COMMAND_WORDS_HI = [
   'भुगतान', 'पेमेंट', 'पैसे', 'पैसा', 'पैसों', 'रुपये', 'रुपए', 'रुपया', 'यूपीआई', 'बैंक', 'वॉलेट', 'वालेट', 'रिचार्ज',
-  'ट्रांसफर', 'खरीद', 'ऑर्डर', 'पे कर', 'लोन', 'ईएमआई', 'दान', 'निवेश',
+  'ट्रांसफर', 'खरीद', 'ऑर्डर', 'पे कर', 'लोन', 'ईएमआई', 'दान', 'निवेश', 'टॉप अप', 'फास्टैग',
 ].map(foldLabel);
 
 /**

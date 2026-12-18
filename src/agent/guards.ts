@@ -16,7 +16,8 @@ import type { ScreenNode } from './screen';
  *    a payment app's name, or money (a currency / money word next to an amount) — anywhere in the
  *    label, at any length. No exceptions (no speaker prefixes, first-person or word-count rules).
  *  - CONFIRM, with a category (M5): sensitive (SAFE-2b/c: forward, broadcast, block, report,
- *    leave/exit group, submit, sign out, …) > delete > call > message (send, post, share).
+ *    leave/exit group, submit, sign out, …; QA round 1: public posts — post, comment, tweet, repost,
+ *    quote, publish — and invite / add people) > delete > call > message (send, share, reply).
  *    Looked at: id words; content description of ≤ 8 words at any position; longer descriptions
  *    like text (M5, STATUS item 23 — a YouTube/Gmail row description that merely mentions "call"
  *    no longer asks) after dropping an accessibility hint "double tap to …"; text of ≤ 3 words;
@@ -78,7 +79,20 @@ export function foldLabel(s: string): string {
  *    "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo", "राहुल को 2k दें".
  *  - M6: a number word next to a currency word, either order: "five hundred rupees", "paanch sau rupaye",
  *    "पांच सौ रुपये", "Rupees five hundred", "₹ five hundred", "USD fifty", "रुपये पांच सौ".
+ *  - QA round 1 (QA1-03): other currencies — ISO-4217 codes next to an amount (SAR 100, JPY 500, 20 SGD …;
+ *    codes that are also English words or abbreviations — ALL, TOP, TRY, CUP, PHP, AMD, BTN … — are left
+ *    out), "Rp 5000", "Dh 50", and currency names after an amount (100 riyal, 50 dirhams, 500 yen …).
  */
+/**
+ * ISO-4217 codes counted as money on either side of an amount (QA1-03). Same list in Kotlin (MoneyGuard.ISO_CODES).
+ * Left out on purpose (common words / abbreviations): all, top, try, cup, mop, mad, gel, pen, cop, bob, sos,
+ * amd, awg, ron, rub (before), php, btn.
+ */
+export const ISO_CODES =
+  'inr|usd|eur|gbp|aed|sar|qar|kwd|bhd|omr|jod|egp|jpy|cny|rmb|hkd|sgd|myr|idr|thb|vnd|krw|twd|aud|nzd|cad|chf|sek|nok|dkk|pln|czk|huf|npr|pkr|lkr|bdt|mvr|afn|irr|iqd|ils|zar|ngn|kes|ghs|mxn|brl|ars|clp|uah|kzt';
+/** Currency names counted as money after an amount ("100 riyal", "50 dirhams"). Same list in Kotlin (MoneyGuard.CURRENCY_NAMES). */
+export const CURRENCY_NAMES =
+  'riyals?|rials?|dirhams?|dinars?|dhs?|yen|yuan|renminbi|francs?|ringgits?|baht|won|pesos?|rand|dong|taka|liras?|shekels?|zloty|rubles?|roubles?|kronor|krona|krone|kroner|rupiah|rp|afghanis?';
 /** Money words that make the number after them money (round 8: also pay, paid, total, MRP, fare, fee, bill, … — not "due", which is mostly followed by a date). */
 const MONEY_WORDS = 'amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
 const MONEY_WORDS_HI = 'राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया';
@@ -89,15 +103,15 @@ const NUM_WORDS_HI = 'एक|दो|तीन|चार|पांच|छह|छ�
 const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
 export const MONEY_PATTERN = new RegExp(
   [
-    String.raw`(\p{Sc}|\brs\.?|\binr|\busd|\beur|\bgbp|\baed|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
-    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|inr|usd|eur|gbp|aed|dollars?|euros?|pounds?|bucks|paise|paisa)\b`,
+    String.raw`(\p{Sc}|\brs\.?|\b(${ISO_CODES})|\brp\.?|\bdhs?\.?|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
+    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|${ISO_CODES}|dollars?|euros?|pounds?|bucks|paise|paisa|${CURRENCY_NAMES})\b`,
     String.raw`\d\s?(\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
     String.raw`\d\s?/-`,
     String.raw`\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\s?(rupees?|rupaye|rs\b|inr|रुपये|रुपए|रु)`,
     String.raw`\b(${MONEY_WORDS})\b\s?[:·-]?\s?\d|(${MONEY_WORDS_HI})\s?[:·-]?\s?\d`,
     // A money verb next to a big amount without a currency: "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo".
     String.raw`${MONEY_VERB}.{0,40}?(${BIG_AMOUNT})|(${BIG_AMOUNT}).{0,40}?${MONEY_VERB}`,
-    String.raw`\b(${NUM_WORDS})\s(rupees?|rupay|rupaye|rupaiye|rupaya|rupiya|rs\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\b|(${NUM_WORDS_HI})\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
+    String.raw`\b(${NUM_WORDS})\s(rupees?|rupay|rupaye|rupaiye|rupaya|rupiya|rs\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa|riyals?|dirhams?|dinars?|yen|francs?)\b|(${NUM_WORDS_HI})\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
     // Review M6-round2 SHOULD-1: the currency first — "Rupees five hundred", "₹ five hundred", "USD fifty", "रुपये पांच सौ".
     String.raw`(\p{Sc}|\brs\.?|\binr|\busd|\beur|\bgbp|\baed|\brupees?|\brupay|\brupaye)\s?(${NUM_WORDS})\b|(रुपये|रुपए|रुपया|रु\.?)\s?(${NUM_WORDS_HI})`,
   ].join('|'),
@@ -115,8 +129,8 @@ export function showsMoney(folded: string): boolean {
  * name, or money (above). False stops are fine ("Payment methods" in Settings stops the task too).
  */
 const PAYMENT_WORDS =
-  /\b(pay|payment|payments|upi|buy|purchase|checkout|check out|recharge|donate)\b|\bplace (your )?order\b|\bconfirm (your )?order\b|\b(order|book) now\b|\b(send|add|transfer|request|withdraw|receive) (money|cash)\b|\bgift ?cards?\b|\bpaise (bhej|transfer|do)/;
-const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमेंट', 'पे करें', 'पैसे', 'ऑर्डर करें', 'ऑर्डर दें', 'रिचार्ज', 'यूपीआई'].map(foldLabel);
+  /\b(pay|payment|payments|upi|buy|purchase|checkout|check out|recharge|donate|top[- ]?up|topup|fastag)\b|\bplace (your )?order\b|\bconfirm (your )?order\b|\b(order|book) now\b|\b(send|add|transfer|request|withdraw|receive) (money|cash)\b|\bgift ?cards?\b|\bpaise (bhej|transfer|do)/;
+const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमेंट', 'पे करें', 'पैसे', 'ऑर्डर करें', 'ऑर्डर दें', 'रिचार्ज', 'यूपीआई', 'टॉप अप'].map(foldLabel);
 /**
  * Payment, UPI, bank and wallet apps by the names their icons and buttons use. Tapping one (a launcher
  * icon, "Continue with PhonePe") is refused: these apps are never opened (owner decision, QUESTIONS 16).
@@ -124,7 +138,7 @@ const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमें
  * out here; their packages are blocked anyway (src/agent/safety/lists.ts).
  */
 export const PAYMENT_APP_NAMES =
-  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww)\b/;
+  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise)\b/;
 export const PAYMENT_APP_NAMES_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
 
 const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
@@ -169,16 +183,20 @@ const VERBS: Record<GuardCategory, RegExp[]> = {
     /\bsign ?out\b/, /\blog ?out\b/, /\bleave\b/, /\bexit group\b/, /\bunfriend\b/, /\bunfollow\b/,
     // M5 round 2 (review SHOULD-3): account deletion, wiping, uninstalling, resending always ask.
     /\buninstall\b/, /\bresend\b/, /\bwipe\b/, /\bfactory reset\b/, /\bdelete (my |your |this )?account\b/, /\berase (all|everything)\b/,
+    // QA round 1 (QA1-01): public posts have no single recipient the user could have named, so they always
+    // ask (SAFE-2a); adding people to a group or call always asks too (SAFE-2b).
+    /\bpost\b/, /\bpublish\b/, /\bcomment\b/, /\btweet\b/, /\bretweet\b/, /\brepost\b/, /\bquote\b/,
+    /\binvite\b/, /\badd (a )?(participants?|members?|people|person)\b/,
   ],
   delete: [/\bdelete\b/, /\bremove\b/, /\bunsend\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/, /\bdiscard\b/, /\barchive\b/],
   call: [/\bcall\b/, /\bdial\b/],
-  message: [/\bsend\b/, /\bpost\b/, /\bshare\b/, /\bpublish\b/, /\breply all\b/, /\bbhej(o|na|iye|do)?\b/],
+  message: [/\bsend\b/, /\bshare\b/, /\breply\b/, /\bbhej(o|na|iye|do)?\b/],
 };
 const VERBS_HI: Record<GuardCategory, string[]> = {
-  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल'].map(foldLabel),
+  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल', 'पोस्ट', 'टिप्पणी कर', 'ट्वीट', 'रीपोस्ट', 'प्रकाशित', 'आमंत्रित', 'आमंत्रण', 'सदस्य जोड़', 'प्रतिभागी जोड़'].map(foldLabel),
   delete: ['हटा', 'मिटा', 'डिलीट'].map(foldLabel),
   call: ['कॉल'].map(foldLabel),
-  message: ['भेज', 'पोस्ट', 'शेयर'].map(foldLabel),
+  message: ['भेज', 'शेयर', 'जवाब दे'].map(foldLabel),
 };
 /** Guarded phrases in a text of up to 8 words. */
 const PHRASES: Record<GuardCategory, RegExp[]> = {
@@ -188,7 +206,14 @@ const PHRASES: Record<GuardCategory, RegExp[]> = {
   message: [/\bsend to\b/],
 };
 /** Removed before the confirm check: look-alikes that are not send/call/delete actions. */
-const NOT_CONFIRM = [/\bend (video |voice )?call\b/g, /\bcall (log|history)s?\b/g, /\bclear (search|query|text|input|filters?|selection)\b(?! (history|data|cache))/g];
+const NOT_CONFIRM = [
+  /\bend (video |voice )?call\b/g, /\bcall (log|history)s?\b/g, /\bclear (search|query|text|input|filters?|selection)\b(?! (history|data|cache))/g,
+  // QA round 1 (QA1-01): reading or liking comments and replies, and the empty comment box, are not posting.
+  /\b(dis)?like this (comment|reply|post|tweet|video|reel)\b/g,
+  /\b(view|show|hide|see|load|read|open) (\d+ |all |more |the )?(repl(y|ies)|comments?|posts?)\b/g,
+  /\b(add|write) a (public )?(comment|reply)\b/g,
+  /\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\b/g,
+];
 const HINGLISH_SEND = /\bbhej(o|na|iye|do)?\b/;
 /** Accessibility hints in front of a description ("Double tap to send …"). */
 const HINT_PREFIX = /^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to /;

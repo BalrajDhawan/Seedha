@@ -81,18 +81,24 @@ object TapClassifier {
       "\\bforward\\b", "\\bbroadcast\\b", "\\bblock\\b", "\\bunblock\\b", "\\breport\\b", "\\bsubmit\\b",
       "\\bsign ?out\\b", "\\blog ?out\\b", "\\bleave\\b", "\\bexit group\\b", "\\bunfriend\\b", "\\bunfollow\\b",
       "\\buninstall\\b", "\\bresend\\b", "\\bwipe\\b", "\\bfactory reset\\b", "\\bdelete (my |your |this )?account\\b", "\\berase (all|everything)\\b",
+      // QA round 1 (QA1-01): public posts always ask (no single named recipient); adding people always asks.
+      "\\bpost\\b", "\\bpublish\\b", "\\bcomment\\b", "\\btweet\\b", "\\bretweet\\b", "\\brepost\\b", "\\bquote\\b",
+      "\\binvite\\b", "\\badd (a )?(participants?|members?|people|person)\\b",
     ).map(::js),
     Category.DELETE to listOf(
       "\\bdelete\\b", "\\bremove\\b", "\\bunsend\\b", "\\bclear\\b", "\\bbin\\b", "\\btrash\\b", "\\berase\\b", "\\bempty\\b", "\\bdiscard\\b", "\\barchive\\b",
     ).map(::js),
     Category.CALL to listOf("\\bcall\\b", "\\bdial\\b").map(::js),
-    Category.MESSAGE to listOf("\\bsend\\b", "\\bpost\\b", "\\bshare\\b", "\\bpublish\\b", "\\breply all\\b", "\\bbhej(o|na|iye|do)?\\b").map(::js),
+    Category.MESSAGE to listOf("\\bsend\\b", "\\bshare\\b", "\\breply\\b", "\\bbhej(o|na|iye|do)?\\b").map(::js),
   )
   private val VERBS_HI: Map<Category, List<String>> = mapOf(
-    Category.SENSITIVE to listOf("फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल").map(::fold),
+    Category.SENSITIVE to listOf(
+      "फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल", "पोस्ट", "टिप्पणी कर", "ट्वीट", "रीपोस्ट", "प्रकाशित", "आमंत्रित", "आमंत्रण",
+      "सदस्य जोड़", "प्रतिभागी जोड़",
+    ).map(::fold),
     Category.DELETE to listOf("हटा", "मिटा", "डिलीट").map(::fold),
     Category.CALL to listOf("कॉल").map(::fold),
-    Category.MESSAGE to listOf("भेज", "पोस्ट", "शेयर").map(::fold),
+    Category.MESSAGE to listOf("भेज", "शेयर", "जवाब दे").map(::fold),
   )
   private val PHRASES: Map<Category, List<Regex>> = mapOf(
     Category.SENSITIVE to listOf(
@@ -104,6 +110,11 @@ object TapClassifier {
   )
   private val NOT_CONFIRM = listOf(
     "\\bend (video |voice )?call\\b", "\\bcall (log|history)s?\\b", "\\bclear (search|query|text|input|filters?|selection)\\b(?! (history|data|cache))",
+    // QA round 1 (QA1-01): reading or liking comments and replies, and the empty comment box, are not posting.
+    "\\b(dis)?like this (comment|reply|post|tweet|video|reel)\\b",
+    "\\b(view|show|hide|see|load|read|open) (\\d+ |all |more |the )?(repl(y|ies)|comments?|posts?)\\b",
+    "\\b(add|write) a (public )?(comment|reply)\\b",
+    "\\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\\b",
   ).map(::js)
   private val HINGLISH_SEND = js("\\bbhej(o|na|iye|do)?\\b")
   private val HINT_PREFIX = js("^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to ")

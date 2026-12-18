@@ -33,30 +33,36 @@ object MoneyGuard {
   private const val NUM_WORDS_HI = "एक|दो|तीन|चार|पांच|छह|छः|सात|आठ|नौ|दस|बीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड"
   private const val BIG_AMOUNT = "\\d[\\d,.]*\\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\\b|लाख|करोड|हजार)|\\d{1,3}(,\\d{2,3})+\\b"
 
+  /** Same as ISO_CODES / CURRENCY_NAMES in src/agent/guards.ts (QA round 1, QA1-03: other currencies). */
+  const val ISO_CODES =
+    "inr|usd|eur|gbp|aed|sar|qar|kwd|bhd|omr|jod|egp|jpy|cny|rmb|hkd|sgd|myr|idr|thb|vnd|krw|twd|aud|nzd|cad|chf|sek|nok|dkk|pln|czk|huf|npr|pkr|lkr|bdt|mvr|afn|irr|iqd|ils|zar|ngn|kes|ghs|mxn|brl|ars|clp|uah|kzt"
+  const val CURRENCY_NAMES =
+    "riyals?|rials?|dirhams?|dinars?|dhs?|yen|yuan|renminbi|francs?|ringgits?|baht|won|pesos?|rand|dong|taka|liras?|shekels?|zloty|rubles?|roubles?|kronor|krona|krone|kroner|rupiah|rp|afghanis?"
+
   /** Same as MONEY_PATTERN in src/agent/guards.ts. */
   private val MONEY = js(
     listOf(
-      "(\\p{Sc}|\\brs\\.?|\\binr|\\busd|\\beur|\\bgbp|\\baed|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
-      "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|inr|usd|eur|gbp|aed|dollars?|euros?|pounds?|bucks|paise|paisa)\\b",
+      "(\\p{Sc}|\\brs\\.?|\\b($ISO_CODES)|\\brp\\.?|\\bdhs?\\.?|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
+      "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|$ISO_CODES|dollars?|euros?|pounds?|bucks|paise|paisa|$CURRENCY_NAMES)\\b",
       "\\d\\s?(\\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
       "\\d\\s?/-",
       "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\\s?(rupees?|rupaye|rs\\b|inr|रुपये|रुपए|रु)",
       "\\b($MONEY_WORDS)\\b\\s?[:·-]?\\s?\\d|($MONEY_WORDS_HI)\\s?[:·-]?\\s?\\d",
       "$MONEY_VERB.{0,40}?($BIG_AMOUNT)|($BIG_AMOUNT).{0,40}?$MONEY_VERB",
-      "\\b($NUM_WORDS)\\s(rupees?|rupay|rupaye|rupaiye|rupaya|rupiya|rs\\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\\b|($NUM_WORDS_HI)\\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
+      "\\b($NUM_WORDS)\\s(rupees?|rupay|rupaye|rupaiye|rupaya|rupiya|rs\\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa|riyals?|dirhams?|dinars?|yen|francs?)\\b|($NUM_WORDS_HI)\\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
       "(\\p{Sc}|\\brs\\.?|\\binr|\\busd|\\beur|\\bgbp|\\baed|\\brupees?|\\brupay|\\brupaye)\\s?($NUM_WORDS)\\b|(रुपये|रुपए|रुपया|रु\\.?)\\s?($NUM_WORDS_HI)",
     ).joinToString("|"),
   )
 
   /** Same as PAYMENT_WORDS / PAYMENT_WORDS_HI in src/agent/guards.ts. */
   private val PAYMENT_WORDS = js(
-    "\\b(pay|payment|payments|upi|buy|purchase|checkout|check out|recharge|donate)\\b|\\bplace (your )?order\\b|\\bconfirm (your )?order\\b|\\b(order|book) now\\b|\\b(send|add|transfer|request|withdraw|receive) (money|cash)\\b|\\bgift ?cards?\\b|\\bpaise (bhej|transfer|do)",
+    "\\b(pay|payment|payments|upi|buy|purchase|checkout|check out|recharge|donate|top[- ]?up|topup|fastag)\\b|\\bplace (your )?order\\b|\\bconfirm (your )?order\\b|\\b(order|book) now\\b|\\b(send|add|transfer|request|withdraw|receive) (money|cash)\\b|\\bgift ?cards?\\b|\\bpaise (bhej|transfer|do)",
   )
-  private val PAYMENT_WORDS_HI by lazy { listOf("भुगतान", "खरीद", "पेमेंट", "पे करें", "पैसे", "ऑर्डर करें", "ऑर्डर दें", "रिचार्ज", "यूपीआई").map(::fold) }
+  private val PAYMENT_WORDS_HI by lazy { listOf("भुगतान", "खरीद", "पेमेंट", "पे करें", "पैसे", "ऑर्डर करें", "ऑर्डर दें", "रिचार्ज", "यूपीआई", "टॉप अप").map(::fold) }
 
   /** Same as PAYMENT_APP_NAMES / PAYMENT_APP_NAMES_HI in src/agent/guards.ts. */
   private val PAYMENT_APP_NAMES = js(
-    "\\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\\.money|supermoney|axis bank|kotak|zerodha|groww)\\b",
+    "\\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise)\\b",
   )
   private val PAYMENT_APP_NAMES_HI by lazy { listOf("फोनपे", "पेटीएम", "गूगल पे").map(::fold) }
 
@@ -75,6 +81,12 @@ object MoneyGuard {
     "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\\b",
     "\\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\\b",
     "\\b(send|give|transfer|pay)\\s+\\S+(\\s+\\S+)?\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?$",
+    // QA round 1 (QA1-04): requesting / collecting money and topping up.
+    "\\b(top[- ]?up|topup|fastag)\\b",
+    "\\b(request|requesting|requested|claim|collect|recover)\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
+    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give)( me)?( back)?)\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|please|asap))?[.!]?$",
+    "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*)|le lo|lelo)\\b",
+    "\\d[\\d,.]*\\s?(k|हजार|लाख)?\\s?(वापस )?(मांग|ले लो|लेलो)",
   ).map(::js)
 
   /** Same as OPEN_TARGET in src/agent/safety/money.ts: group 4 / group 1 is the app named as the target. */
@@ -85,7 +97,7 @@ object MoneyGuard {
   private val COMMAND_WORDS_HI by lazy {
     listOf(
       "भुगतान", "पेमेंट", "पैसे", "पैसा", "पैसों", "रुपये", "रुपए", "रुपया", "यूपीआई", "बैंक", "वॉलेट", "वालेट", "रिचार्ज",
-      "ट्रांसफर", "खरीद", "ऑर्डर", "पे कर", "लोन", "ईएमआई", "दान", "निवेश",
+      "ट्रांसफर", "खरीद", "ऑर्डर", "पे कर", "लोन", "ईएमआई", "दान", "निवेश", "टॉप अप", "फास्टैग",
     ).map(::fold)
   }
 

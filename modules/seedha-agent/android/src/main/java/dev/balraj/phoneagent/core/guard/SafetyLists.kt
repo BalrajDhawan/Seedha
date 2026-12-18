@@ -35,6 +35,13 @@ object SafetyLists {
     "com.zerodha.kite3",
     "com.nextbillion.groww", // unverified: owner checks on phone
     "in.amazon.mShop.android.shopping", // Amazon shopping (hosts Amazon Pay; QUESTIONS 12/17)
+    // QA round 1 (QA1-04): wallets outside India
+    "com.venmo", // Venmo
+    "com.zellepay.zelle", // Zelle — unverified: owner checks on phone
+    "com.squareup.cash", // Cash App
+    "com.revolut.revolut", // Revolut
+    "com.transferwise.android", // Wise
+    "com.eg.android.AlipayGphone", // Alipay
   )
 
   /**
@@ -66,6 +73,12 @@ object SafetyLists {
     "com.zerodha.kite3" to listOf("Kite", "Kite by Zerodha"),
     "com.nextbillion.groww" to listOf("Groww"),
     "in.amazon.mShop.android.shopping" to listOf("Amazon", "Amazon Shopping", "Amazon India"),
+    "com.venmo" to listOf("Venmo"),
+    "com.zellepay.zelle" to listOf("Zelle"),
+    "com.squareup.cash" to listOf("Cash App"),
+    "com.revolut.revolut" to listOf("Revolut"),
+    "com.transferwise.android" to listOf("Wise"),
+    "com.eg.android.AlipayGphone" to listOf("Alipay", "支付宝"),
   )
 
   /** Password managers and authenticators: never opened, read or touched. */
