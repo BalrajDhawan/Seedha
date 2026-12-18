@@ -28,7 +28,7 @@ Each item has exact steps. Status: after the server deploy (the session followin
 ### 12. Legal texts — lawyer review before public release
 Your edits are in (`docs/legal/`). The texts stay marked **DRAFT** until a lawyer has looked at them, before the app goes public.
 
-### 14. Phone checkpoint 1 — ready when the builds finish
+### 14. Phone checkpoint 1 — now part of item 26 (use build 2)
 1. Open the two build pages (links in STATUS.md → "Phone checkpoint 1") on your phone and install both APKs (allow "install unknown apps" for your browser when asked).
 2. Follow `docs/qa/PHONE-CHECKLIST.md` (covers Google and email sign-in).
 3. At the end, send a debug report from the hidden Debug screen, then tell Claude.
@@ -43,7 +43,7 @@ The PRD's test for AI-5 needs a ChatGPT **Plus or Pro** account on your phone. W
 ### 17. AI keys for your own phone test (M3)
 Create a free Gemini key (the app's "How to get a key" explains it) and, if you like, OpenAI / Claude keys with a little credit. Paste them **only in the app** (Settings → AI connection) — never in chat, GitHub or a document.
 
-### 18. Phone checkpoint 2 — real tasks in YouTube, WhatsApp, Gmail (end of M4)
+### 18. Phone checkpoint 2 — real tasks in YouTube, WhatsApp, Gmail — now part of item 26 (use build 2)
 When M4 has passed review and is merged, Claude builds a new preview APK (it includes M2 + M3 + M4). Then:
 1. Install the new APK over the old one (the practice app stays as it is).
 2. Make sure YouTube, WhatsApp, Gmail, Google Maps and the Clock app are on the phone (Instagram optional). In WhatsApp, the commands use chats named "Mom" and "Papa" — use any two real names you like instead and change the commands.
@@ -64,7 +64,7 @@ The cost estimate uses rough, unverified prices (Gemini 0.10 / 0.40, OpenAI 0.25
 
 ### 21. Over-the-air updates and releases (M8) — at the next phone checkpoint, not before
 Full steps: `docs/RELEASE.md`. Nothing is published by Claude; these are yours:
-1. **Next APK = build 2.** When the combined build (M6 + M7 + M8) is made, record its fingerprint (`npm run fingerprint:record`, commit) so over-the-air updates can be checked against it. Claude can do this when you say "build it".
+1. ✅ **Build 2 made and its fingerprint recorded** (M0–M9, from main 868c463; `native-fingerprint.json`: preview `663a7a8e…` = the build's runtime version on the `beta` channel).
 2. **EAS environment for production:** before the first production build or update, add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the EAS **production** environment (same values as preview; expo.dev → project → Environment variables), otherwise a production bundle has no server.
 3. **First over-the-air test (phone checklist M8):** after build 2 is on your phone, publish a tiny beta update with `scripts/publish-update.sh beta "Test update"` (or ask Claude to prepare the change and give you the command), then follow PHONE-CHECKLIST M8.
 4. **Download link (QUESTIONS 23):** while the repository is private, set remote config `update_download_url` to the newest APK's page before raising `recommended_native_version` / `min_native_version`.
@@ -96,6 +96,22 @@ Note: the private test builds so far are signed with EAS's **preview** key; if t
 1. Turn on GitHub Pages for the public repository (Settings → Pages → Deploy from branch `main`, folder `/docs`) — or ask Claude for a tiny landing page on GitHub Pages / Vercel. It should link only to the official releases page and show the privacy policy and terms (`docs/legal/`).
 2. Then in Supabase → Authentication → URL Configuration set the **Site URL** to that page's `https://` address (never the app scheme; see item 9).
 3. Tell Claude the address so the README and the privacy policy can link to it.
+
+### 26. Phone checkpoints 1–4 in one go — build 2 is ready (all milestones M0–M9)
+One app has everything, so you can do all four checkpoints with it (it replaces the M5 build `c5c31fd8` if you haven't finished with that one).
+1. On your phone, open and install the app (version 0.9.0, build 2): https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/14293c15-7f31-4f90-9d84-9d0b722fad09
+   Keep the practice app you have; if you don't have it: https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
+   Allow "install unknown apps" for your browser when asked. Install over the old app.
+2. Add your own Gemini key in the app (AI connection screen) — type it only in the app, never in chat.
+3. Follow `docs/qa/PHONE-CHECKLIST.md` in order: checkpoint 1 sections, then "Checkpoint 2", "Checkpoint 3", the M6–M9 sections, and "Checkpoint 4 — full run-through". ✓/✗ per step is enough; note anything odd.
+4. Things to look at specially:
+   - Step 85: the list of blocked payment and bank apps — anything missing or wrong?
+   - Step 114: the Debug screen's "Native test crash" — only matters once you set up Sentry (item 19).
+   - The consent screen will ask you to agree again (the privacy draft changed) — expected.
+5. At the end, send a debug report from the hidden Debug screen (tap the version 7 times in Settings), then tell Claude.
+6. While testing, confirm or change the answers that were given on your behalf: QUESTIONS 16–17 (payments paused and its trade-offs, incl. the Amazon app being blocked), 18–20 (voice), 21–22 (prices, crash reports), 25–26 (copyright line, sign-off) — and update the PRD's SAFE-3 text for "payments paused" when you're ready.
+7. Optional: an over-the-air test (item 21 step 3) — ask Claude to prepare a tiny change first.
+8. Before going public, consider a separate project contact email instead of your personal one in `src/brand.ts` (it becomes public with the repo).
 
 ## Optional
 ### 8. Full local Supabase stack in cloud sessions
