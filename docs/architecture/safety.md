@@ -14,8 +14,8 @@ Diagram: `../diagrams/agent-loop.drawio` (safety checks and the native guard; M6
 
 **Shared tables (`tests/shared/*.tsv`)** are read by both `tests/unit/guardCorpus.test.ts` and `GuardCorpusTest.kt`:
 - `money-screen.tsv` — 287 screen texts (218 stop, 69 go) → `stop` / `go` (money detection), including chat messages about money that are marked `stop` **on purpose**, every invisible format / text-direction character between a currency and its amount, other digit scripts, and rows with several text columns (neighbouring elements, joined in order);
-- `payment-commands.tsv` — 156 commands (English, Hindi, Hinglish; 107 refuse, 49 allow) → `refuse` / `allow`;
-- `tap-labels.tsv` — 551 button labels → payment / sensitive / delete / call / message / normal;
+- `payment-commands.tsv` — 166 commands (English, Hindi, Hinglish; 112 refuse, 54 allow) → `refuse` / `allow`;
+- `tap-labels.tsv` — 563 button labels → payment / sensitive / delete / call / message / normal;
 - `tap-decisions.tsv` — 52 whole-screen decisions (incl. the home-screen icons of BHIM, HDFC Bank, Axis Mobile, PNB ONE, Navi, Amazon and Kite, and a YouTube comment button that asks even in Fully automatic) (fixture + command + setting → allow / payment / ask / auto), JS `decideTap` vs Kotlin `TapPolicy.decide`;
 - `otp-redaction.tsv`, `typing-cases.tsv`, `recipient-cases.tsv` — SAFE-4 and SAFE-2a.
 
@@ -105,3 +105,8 @@ Every step becomes one plain line ("Tapped "Send" — confirmed by you", "Typed 
 
 ## QA fix round 3: always-ask words, no look-alike exceptions
 Publishing words (post, publish, comment, tweet, retweet, repost, quote, invite, upload, go live; Hindi पोस्ट, कमेंट, कॉमेंट, टिप्पणी कर, ट्वीट, रीपोस्ट, प्रकाशित, आमंत्रित, आमंत्रण, इनवाइट, स्टोरी, स्टेटस, अपलोड), stories / status, and "add" near group / community / channel / call / chat / member / participant (either order; Hindi ऐड / जोड़ near ग्रुप, कॉल, चैट, सदस्य …) make a label **always ask, at any length and position, in both layers** (`ALWAYS_ASK`). There are no look-alike exceptions ("Post office near me" asks). Account numbers near account / a/c / acc / IFSC are refused unless a phone word sits directly before them. The complete list of remaining exception branches, each with the reason it cannot make a dangerous action silent, is in DECISIONS ("QA fix round 3").
+
+## Pre-GO polish
+- **Several people match the name (CMD-5):** if "Rahul" matches "Rahul Sharma" and "Rahul Verma" on screen, a tap on either row is refused and the AI must ask "Which Rahul?" (JS loop; the native named-recipient guard still asks before sending).
+- **Asking someone for a number** ("Ask Rahul for 500 for dinner", "Request 500 please") is a payment command unless a non-money unit follows the number (minutes, seats, tickets, photos …).
+- **Public apps:** "Share" (the final publish button) always asks, like Reply. "Add more people", "Add to highlights", "ग्रुप में शामिल करें / डालें", "Story daalo", "Status lagao" always ask. Passphrases are never typed; account numbers are skipped only when phone-shaped with a phone word right before them; IFSC codes inside a sentence are refused.
