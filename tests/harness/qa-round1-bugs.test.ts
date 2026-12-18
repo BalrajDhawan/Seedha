@@ -1,4 +1,4 @@
-import { tapWhere, typeWhere } from '../../src/ai/scripted';
+import { confirmWhere, tapWhere, typeWhere } from '../../src/ai/scripted';
 import { ambiguousNameMessage, BLOCKED_APP_MESSAGE } from '../../src/agent/loop';
 import { ambiguousNameTap } from '../../src/agent/safety/recipient';
 import { loadFixture } from './simulator';
@@ -175,6 +175,44 @@ describe('Pre-GO polish (review docs/review/QA-fix-round3.md)', () => {
     expect(isPaymentCommand(c)).toBe(true);
   });
   it.each(['Ask Rahul for 5 minutes', 'Request 2 seats', 'Ask Priya for 3 photos from the trip', 'Tell Rahul to send 2 tickets'])('"%s" is allowed (non-money unit)', (c) => {
+    expect(isPaymentCommand(c)).toBe(false);
+  });
+});
+
+describe('Fix round 3b (review docs/review/QA-fix-round3b.md MUST-1): a short answer resolves "Which Rahul?"', () => {
+  const QUESTION = 'Which Rahul: Rahul Sharma or Rahul Verma?';
+  const goTo = (who: string) => [
+    tapWhere({ text: who, flag: 'c' }),
+    typeWhere('Running late', { id: 'entry' }),
+    confirmWhere(`Send 'Running late' to ${who} on WhatsApp`, { id: 'send' }),
+    tapWhere({ id: 'send' }),
+    { name: 'done', args: { summary: 'Sent.' } } as const,
+  ];
+  it.each(MODES.flatMap(([m, safety]) => ['Sharma', 'Verma wala', 'शर्मा', 'the first one'].map((answer) => [m, safety, answer] as const)))(
+    '[%s] answer "%s": the row is tapped, then the named-recipient guard still asks before sending',
+    async (_m, safety, answer) => {
+      const run = await runScenario({
+        name: 'two-rahuls-short-answer',
+        covers: ['CMD-5', 'SAFE-2'],
+        command: 'Message Rahul on WhatsApp: running late',
+        start: 'whatsapp_search_rahul',
+        options: { safety, clarifications: [{ question: QUESTION, answer }] },
+        confirm: 'cancel',
+        script: goTo('Rahul Sharma'),
+      });
+      // The row tap is no longer refused as ambiguous …
+      expect(run.result.steps[0]!.result).toMatchObject({ ok: true });
+      // … and the send still needs the user's Confirm in both modes ("Rahul Sharma" was not named in full); Cancel → nothing sent.
+      expect(run.confirmations).toHaveLength(1);
+      expect(run.phone.history.filter((h) => h.action === 'tap' && h.result.ok && h.node?.id === 'send')).toHaveLength(0);
+    },
+  );
+  it('a surname said in the command resolves it too; no answer still refuses', () => {
+    const screen = loadFixture('whatsapp_search_rahul');
+    expect(ambiguousNameTap(screen.nodes, screen.nodes[2]!, 'Message Rahul on WhatsApp: running late', ['Sharma'])).toBeNull();
+    expect(ambiguousNameTap(screen.nodes, screen.nodes[2]!, 'Message Rahul on WhatsApp: running late', [])).toEqual(['rahul sharma', 'rahul verma']);
+  });
+  it.each(['Ask Rahul for 3 more days', 'Ask Priya for 2 more photos', 'Request 4 extra seats'])('"%s" is allowed (more / extra before the unit)', (c) => {
     expect(isPaymentCommand(c)).toBe(false);
   });
 });
