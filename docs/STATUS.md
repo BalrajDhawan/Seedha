@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M9 — Open-source readiness: round 2 built on `m9-open-source`, waiting for review (M8 PASS, merged via PR #10, 138b170) |
+| Current milestone | M9 — Open-source readiness: round 3 built on `m9-open-source`, waiting for review (M8 PASS, merged via PR #10, 138b170) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -15,7 +15,7 @@
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
 | M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
 | M8 | Round 1: CHANGES_REQUESTED (`docs/review/M8-round1.md`, 2 MUST); round 2: **PASS** (`docs/review/M8-round2.md`). Built (section "M8" below): over-the-air updates (beta / production), critical updates never mid-task, "Update needed" screen + banner, fingerprint runtime + check script, RELEASE.md. **Needs a new APK** (expo-updates; build number 2) — the combined M6 + M7 + M8 build at the next phone checkpoint |
-| M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: fixed, waiting for review. **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
+| M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: CHANGES_REQUESTED (`docs/review/M9-round2.md`, 1 MUST: secret-scan ignore file); round 3: fixed, waiting for review. **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
 | Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 + M7 (in progress); M9 — Open-source readiness, then phone checkpoint 4 with one combined APK (M6–M9); M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
 
 ## M9 — Open-source readiness (round 1)
@@ -45,6 +45,9 @@
 - **MUST-2 fixed:** the roadmap no longer promises "no paid plan". It now says the app is free in the current plan and any later paid option is your decision, outside the roadmap (PRD Phase 4–5).
 - QUESTIONS 25 / 26 answered by the session watcher on your behalf: `NOTICE` now says "Copyright 2026 Balraj Dhawan"; Apache-2.0 stays, but you confirm the licence when going public (HUMAN-TODO 24 step 8); your own commits skip the sign-off check, everyone else's are checked.
 - Also: the sign-off check can no longer be skipped by pretending to be a bot, and in your own pull requests only Claude's commits (and your email once you add it to `.github/dco-exempt-authors`, HUMAN-TODO 24 step 7) are skipped; the secret scan uses the main branch's ignore list so a pull request cannot hide its own secret; "What we collect" and the privacy policy now also list the phone's platform and "when the app was last opened"; README says the Undo countdown can be switched off; the consent version deliberately stays the same (only an opt-out was added — DECISIONS).
+
+**Round 3 (review `docs/review/M9-round2.md`, 1 MUST) — in plain words:** the secret scan could still be fooled by a pull request that added its own "ignore this" entry (gitleaks also reads that file from the checked-out code). Now the scan replaces it with the main branch's copy first, and a contributor's pull request that changes the list fails. Reproduced the trick with the pinned gitleaks image (leak hidden before, reported now). Your GitHub commit addresses are on the sign-off exempt list.
+**Test results (M9 round 3):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 with `GEMINI_API_KEY` set (1,788 pass); actionlint clean; `scan:secrets` (tree + history) clean; secrets step simulated: owner PR with a fake token + PR-added ignore entry → leak reported (exit 1); contributor PR changing `.gitleaksignore` → fails.
 
 **Test results (M9 round 2):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 with `GEMINI_API_KEY` set — **1,788 pass** (1,567 unit, 221 harness); `npm run test:web` **86/86**; `npm run test:db` pass; Kotlin JVM **89/89**; actionlint clean; `scan:secrets` (tree + history) clean; DCO script tried with a fake bot author (fails), the exempt list (skips only listed authors) and a signed commit (passes); the secrets step simulated locally (owner PR passes, a contributor PR adding `gitleaks:allow` fails).
 

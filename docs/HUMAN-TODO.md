@@ -89,7 +89,7 @@ Note: the private test builds so far are signed with EAS's **preview** key; if t
 4. Rotate anything that was ever pasted into chat or logs by mistake (Supabase service-role key, Expo token) — making a repository public also publishes its whole history.
 5. Settings → General → Danger Zone → **Change visibility → Public**.
 6. Right after: Settings → Code security → check that secret scanning + push protection and private vulnerability reporting are **on** (some only appear for public repositories).
-7. Add the email your own git commits use (`git config user.email`) to `.github/dco-exempt-authors` (or ask Claude), so your own commits pass the `dco` check without `-s`.
+7. Your GitHub addresses (`BalrajDhawan@users.noreply.github.com`, `84228622+BalrajDhawan@users.noreply.github.com`) are already in `.github/dco-exempt-authors`. If your own commits use any other email (`git config user.email`), add it there (or ask Claude), so they pass the `dco` check without `-s`.
 8. **Confirm the licence at go-public time** (QUESTIONS 25): Apache-2.0 is built (OSS-1); PRD §14 keeps Apache-2.0 vs GPL-3.0 as your decision. The copyright line "Copyright 2026 Balraj Dhawan" was chosen on your behalf by the session watcher — change `NOTICE` if you want something else.
 
 ### 25. Website: landing page, legal texts, Site URL (M9; QUESTIONS 3) — before strangers install the app
