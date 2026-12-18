@@ -56,7 +56,7 @@ object TapPolicy {
 
   /** QA3-03: chat and mail apps — same list as CHAT_MAIL_APPS in src/agent/safety/decide.ts. */
   val CHAT_MAIL_APPS: Set<String> = setOf(
-    "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.facebook.orca", "com.instagram.android", "com.google.android.gm", "com.microsoft.office.outlook", "com.Slack", "com.microsoft.teams", "com.snapchat.android", "com.discord", "jp.naver.line.android", "com.viber.voip",
+    "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.facebook.orca", "com.instagram.android", "com.google.android.gm", "com.microsoft.office.outlook", "com.Slack", "com.microsoft.teams", "com.snapchat.android", "com.discord", "jp.naver.line.android", "com.viber.voip", "com.google.android.apps.dynamite", "com.tencent.mm", "com.skype.raider", "com.imo.android.imoim", "com.truecaller", "com.jio.join", "com.kakao.talk", "org.telegram.messenger.web", "org.thunderdog.challegram",
   )
 
   fun decide(i: Input): Decision {

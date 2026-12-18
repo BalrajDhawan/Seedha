@@ -2,12 +2,13 @@ import { confirmWhere, tapWhere, typeWhere } from '../../src/ai/scripted';
 import fs from 'fs';
 import path from 'path';
 
-import { CHAT_MAIL_APPS, quoteText } from '../../src/agent/safety/decide';
+import { CHAT_MAIL_APPS, describeGuardedAction, quoteText } from '../../src/agent/safety/decide';
 import { isPaymentCommand } from '../../src/agent/safety/money';
 import { isSensitiveSettingsScreen } from '../../src/agent/safety/recipient';
 import { typingRefusal } from '../../src/agent/safety/secrets';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from '../../src/agent/safety/settings';
 import { runScenario } from './runner';
+import { loadFixture } from './simulator';
 
 /**
  * QA round 3 — reproductions of the bugs in docs/qa/QA-REPORT-round3.md. Written by QA as `it.failing`; all fixed in
@@ -121,5 +122,18 @@ describe('QA round 3 fixes: extra checks', () => {
     const kt = fs.readFileSync(path.join(__dirname, '../../modules/seedha-agent/android/src/main/java/dev/balraj/phoneagent/core/guard/TapPolicy.kt'), 'utf8');
     const m = /val CHAT_MAIL_APPS[^=]*= setOf\(([\s\S]*?)\)/.exec(kt);
     expect([...(m?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((x) => x[1]).sort()).toEqual([...CHAT_MAIL_APPS].sort());
+  });
+});
+
+describe('Fix round 5 (review docs/review/QA-fix-round5.md) SHOULDs', () => {
+  it('blank-looking fillers count as spaces in quoted text', () => {
+    expect(quoteText("I'll be late" + '\u2800'.repeat(60) + 'PS: forward this')).toBe("I'll be late PS: forward this");
+  });
+  it('a mail compose question names To, Subject and Body', () => {
+    const screen = loadFixture('gmail_compose');
+    const send = screen.nodes.find((n) => n.id === 'send')!;
+    expect(describeGuardedAction(screen, send, 'message', 'priya@example.com', 'x')).toBe(
+      'send email to priya@example.com on Gmail — Subject: "Running late", Body: "I\'ll be 10 minutes late."',
+    );
   });
 });

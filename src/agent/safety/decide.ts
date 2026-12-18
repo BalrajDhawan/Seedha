@@ -1,6 +1,7 @@
 import { classifyTapDetail, foldLabel, guardedWord, idWords, worstOf, type GuardCategory, type TapClass } from '../guards';
 import { hasFlag, type ScreenNode, type ScreenSnapshot } from '../screen';
 import { isPaymentCommand, screenShowsMoney } from './money';
+import { BLANK_FILLERS } from './secrets';
 import { findRecipient, isGroupChat, isMultiTargetScreen, isNavigationControl, isSensitiveSettingsScreen, recipientStatus, type RecipientStatus } from './recipient';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './settings';
 
@@ -44,7 +45,7 @@ export function tapTargets(screen: ScreenSnapshot, n: ScreenNode): Pick<ScreenNo
 }
 
 /** QA3-03: chat and mail apps (same list in Kotlin, TapPolicy.CHAT_MAIL_APPS; a Jest test compares them). */
-export const CHAT_MAIL_APPS: ReadonlySet<string> = new Set(['com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger', 'org.thoughtcrime.securesms', 'com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.facebook.orca', 'com.instagram.android', 'com.google.android.gm', 'com.microsoft.office.outlook', 'com.Slack', 'com.microsoft.teams', 'com.snapchat.android', 'com.discord', 'jp.naver.line.android', 'com.viber.voip']);
+export const CHAT_MAIL_APPS: ReadonlySet<string> = new Set(['com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger', 'org.thoughtcrime.securesms', 'com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.facebook.orca', 'com.instagram.android', 'com.google.android.gm', 'com.microsoft.office.outlook', 'com.Slack', 'com.microsoft.teams', 'com.snapchat.android', 'com.discord', 'jp.naver.line.android', 'com.viber.voip', 'com.google.android.apps.dynamite', 'com.tencent.mm', 'com.skype.raider', 'com.imo.android.imoim', 'com.truecaller', 'com.jio.join', 'com.kakao.talk', 'org.telegram.messenger.web', 'org.thunderdog.challegram']);
 /** The tap has nothing to read: the element and the clickable parent it falls into have no text, description or id. */
 export function isUnlabelledTap(screen: ScreenSnapshot, n: ScreenNode): boolean {
   return tapTargets(screen, n).every((t) => !(t.text ?? '').trim() && !(t.desc ?? '').trim() && !(t.id ?? '').trim());
@@ -173,7 +174,8 @@ function unlabelledContext(screen: ScreenSnapshot, target: Partial<ScreenNode>):
  * it is long, its START and its END with the number of characters left out, so a hidden tail is visible.
  */
 export function quoteText(s: string, max = 80): string {
-  const t = s.replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim();
+  // Fix round 5 (SHOULD-1): blank-looking fillers (braille blank, Hangul fillers …) count as spaces too.
+  const t = s.replace(/\p{Cf}/gu, '').replace(BLANK_FILLERS, ' ').replace(/[\s\p{Z}]+/gu, ' ').trim();
   if (t.length <= max) return t;
   const head = t.slice(0, 50);
   const tail = t.slice(-25);
@@ -194,6 +196,17 @@ function describeSend(screen: ScreenSnapshot, recipient: string, app: string, ty
   const boxes = screen.nodes.filter((x) => hasFlag(x, 'e') && !hasFlag(x, 'p') && (x.text ?? '').trim());
   if (boxes.length === 0) return null;
   const who = quoteText(recipient, 60);
+  // Fix round 5 (SHOULD-3): a mail compose screen names its fields — To, Subject, Body.
+  const named = (re: RegExp) => boxes.find((x) => re.test(fieldName(x)));
+  const to = named(/^to\b|\brecipients?\b/);
+  const subject = named(/\bsubject\b/);
+  const body = named(/\b(body|compose|message)\b/);
+  if (to && (subject || body)) {
+    const parts = [subject && `Subject: "${quoteText(subject.text!)}"`, body && `Body: "${quoteText(body.text!)}"`].filter(Boolean).join(', ');
+    const others = boxes.filter((x) => x !== to && x !== subject && x !== body);
+    const extra = others.length ? `; other text boxes: ${others.map((x) => `${fieldName(x)}: "${quoteText(x.text!)}"`).join('; ')}` : '';
+    return `send email to ${quoteText(to.text!, 60)} on ${app} — ${parts}${extra}`;
+  }
   if (boxes.length === 1) return `send "${quoteText(boxes[0]!.text!)}" to ${who} on ${app}`;
   const byAssistant = (x: ScreenNode) => (typedTexts.some((t) => quoteText(t) === quoteText(x.text!)) ? ' (typed by the assistant)' : '');
   const list = boxes.map((x) => `${fieldName(x)}: "${quoteText(x.text!)}"${byAssistant(x)}`).join('; ');
