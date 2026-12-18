@@ -50,6 +50,15 @@ When M4 has passed review and is merged, Claude builds a new preview APK (it inc
 3. Follow `docs/qa/PHONE-CHECKLIST.md` → "Checkpoint 2" (each command 3 times, ✓/✗ per run), then send a debug report from the Debug screen and tell Claude.
 4. Please also answer QUESTIONS 9 ("Open YouTube" and feeds) and 10 (calling by name without contacts access).
 
+### 19. Crash reporting with Sentry (M7, ANL-3) — optional, but needed before the public beta
+Crash reports are built but **off** until the app is built with a Sentry address (DSN). Nothing secret goes into the repo.
+1. Create a free account at https://sentry.io (Developer plan, free). Create a project: platform **React Native**, name e.g. `phone-agent`. Choose the data region you prefer (EU or US) — mention it in the privacy policy review (item 12).
+2. In the project: **Settings → Client Keys (DSN)** → copy the DSN (looks like `https://abc123@o123.ingest.sentry.io/456`). The DSN is not a password, but keep it out of GitHub anyway.
+3. In the project: **Settings → Security & Privacy**: switch on **Data Scrubber**, **Use Default Scrubbers** and **Prevent Storing of IP Addresses**; under Advanced Data Scrubbing add the rule *Mask* · *Credit card numbers* and *Password fields* (defaults). Set **Data retention** to 90 days or less (Settings → Organization if your plan offers it). This is the backstop for native Android crashes, which do not pass the app's own scrubber.
+4. Put the DSN into EAS as an environment variable for the builds that should report crashes: https://expo.dev → project `phone-agent` → **Environment variables** → Add → name `EXPO_PUBLIC_SENTRY_DSN`, value = the DSN, environments **preview** and **production**, visibility *Plain text* (it ends up inside the app anyway). Or tell Claude and it runs `eas env:create --name EXPO_PUBLIC_SENTRY_DSN --value <DSN> --environment preview --environment production --visibility plaintext`.
+5. The next build includes it. Test: the phone checklist M7 section has a crash test step.
+6. Later (optional): readable stack traces of release builds need source-map upload — a `SENTRY_AUTH_TOKEN` secret in EAS and the Sentry Expo plugin; ask Claude when you want it.
+
 ## Optional
 ### 8. Full local Supabase stack in cloud sessions
 Not needed. `supabase start` could not download some images (blocked host `pkg-containers.githubusercontent.com`, Docker Hub rate limits); tests use a lighter setup. To enable it, add `pkg-containers.githubusercontent.com` to the allowed domains.

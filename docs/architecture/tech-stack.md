@@ -18,6 +18,7 @@
 | expo-constants, expo-application, expo-device | 58 | Build profile, version, phone model for debug reports | Free |
 | @supabase/supabase-js | 2.120 | Backend client | Free |
 | @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results; first-run setup flag and display preferences (M2). **Never** AI keys or tokens (those are in expo-secure-store) | Free |
+| @sentry/react-native | 8.28 (Expo 58's pinned version) | ANL-3 crash reports, JS + native Android, only when the build has `EXPO_PUBLIC_SENTRY_DSN`; personal data scrubbed in `src/crash/scrub.ts`. Native module (autolinked) → new APK. The Sentry Expo config plugin (source-map upload) is not used yet | Sentry free plan (5k errors / month) |
 | react-native-web, react-dom | 0.21 / 19.3 | Web build for UI tests | Free |
 
 ## AI services (called from the phone, paid by the user)

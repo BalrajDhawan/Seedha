@@ -301,3 +301,20 @@ Install the M6 build over the old one. Settings → Voice and quick launch shows
 103. **Links from other apps:** in Chrome on the phone, type `phoneagent://ask?voice=1` in the address bar (or open it from a note). ✓ if the app opens the chat with the keyboard and does **not** start listening or run anything. Your own shortcut ("Speak a command") still starts listening.
 104. **Confirm once:** in Ask first mode run `WhatsApp Mom: I'll be late` (and `Video call Papa on WhatsApp`). ✓ if you are asked **once** and, after Confirm, it sends / calls without asking you a second time.
 105. **Named only in your answer (QUESTIONS 20):** Settings → Safety → Messages → Fully automatic. Run `WhatsApp my friend: test` and answer the question with a contact's full name. ✓ only if it asks you to confirm ("… was named only in your answer …") before sending. Set Messages back to Ask first afterwards.
+
+## M7 — usage, analytics and crash reports (needs a new APK built after M7 is merged — Sentry is native; run with the next combined build)
+Before: the M7 database changes must be on the server (Claude applies them), and for steps 112–113 the Sentry DSN must be set (HUMAN-TODO 19). The consent screen appears once more (its text changed): read it and agree.
+
+### AA. My usage (USE-1, USE-2)
+106. **Empty:** Settings → My usage. ✓ if Today shows "Tasks: 0" (or your earlier tasks of today), and the note at the bottom says it is only a rough guess of what your AI provider may charge and that the app is free. ✓ only if there is no "buy", "upgrade" or price for the app anywhere.
+107. **After tasks:** run `Set alarm 6:30 am` and `Search YouTube for guided meditation` with Gemini. Open My usage. ✓ if Today shows 2 tasks, the tokens are not zero, and the Gemini card shows its model and "Estimated AI provider cost: less than $0.01" (or a small amount). Switch to Last 7 days and All time: ✓ if the numbers are at least as big.
+108. **Offline:** switch on Airplane mode, run `Set alarm 7 am` (it fails with "The AI could not be reached" — fine). ✓ if My usage still opens and counts it. Switch Airplane mode off again.
+
+### AB. What the server stores (ANL-1, ANL-2) — Claude checks this part from the server
+109. **Help improve:** Settings → Privacy → "Help improve: share my commands" is **Off** at first. Switch it On, run `Set alarm 6:45 am`, then switch it Off again. Tell Claude the time; ✓ if Claude finds the task with the command as "Set alarm # am" while it was On, and the command gone after you switched it Off.
+110. **Counts only:** after a few tasks (one with WhatsApp: `WhatsApp Mom: test`, Cancel on the pill), tell Claude. ✓ if the server rows show outcome, steps, tokens, AI model, quick action and app names (e.g. `com.whatsapp`) — and no names, messages, screen text or numbers.
+111. **Setup funnel:** ✓ if `select * from admin.setup_funnel;` (Claude runs it, or you in the Supabase SQL editor — see `docs/ADMIN-QUERIES.md`) shows your account at each step you completed.
+
+### AC. Crash reports (ANL-3) — only if the Sentry DSN was set before the build
+112. **Test crash:** open the hidden Debug screen (Settings → tap the version 7×) → "Send a test crash report (Sentry)". ✓ if it says "Test crash sent" and the report shows up in Sentry within a few minutes **and** reads "Test crash from the Debug screen for …, code #" — the name "Rahul Sharma" and the code "482913" must **not** appear anywhere in it (no screen text, e-mail address or command either; only the error type, where in the code, the app version and the phone model). If it says crash reporting is off, the DSN was not in the build.
+113. **Native crash backstop:** in the Sentry project, check Settings → Security & Privacy shows Data Scrubber on (HUMAN-TODO 19, step 3).

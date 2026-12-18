@@ -16,7 +16,8 @@
 | `/display` | Text and display: large text, high contrast, voice-first home (saved on the phone) | PRIV-4 |
 | `/safety` | Safety (M5): Ask first / Fully automatic for messages, calls, deleting; Undo countdown on/off; the always-on limits; your own payment / blocked apps (Play Store link or package name). Saved on the phone (`safety.settings.v1`) | SAFE-1, SAFE-3 |
 | `/activity` | Activity log (M5): every action of the last 50 tasks, on the phone only; clear button | SAFE-6 |
-| `/settings` | Account (email, sign out), Phone and display (phone setup, sample commands, text and display), Privacy (export, delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4 |
+| `/usage` | My usage (M7): Today / Last 7 days / All time — tasks (done), AI tokens read / written, per AI provider and model, "Estimated AI provider cost" from the remote price table, and a note that this is only what the user's AI provider may charge — the app is free. Counted on the phone (`usage.book.v1`) | USE-2 |
+| `/settings` | Account (email, sign out), Usage (My usage, M7), Phone and display (phone setup, sample commands, text and display), Privacy (export, **"Help improve: share my commands" switch** (M7, off by default; saved in `profiles.share_command_text` + a `command_text` consent record), delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4, USE-2, ANL-1 |
 | `/delete-account` | Explains what is deleted, type DELETE, deletes server + phone data | PRIV-1 |
 | `/legal/privacy`, `/legal/terms` | Policy and terms from `docs/legal/*.md` | PRIV-3 |
 | `/debug` | Hidden Debug screen (dev/preview builds only) | M0 tooling |
@@ -28,7 +29,7 @@
 | Signed out | sign-in, auth-callback, settings, debug, legal | → `/sign-in` |
 | Signed in, consent unknown (loading) | consent, legal, settings, debug, delete-account | loading cover |
 | Signed in, consent needed / check failed | same as above | → `/consent` |
-| Signed in + consent given, setup flag loading | permissions, tutorial, display, voice, safety, activity, ai, ai-help, settings, legal, debug, delete-account | loading cover |
+| Signed in + consent given, setup flag loading | permissions, tutorial, display, voice, safety, activity, usage, ai, ai-help, settings, legal, debug, delete-account | loading cover |
 | Signed in + consent given, setup not finished | same as above (home is NOT reachable) | → `/permissions` |
 | Signed in + consent given + setup finished | everything | sign-in / consent / auth-callback → `/` |
 
@@ -67,6 +68,13 @@ Settings stays reachable while signed out so the Debug screen (phone checkpoints
 - `consent.ts` — `CONSENT_VERSION` (bump to ask everyone again), `needsConsent`, append-only `recordConsent`.
 - `account.ts` — export (`export_my_data` RPC), delete (`delete-account` function, then local sign-out and `wipeLocalData`: AsyncStorage, registered wipers such as secure-store keys from M3, the log, and native data via `clearLocalData()` — screen buffer and saved AGT-9 results).
 - `shareExport.ts` — web: file download; Android: share sheet with the JSON.
+- `privacyChoices.ts` (M7) — load / set "Help improve" (`profiles.share_command_text`; each change also appends a `command_text` consent row).
+
+## Usage, analytics, crash reports (M7, `src/usage/`, `src/analytics/`, `src/crash/`)
+- The root layout calls `initCrashReporting()` once (Sentry, only with `EXPO_PUBLIC_SENTRY_DSN`) and `startAnalytics()` (sends queued rows at launch, when the app comes to the front and after sign-in).
+- Home wraps each task in `startTaskTracking(...)`: a "running" row now; at the end the phone's usage book (My usage) and the finished task row + one row per AI call. Fire-and-forget: nothing here can delay or fail a task.
+- Setup funnel steps are reported once per account by `usePermissionStates` (each ✓), the checklist screen, `SetupProvider.markDone` and home (an AI is connected).
+- Details and what is never sent: `analytics.md`.
 
 ## AI connection (M3, `src/ai/`, `src/app/ai.tsx`)
 - `AiConnectionProvider.tsx` (inside the root layout): chosen provider, model per provider, which keys are saved (as masks only), ChatGPT sign-in state; actions save/remove key, pick model, test, sign in/out; `active()` gives the provider + model for a run.
@@ -76,7 +84,7 @@ Settings stays reachable while signed out so the Debug screen (phone checkpoints
 
 ## Remote config (`src/config/`)
 - `remoteConfigDefaults.ts` — built-in values (same as the database seed).
-- `remoteConfig.ts` — `RemoteConfigClient`: loads the cached copy, fetches `GET /functions/v1/remote-config` at launch and every **15 minutes** (plus when the app returns after 15+ minutes), sends `If-None-Match` so unchanged config costs a 304, caches in AsyncStorage, validates every key (bad values fall back to defaults; limits are clamped so they can be changed but never removed). M3 keys: `default_models`, `model_options` (model ids validated), `siwc` (ChatGPT sign-in endpoints — accepted only on `auth.openai.com` / `api.openai.com` over https). Network errors keep the current config.
+- `remoteConfig.ts` — `RemoteConfigClient`: loads the cached copy, fetches `GET /functions/v1/remote-config` at launch and every **15 minutes** (plus when the app returns after 15+ minutes), sends `If-None-Match` so unchanged config costs a 304, caches in AsyncStorage, validates every key (bad values fall back to defaults; limits are clamped so they can be changed but never removed). M3 keys: `default_models`, `model_options` (model ids validated), `siwc` (ChatGPT sign-in endpoints — accepted only on `auth.openai.com` / `api.openai.com` over https). M7: `price_table` (AI provider token prices for the My usage estimate, validated price by price over rough defaults, `src/usage/prices.ts`). Network errors keep the current config.
 - `RemoteConfigProvider.tsx` — React context; `useRemoteConfig()`. Settings shows the version in use.
 
 ## Legal texts
