@@ -1,0 +1,146 @@
+# Releasing the app (owner's runbook)
+
+**In plain words:** there are two ways to get a change onto phones. Small changes (screens, wording, the AI
+prompt, safety rules written in JavaScript) go **over the air**: the app downloads them quietly and uses them
+the next time it is opened — no new install. Changes to the Android part (native code, new native packages,
+icons) need a **new APK** that people install. The app itself makes sure an over-the-air update never lands on
+an APK it does not fit, never restarts the app in the middle of a task, and can tell people with a too-old APK
+to install the new one. This page says which buttons to press for each case.
+
+Technical background: `docs/architecture/release.md`. Decisions: `docs/DECISIONS.md` (M8).
+
+---
+
+## 1. Is my change "over the air" or "new APK"?
+
+| Change | Goes out as | Commit tag |
+|---|---|---|
+| Anything in `src/` except `src/brand.ts`, prompts, texts, tests | over-the-air update | `[ota]` |
+| `modules/seedha-agent/android/**` (Kotlin), the config plugin, `app.config.ts` settings, `src/brand.ts`, a new or upgraded package with native code, icons / splash | new APK | `[native]` |
+| Supabase migrations / Edge Functions / remote config | neither — the server changes for everyone | `[ota]` |
+
+Not sure? Let the computer decide — it compares the "native fingerprint" (a checksum of everything native):
+
+```
+npm run fingerprint:against origin/main   # does THIS branch change anything native?
+npm run fingerprint:check                 # does the code differ natively from the last APK that was built?
+```
+
+"SAME" = over the air is fine. "DIFFERENT" = needs a new APK (the list shows what changed).
+
+## 2. The numbers
+
+| Name | Where | What it is | When it changes |
+|---|---|---|---|
+| **Build number** (`NATIVE_BUILD`, Android `versionCode`) | `app.config.ts` | One whole number per installable build. The server's `min_native_version` / `recommended_native_version` compare against it. | **+1 for every APK / AAB you give to anyone.** Never goes down. |
+| **Version name** (`APP_VERSION`) | `app.config.ts` | What people see, `0.<milestone>.<fix>` (e.g. `0.8.0`). | When a milestone ships, or a fix release. |
+| **Runtime version** | computed (fingerprint) | Ties over-the-air updates to the APKs they fit. | By itself whenever something native changes. |
+| **Channel** | `eas.json` | Which updates an APK listens to: `preview` APKs → **beta**, `production` builds → **production**. | Fixed per build profile. |
+
+Build 1 = every APK up to the M5 checkpoint build. Build 2 = the next build (M6 voice + M7 crash reports + M8 updates).
+
+## 3. Publish an over-the-air update to the beta testers
+
+Prerequisites: changes merged to `main`, all tests green, `native-fingerprint.json` recorded for the APK the
+testers have (see section 5), `EXPO_TOKEN` set (or `npx eas-cli login`).
+
+```
+git checkout main && git pull
+scripts/publish-update.sh beta "What changed, in plain words"
+```
+
+The script picks the matching build profile, refuses if the native fingerprint changed (then you need a new
+APK, section 5) and runs `eas update` for Android on channel `beta` with the `preview` server settings.
+Phones pick it up within about 30 minutes of opening the app (or Settings → App updates → Check for updates)
+and use it the next time the app is opened. Settings shows the running update id.
+
+**Do not** copy a beta update to production with `eas update:republish`: beta and production builds have
+different settings (debug tools), so different runtime versions — the copy would reach no one.
+
+## 4. Publish to everyone (production)
+
+Same, with the production profile (needs the `EXPO_PUBLIC_SUPABASE_URL` / `_ANON_KEY` variables in the EAS
+**production** environment — HUMAN-TODO 21):
+
+```
+scripts/publish-update.sh production "What changed"
+```
+
+### Critical updates (apply right away)
+
+Use only for urgent fixes (a safety bug, a crash). After publishing, mark it in Supabase → SQL editor:
+
+```sql
+update public.remote_config
+set value = jsonb_set(value, '{beta}', to_jsonb('2026-12-20T10:00:00Z'::text)), version = version + 1, updated_at = now()
+where key = 'critical_updates';   -- use 'production' instead of 'beta' for that channel
+```
+
+Put a time **just before** you published (UTC). Every phone whose running code is older than that time
+installs the update as soon as it has it, shows "Installing an important update…" for 3 seconds and
+restarts — but **never while a task is running** and never while the app is in the background (it waits).
+Phones that already have newer code ignore it. You can leave the value there; set it back to `null` when you like.
+
+### Roll back a bad update
+
+`npx eas-cli update:rollback` (choose the channel; it either republishes the previous update or tells phones to
+go back to the code built into the APK). If the bad update is harmful, also set the critical marker (above)
+to the time of the roll back, so phones switch at once instead of at the next launch. expo-updates also rolls
+back by itself when an update crashes at start-up.
+
+## 5. Make a new APK (native change)
+
+1. In `app.config.ts`: `NATIVE_BUILD` + 1 (and `APP_VERSION` if this is a milestone release). Commit `[native]`.
+2. `npm run fingerprint:record` and commit `native-fingerprint.json` (`[native]`) — it is what over-the-air
+   updates are checked against from now on.
+3. Beta: `npx eas-cli build --platform android --profile preview` (APK, channel beta). Production:
+   `--profile production` (AAB for a store) or `--profile production-apk` (APK for direct download).
+   Free plan: about 30 builds a month — build at phone checkpoints only.
+4. Publish the download (section 6) and record it (optional but useful) in the `app_versions` table:
+   ```sql
+   insert into public.app_versions (version, native_build, channel, download_url, apk_sha256, notes)
+   values ('0.8.0', 2, 'beta', 'https://…', '<sha-256 of the APK>', 'Voice, crash reports, updates');
+   ```
+5. Point the app's "Download" button at it (if not the default releases page):
+   ```sql
+   update public.remote_config set value = to_jsonb('https://…'::text), version = version + 1, updated_at = now()
+   where key = 'update_download_url';
+   ```
+6. Ask people to update — see section 7.
+
+## 6. Publishing the download (signing — your decision)
+
+- The signing key **never** goes into GitHub (`.gitignore` blocks keystores). EAS keeps it (`npx eas-cli
+  credentials`) or you keep it yourself; either way only you can sign releases.
+- With every release, publish the APK's **SHA-256** and the **signing certificate fingerprint** next to the
+  download, so people can check they have the real app:
+  ```
+  sha256sum app.apk
+  $ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs app.apk   # "Signer #1 certificate SHA-256 digest"
+  ```
+- The About screen will show the certificate fingerprint (OSS-4, M9). Install only from the official links
+  (GitHub releases once the repository is public — `brand.releasesUrl` in `src/brand.ts`).
+
+## 7. Telling old APKs to update (remote config)
+
+| Setting | Effect on phones with a lower build number | Use when |
+|---|---|---|
+| `recommended_native_version` | A banner on the home screen: "A newer version is available" [Download] [Not now]. "Not now" hides it until you recommend a newer build. | A new APK is out and worth having. |
+| `min_native_version` | A blocking "Update needed" screen. No tasks. Still possible: download, privacy policy, terms, export my data, delete my account. | The old APK is unsafe (a native safety bug), or no longer works with the server, or can no longer get important over-the-air fixes. |
+
+```sql
+update public.remote_config set value = '2', version = version + 1, updated_at = now() where key = 'recommended_native_version';
+update public.remote_config set value = '2', version = version + 1, updated_at = now() where key = 'min_native_version';
+```
+
+Rules: raise `min_native_version` **only after** the new APK can be downloaded, never above the newest
+build number, and recommend first when you can. Phones see changes within about 15 minutes (or at the next
+launch). Safety nets in the app: values that make no sense (negative, above 100,000) and unsafe links are
+ignored; with no internet the last saved values (or the built-in 1 / 1) are used, which never lock anyone out;
+development builds and builds without a build number are never blocked.
+
+## 8. Quick checklist
+
+- [ ] Over the air: `npm run fingerprint:check` says SAME → `scripts/publish-update.sh beta "…"` → test on a phone → `scripts/publish-update.sh production "…"`.
+- [ ] Urgent: also set `critical_updates.<channel>`.
+- [ ] New APK: `NATIVE_BUILD` + 1 → `npm run fingerprint:record` → commit → `eas build` → publish SHA-256 + certificate fingerprint → `app_versions` row → `update_download_url` → `recommended_native_version` → later, if needed, `min_native_version`.

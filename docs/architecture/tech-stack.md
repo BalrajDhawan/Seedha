@@ -5,7 +5,7 @@
 ## App
 | Library / tool | Version | Why | Cost |
 |---|---|---|---|
-| Expo SDK | 58.1 | Managed React Native, EAS builds, config plugins, OTA updates later | Free plan |
+| Expo SDK | 58.1 | Managed React Native, EAS builds, config plugins, over-the-air updates (M8) | Free plan |
 | React Native | 0.88.2 | Required by Expo 58 | Free |
 | React | 19.3 | — | Free |
 | TypeScript | 6.0 (strict, `noUncheckedIndexedAccess`) | Type safety. 7.x was offered by npm but Expo tooling expects 6.x | Free |
@@ -15,7 +15,8 @@
 | expo-crypto | 58.0 | `getRandomValues` + SHA-256 for PKCE on Hermes | Free |
 | expo-web-browser | 58.1 | "Continue with Google" and "Continue with ChatGPT" in a Custom Tab (PKCE) | Free |
 | expo-secure-store | 58.0 | AI keys + ChatGPT tokens, encrypted with an Android Keystore key (AI-2). Native module → new APK | Free |
-| expo-constants, expo-application, expo-device | 58 | Build profile, version, phone model for debug reports | Free |
+| expo-constants, expo-application, expo-device | 58 | Build profile, version, phone model for debug reports; M8: installed build number (versionCode) for the update gate | Free |
+| expo-updates | 58.0 | M8 UPD-1/3: over-the-air JS updates from EAS Update on channels `beta` / `production`, runtime version = native fingerprint (`@expo/fingerprint`). Checked and applied from JS (`src/updates/`). Native module → new APK | EAS Update free plan (has a monthly-users limit; check expo.dev/pricing before the public beta) |
 | @supabase/supabase-js | 2.120 | Backend client | Free |
 | @react-native-async-storage/async-storage | 2.2 | Supabase login session storage; AGT-9 results; first-run setup flag and display preferences (M2). **Never** AI keys or tokens (those are in expo-secure-store) | Free |
 | @sentry/react-native | 8.28 (Expo 58's pinned version) | ANL-3 crash reports, JS + native Android, only when the build has `EXPO_PUBLIC_SENTRY_DSN`; personal data scrubbed in `src/crash/scrub.ts`. Native module (autolinked) → new APK. The Sentry Expo config plugin (source-map upload) is not used yet | Sentry free plan (5k errors / month) |

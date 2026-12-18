@@ -1,6 +1,6 @@
 # Seedha — how the code works (living docs)
 
-This folder explains the codebase. Pages written so far: overview, tech-stack, folder-map, app, native-module, agent, ai-providers, backend, testing (M0–M4), safety (M5); M6 (voice & chat) is described in app, native-module, agent and safety (no separate voice page); analytics (M7). The others are added at their milestones. Claude Code keeps it up to date at the end of every milestone, and the Reviewer checks that it matches the code. A readable copy is mirrored to Notion.
+This folder explains the codebase. Pages written so far: overview, tech-stack, folder-map, app, native-module, agent, ai-providers, backend, testing (M0–M4), safety (M5); M6 (voice & chat) is described in app, native-module, agent and safety (no separate voice page); analytics (M7); release (M8, with the owner's runbook in `../RELEASE.md`). The others are added at their milestones. Claude Code keeps it up to date at the end of every milestone, and the Reviewer checks that it matches the code. A readable copy is mirrored to Notion.
 
 | Page | What it covers |
 |---|---|
@@ -15,7 +15,7 @@ This folder explains the codebase. Pages written so far: overview, tech-stack, f
 | `analytics.md` | Usage counting (USE-1/2), the analytics rows and their queue (ANL-1), the owner's admin views (ANL-2), crash reports and the scrubber (ANL-3). |
 | `backend.md` | Supabase: tables, row-level security, edge functions, what data is stored and what is never stored. |
 | `testing.md` | Cloud tests, pretend-phone harness, phone checklist, laptop-later tests; how to run each. |
-| `release.md` | Builds, over-the-air updates, versions, signing. |
+| `release.md` | Builds, over-the-air updates (channels, critical updates, never mid-task), versions, the native fingerprint, the "Update needed" gate, signing. Owner's step-by-step: `../RELEASE.md`. |
 
 Decisions with reasons live in `../DECISIONS.md`. Requirement-to-code mapping lives in `../TRACEABILITY.md`.
 
@@ -30,6 +30,6 @@ Diagrams are draw.io files. Open them at app.diagrams.net (File → Open from �
 | `data-model.drawio` | Database tables and links (M1; M7: `setup_events`, `tasks.prompt_version`, the owner-only `admin` views). |
 | `onboarding-flow.drawio` | Setup screens and permission steps (M2): sign-in → consent → phone setup checklist → sample commands → home, and where tasks are blocked. |
 | `chatgpt-sign-in.drawio` | "Continue with ChatGPT" (M3): PKCE, the 127.0.0.1 listener, token exchange, refresh, sign-out. |
-| `release-flow.drawio` | Code → review → build → phone / over-the-air update (added in M8). |
+| `release-flow.drawio` | Code → review → native fingerprint check → new APK or over-the-air update → phones; critical updates and the update gate (M8). |
 
 Each `.drawio` file has a `.png` export next to it for quick viewing on GitHub and in Notion. Export in a cloud session: `docker run --rm -v <dir>:/data mirror.gcr.io/rlespinasse/drawio-export --format png --scale 1.5` (the `mirror.gcr.io` copy avoids Docker Hub rate limits).
