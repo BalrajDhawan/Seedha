@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M6 — Voice & chat: **PASS** in round 3 (`docs/review/M6-round3.md`, polish check `docs/review/M6-round3b.md`); ready for the owner to merge |
+| Current milestone | M7 — Usage & analytics: round 1 in progress on `m7-usage-analytics` (M6 PASS, merged via PR #8, 047e1ba) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -13,7 +13,7 @@
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); owner merges M6, then M6 APK + Notion sync for M6; then M7 — Usage & analytics |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 (pending — connection failed); M7 — Usage & analytics; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
 
 ## M6 — Voice & chat (round 1)
 **Plan (developer, round 1):**
@@ -516,5 +516,5 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - M5 round 7 review: CHANGES_REQUESTED (2 MUST: invisible bidi characters hid money; some payment apps' icons could be tapped). Round 8: both fixed in both layers, plus SHOULD-1–6 (split money, money words, scroll, commands, stale comment, full-command check). Waiting for the final fresh review.
 
 ## Notion
-M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). M5 synced after the M5 merge (PR #7). Notion sync pending for M6.
+M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). M5 synced after the M5 merge (PR #7). **Notion sync pending for M6** — the Notion connection started failing (HTTP 400 on every call, even reads) after one edit. Done: README page has the M6 sentence. Still to do: architecture pages Tech stack, Overview, Folder map, Safety, App, Agent, Native module, Testing; Diagrams page (agent-loop.png, architecture.png); Milestones (M6 row: merged via PR #8, 3 rounds + polish, 2026-12-18, APK deferred; M5 row: checkpoint 3 APK c5c31fd8, owner testing 1–3); Decisions (M6 rounds 1–3 + polish; Q18/18b/19/20 answered by the session watcher on the owner's behalf); root page "Last synced: 2026-12-18 — after Milestone 6". Retry when Notion works (it may need reconnecting in the session settings).
 M0 synced 2026-12-16: "Seedha — Engineering wiki" (architecture pages, Milestones and Decisions databases, diagrams). M1 synced 2026-12-17 (after M1 PASS round 3). M2 synced after M2 PASS round 2 (merged via PR #4).
