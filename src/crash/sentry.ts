@@ -19,8 +19,11 @@ export function sentryDsn(env: Record<string, string | undefined> = { EXPO_PUBLI
   return dsn && /^https:\/\/[A-Za-z0-9]+@[A-Za-z0-9.-]+\/[0-9]+$/.test(dsn) ? dsn : null;
 }
 
-/** The options passed to Sentry.init (exported for tests). */
-export function sentryOptions(dsn: string, allowed: () => boolean = () => true): SentryType.ReactNativeOptions {
+/**
+ * The options passed to Sentry.init (exported for tests). `allowed` is REQUIRED (carried forward 48, review
+ * M7-round3 SHOULD-2): there is no "always allowed" default, so no caller can forget the analytics switch.
+ */
+export function sentryOptions(dsn: string, allowed: () => boolean): SentryType.ReactNativeOptions {
   return {
     dsn,
     environment: buildInfo.buildProfile,
