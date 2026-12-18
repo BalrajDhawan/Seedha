@@ -75,6 +75,8 @@ export class UpdateController {
   private readonly listeners = new Set<(s: UpdateState) => void>();
   private inFlight: Promise<void> | null = null;
   private stopIdle: (() => void) | null = null;
+  /** A "Check for updates" press that had to wait for a task: it is still treated as a press when the task ends. */
+  private manualPending = false;
 
   constructor(private readonly d: ControllerDeps) {
     this.state = {
@@ -123,11 +125,14 @@ export class UpdateController {
     if (this.state.phase === 'waiting-to-apply' || this.state.phase === 'applying') return Promise.resolve();
     if (this.d.isBusy()) {
       this.log('check postponed: a task is running');
+      this.manualPending ||= opts.manual === true;
       this.whenIdle();
       return Promise.resolve();
     }
+    const manual = opts.manual === true || this.manualPending;
+    this.manualPending = false;
     const last = this.state.lastCheckedAt;
-    if (!opts.manual && last !== null && this.now() - last < (this.d.checkIntervalMs ?? CHECK_INTERVAL_MS)) {
+    if (!manual && last !== null && this.now() - last < (this.d.checkIntervalMs ?? CHECK_INTERVAL_MS)) {
       return Promise.resolve();
     }
     if (!this.inFlight) {

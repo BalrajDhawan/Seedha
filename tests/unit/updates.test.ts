@@ -260,14 +260,25 @@ describe('update controller (UPD-1)', () => {
     expect(updateStatusText(c.current)).toMatch(/latest/);
   });
 
-  it('never checks while a task runs; checks when the task ends', async () => {
-    const api = fakeApi();
+  it('never checks while a task runs; checks when the task ends (a postponed button press is still a press)', async () => {
+    const api = fakeApi({ available: false });
     const { c, setBusy } = setup(api, { busy: true });
     await c.check({ manual: true });
     expect(api.checks).toBe(0);
     setBusy(false);
     await flush();
     expect(api.checks).toBe(1);
+    // Within 30 minutes: an automatic check is skipped, but a press made during a task still checks after it.
+    setBusy(true);
+    await c.check();
+    setBusy(false);
+    await flush();
+    expect(api.checks).toBe(1);
+    setBusy(true);
+    await c.check({ manual: true });
+    setBusy(false);
+    await flush();
+    expect(api.checks).toBe(2);
   });
 
   it('critical update: short notice, then restart — at once when idle and on screen', async () => {
