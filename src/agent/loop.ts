@@ -11,6 +11,7 @@ import { buildQuickAction, checkIntentSpec, intentTargetPackages, isQuickAction 
 import { appName, decideTap, describeGuardedAction, type TapDecision } from './safety/decide';
 import { effectiveAppLists, type AppLists } from './safety/lists';
 import { isMoneyQuestion, isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_STOP_MESSAGES, PAYMENT_TASK_MESSAGE, screenShowsMoney } from './safety/money';
+import { ambiguousNameTap } from './safety/recipient';
 import { asksForSecret, typingRefusal } from './safety/secrets';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './safety/settings';
 import { escapeUntrusted, estimateTokens, formatScreenForModel, hasFlag, stripControl, type ScreenNode, type ScreenSnapshot } from './screen';
@@ -150,6 +151,9 @@ export const DEFAULT_LIMITS = { maxSteps: 25, maxDurationMs: 180_000 } as const;
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const blocked = (message: string): ActionResult => ({ ok: false, error: 'BLOCKED_ACTION', message });
+/** CMD-5: the refusal the AI gets when it tries to pick one of several people who match the user's name. */
+export const ambiguousNameMessage = (choices: readonly string[]): string =>
+  `Several chats or contacts match the name the user gave (${choices.join(', ')}). Do not pick one: call ask_user with one short question naming them.`;
 
 export { MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_TASK_MESSAGE };
 export const BLOCKED_APP_MESSAGE = 'This app holds passwords or security codes, so the assistant never opens or reads it.';
@@ -598,6 +602,12 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
           }
           if (onFeedAfterBack && !isSearchControl(n)) {
             return { result: blocked('Going back landed on the feed, which this assistant avoids. Use youtube_search / instagram_profile, or tap search.') };
+          }
+          // CMD-5 (pre-GO polish): the name the user gave matches several chats / contacts → ask, don't guess.
+          const choices = ambiguousNameTap(screen.nodes, n, command);
+          if (choices) {
+            stepDetail += ' — refused: several people match';
+            return { result: blocked(ambiguousNameMessage(choices)) };
           }
           const d = decide(screen, n);
           if (d.action === 'payment') {

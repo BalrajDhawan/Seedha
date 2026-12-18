@@ -202,3 +202,37 @@ export function isSensitiveSettingsScreen(pkg: string, nodes: N[], screenHeight:
 export function isNavigationControl(n: N): boolean {
   return [n.desc, n.text, n.id ? idWords(n.id) : undefined].some((l) => !!l && NAVIGATION.test(foldLabel(l)));
 }
+
+/**
+ * CMD-5 (pre-GO polish): the user named someone ("Message Rahul …") and two or more chat / contact rows on screen
+ * start with that name but go on with different names ("Rahul Sharma …", "Rahul Verma …"), and none is exactly
+ * the name. Tapping one of those rows means guessing who the user meant, so the loop refuses the tap and tells
+ * the AI to ask (ask_user). Returns the full names to choose from when [target] is one of those rows and the
+ * user's words (command + answers) don't already name one in full; otherwise null. A product rule of the JS
+ * loop — the native named-recipient guard (SAFE-2a) still asks before anything is sent.
+ */
+export function ambiguousNameTap(nodes: Pick<ScreenNode, 'i' | 'text' | 'desc' | 'f'>[], target: Pick<ScreenNode, 'i'>, userWordsText: string): string[] | null {
+  const said = foldLabel(userWordsText);
+  for (const name of commandRecipients(userWordsText).names) {
+    const rows = nodes
+      // Rows the user could open: clickable, not a text box (the search box holds the typed name itself).
+      .filter((n) => (n.f ?? '').includes('c') && !(n.f ?? '').includes('e'))
+      .map((n) => {
+        const raw = (n.text ?? n.desc ?? '').trim();
+        const rawTokens = tokenize(raw);
+        const folded = rawTokens.map((t) => foldLabel(t));
+        if (folded.length < name.length || !name.every((w, k) => sameName(folded[k]!, w))) return null;
+        const next = rawTokens[name.length];
+        // A surname: the next word starts with a capital letter (Latin) or is Devanagari, and has no digits.
+        const surname = next && /^(\p{Lu}|[\u0900-\u097F])/u.test(next) && !/\d/.test(next) ? foldLabel(next) : null;
+        return { i: n.i, full: [...folded.slice(0, name.length), ...(surname ? [surname] : [])].join(' ') };
+      })
+      .filter((x): x is { i: number; full: string } => x !== null);
+    const fulls = [...new Set(rows.map((r) => r.full))];
+    const exact = fulls.includes(name.join(' '));
+    if (fulls.length < 2 || exact || !rows.some((r) => r.i === target.i)) continue;
+    if (fulls.some((f) => f.split(' ').length > name.length && said.includes(f))) continue;
+    return fulls;
+  }
+  return null;
+}

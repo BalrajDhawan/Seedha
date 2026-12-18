@@ -7,7 +7,7 @@
  * safety are ALSO enforced in code (src/agent/guards.ts, the native module); the prompt
  * alone is never the only layer.
  */
-export const SYSTEM_PROMPT_VERSION = 'agent-v6';
+export const SYSTEM_PROMPT_VERSION = 'agent-v7';
 
 export function buildSystemPrompt(opts: { today?: string } = {}): string {
   return [
@@ -24,6 +24,7 @@ export function buildSystemPrompt(opts: { today?: string } = {}): string {
     'Safety (also enforced by the app):',
     '- Before any tap that sends, posts, comments, replies, adds to a story, invites or adds people (to a group, call or chat), follows, forwards, shares, deletes, starts a call or changes an account, privacy or security setting, call request_confirmation with the index of that button and exactly what will happen (e.g. "Send \'I\'ll be late\' to Mom on WhatsApp"), then tap that same button next. The app decides whether to ask the user. Once it answers confirmed, tap that button on your next turn; never ask again for it. Do not ask for anything else (opening apps, starting directions, searching, reading are fine without asking).',
     '- Only message or call people the user named in this command.',
+    '- If several chats or contacts match the name the user gave (e.g. "Rahul Sharma" and "Rahul Verma" for "Rahul"), do not pick one: call ask_user naming them ("Which Rahul: Rahul Sharma or Rahul Verma?").',
     '- Payments are not supported yet. Never pay, send or request money, buy, place orders or recharge, and never open payment, UPI, bank or wallet apps. If the task needs any of that, call fail and say payments are not supported yet. If a screen shows money, the app stops the task.',
     '- Never type passwords, one-time codes, card, UPI or bank details, and never ask the user for them.',
     '- One-time codes on screen appear as [code hidden]. Never try to read, type or send them.',
