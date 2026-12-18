@@ -60,6 +60,8 @@ export type ControllerDeps = {
   /** Null = updates off (development / web / tests / no project). */
   api: UpdatesApi | null;
   isBusy: () => boolean;
+  /** True while a restart must wait (a task, or the user is speaking / typing a command). Default: isBusy. */
+  isRestartHeld?: () => boolean;
   onIdle: (listener: () => void) => () => void;
   isForeground: () => boolean;
   critical: () => CriticalUpdates;
@@ -132,7 +134,9 @@ export class UpdateController {
     const manual = opts.manual === true || this.manualPending;
     this.manualPending = false;
     const last = this.state.lastCheckedAt;
-    if (!manual && last !== null && this.now() - last < (this.d.checkIntervalMs ?? CHECK_INTERVAL_MS)) {
+    // A clock that went backwards (elapsed < 0) counts as "due", so automatic checks never stop (review SHOULD-3).
+    const elapsed = last === null ? Infinity : this.now() - last;
+    if (!manual && elapsed >= 0 && elapsed < (this.d.checkIntervalMs ?? CHECK_INTERVAL_MS)) {
       return Promise.resolve();
     }
     if (!this.inFlight) {
@@ -216,10 +220,14 @@ export class UpdateController {
   }
 
   /** Applies the waiting critical update if no task is running and the app is on screen; otherwise waits. */
+  private held(): boolean {
+    return (this.d.isRestartHeld ?? this.d.isBusy)();
+  }
+
   private async tryApply(): Promise<void> {
     if (this.state.phase !== 'waiting-to-apply') return;
-    if (this.d.isBusy()) {
-      this.log('critical update waits: a task is running');
+    if (this.held()) {
+      this.log('critical update waits: a task is running or a command is being given');
       this.whenIdle();
       return;
     }
@@ -229,20 +237,29 @@ export class UpdateController {
     }
     this.set({ phase: 'applying' });
     await (this.d.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(this.d.noticeMs ?? NOTICE_MS);
-    // A task may have started while the notice showed: never restart under it.
-    if (this.d.isBusy()) {
+    // A task may have started (or the user started speaking / typing) while the notice showed: never restart
+    // under it. The user may also have left the app during the notice (review SHOULD-2): wait for their return.
+    if (this.held()) {
       this.set({ phase: 'waiting-to-apply' });
       this.whenIdle();
       return;
     }
+    if (!this.d.isForeground()) {
+      this.set({ phase: 'waiting-to-apply' });
+      return; // onForeground() tries again
+    }
     await this.reload();
   }
 
-  /** Settings → "Restart now" for a downloaded normal update. Refused while a task runs. */
-  async restartNow(): Promise<boolean> {
-    if (!this.d.api || !this.state.ready || this.d.isBusy()) return false;
+  /**
+   * Settings → "Restart now" for a downloaded update. 'busy' while a task runs; 'failed' when the restart
+   * itself failed (lastError says why); 'none' with nothing downloaded; 'ok' otherwise.
+   */
+  async restartNow(): Promise<'ok' | 'busy' | 'failed' | 'none'> {
+    if (!this.d.api || !this.state.ready) return 'none';
+    if (this.d.isBusy()) return 'busy';
     await this.reload();
-    return this.state.phase === 'applying';
+    return this.state.phase === 'applying' ? 'ok' : 'failed';
   }
 
   private async reload() {

@@ -9,7 +9,7 @@ import { isAiPracticeVisible, runPractice } from '../ai/practice';
 import { startTaskTracking, trackSetupStep } from '../analytics/client';
 import { brand } from '../brand';
 import { chatTurns, pendingQuestion, planRun, statusIcon, statusWord } from '../chat/thread';
-import { beginBusy } from '../agent/busy';
+import { beginBusy, beginHold } from '../agent/busy';
 import { runSandboxDemo } from '../agent/demo';
 import { addToHistory, loadHistory, type HistoryItem } from '../agent/history';
 import { loadSafetySettings } from '../agent/safety/settings';
@@ -266,6 +266,10 @@ export default function Home() {
   };
 
   const listening = voice.phase !== 'idle';
+  // UPD-1 (review M8-round1 SHOULD-1): no critical-update restart while the user is giving a command — the mic is
+  // listening, "Heard: … [Start]" is showing, or there is unsent text in the box (it would be lost).
+  const givingCommand = listening || heard !== null || command.trim().length > 0;
+  useEffect(() => (givingCommand ? beginHold() : undefined), [givingCommand]);
   const micButton = (
     <Pressable
       onPressIn={micPressIn}

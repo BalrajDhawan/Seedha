@@ -213,7 +213,12 @@ export default function Settings() {
               <Button
                 title="Restart now to use it"
                 secondary
-                onPress={() => void restartNow().then((ok) => !ok && setHint('Not now: a task is running. It is used next time you open the app.'))}
+                onPress={() =>
+                  void restartNow().then((r) => {
+                    if (r === 'busy') setHint('Not now: a task is running. The update is used next time you open the app.');
+                    else if (r === 'failed') setHint('The app could not restart. The update is used next time you open the app.');
+                  })
+                }
                 testID="updates-restart"
               />
             )}

@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 
-import { beginBusy, isBusy, onIdle, resetBusyForTests, withBusy } from '../../src/agent/busy';
+import { beginBusy, beginHold, isBusy, isRestartHeld, onIdle, resetBusyForTests, withBusy } from '../../src/agent/busy';
 import { decideRoute } from '../../src/backend/gate';
 import { brand } from '../../src/brand';
-import { isSafeDownloadUrl, sanitizeConfig } from '../../src/config/remoteConfig';
+import { isOfficialDownloadUrl, sanitizeConfig } from '../../src/config/remoteConfig';
 import { REMOTE_CONFIG_DEFAULTS } from '../../src/config/remoteConfigDefaults';
 import { UpdateController, type UpdatesApi } from '../../src/updates/controller';
 import { isCriticalUpdate } from '../../src/updates/critical';
@@ -33,6 +33,21 @@ describe('busy tracker (UPD-1: never restart mid-task)', () => {
     expect(isBusy()).toBe(false);
     await expect(withBusy(async () => Promise.reject(new Error('x')))).rejects.toThrow('x');
     expect(isBusy()).toBe(false);
+  });
+
+  it('holds stop restarts but are not busy; idle fires only when tasks and holds have both ended', () => {
+    const idle = jest.fn();
+    onIdle(idle);
+    const h = beginHold();
+    expect(isBusy()).toBe(false);
+    expect(isRestartHeld()).toBe(true);
+    const b = beginBusy();
+    b();
+    expect(idle).not.toHaveBeenCalled();
+    h();
+    h();
+    expect(isRestartHeld()).toBe(false);
+    expect(idle).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -75,12 +90,12 @@ describe('remote config for updates (UPD-1/2)', () => {
     const c = sanitizeConfig({
       min_native_version: 3,
       recommended_native_version: 4.7,
-      update_download_url: 'https://expo.dev/accounts/x/projects/y/builds/abc',
+      update_download_url: 'https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/abc-123',
       critical_updates: { beta: '2026-12-20T10:00:00Z', production: null },
     });
     expect(c.min_native_version).toBe(3);
     expect(c.recommended_native_version).toBe(4);
-    expect(c.update_download_url).toBe('https://expo.dev/accounts/x/projects/y/builds/abc');
+    expect(c.update_download_url).toBe('https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/abc-123');
     expect(c.critical_updates).toEqual({ beta: '2026-12-20T10:00:00Z', production: null });
   });
 
@@ -95,18 +110,61 @@ describe('remote config for updates (UPD-1/2)', () => {
     expect(c.recommended_native_version).toBe(1);
     expect(c.update_download_url).toBeNull();
     expect(c.critical_updates).toEqual({ beta: null, production: null });
-    for (const bad of [
-      'http://example.com/app.apk',
-      'https://official.example@evil.example/app.apk',
-      'intent://x#Intent;end',
-      'https://exa mple.com',
-      'https://example.com/a\\b',
-      `https://example.com/${'a'.repeat(500)}`,
-      'HTTPS://example.com',
-    ]) {
-      expect(isSafeDownloadUrl(bad)).toBe(false);
-    }
-    expect(isSafeDownloadUrl(brand.releasesUrl)).toBe(true);
+    expect(sanitizeConfig({ update_download_url: 'https://evil.example/app.apk' }).update_download_url).toBeNull();
+  });
+
+  it('MUST-1 (review M8-round1): download links only into the official places, plain ASCII', () => {
+    const good = [
+      brand.releasesUrl,
+      'https://github.com/BalrajDhawan/Seedha/releases',
+      'https://github.com/BalrajDhawan/Seedha/releases/tag/v0.8.0',
+      'https://GitHub.com/BalrajDhawan/Seedha/releases/latest',
+      'https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/c5c31fd8-9e4f-4509-9cb7-e3ab5634f40d',
+      'https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/abc?x=1#top',
+    ];
+    for (const g of good) expect([g, isOfficialDownloadUrl(g)]).toEqual([g, true]);
+    const bad = [
+      // foreign / look-alike hosts
+      'https://evil.example/BalrajDhawan/Seedha/releases',
+      'https://github.com.evil.io/BalrajDhawan/Seedha/releases',
+      'https://githuh.com/BalrajDhawan/Seedha/releases',
+      'https://xn--gthub-n4a.com/BalrajDhawan/Seedha/releases',
+      'https://xn--github-xyz.com/BalrajDhawan/Seedha/releases',
+      'https://www.github.com/BalrajDhawan/Seedha/releases',
+      'https://expo.dev.evil.io/accounts/balrajdhawan/projects/phone-agent/builds/1',
+      // paths outside the prefix
+      'https://github.com/someone/else/releases',
+      'https://github.com/BalrajDhawan/Seedha/releasesX',
+      'https://github.com/BalrajDhawan/Seedha/raw/main/app.apk',
+      'https://github.com/BalrajDhawan/Seedha/releases/../../evil/releases',
+      'https://github.com/BalrajDhawan/Seedha/releases/./x',
+      'https://github.com/BalrajDhawan/Seedha/releases//x',
+      'https://github.com/BalrajDhawan/Seedha/releases/%2e%2e/%2e%2e/evil',
+      'https://github.com/BalrajDhawan/Seedha/releases%2F..%2Fx',
+      'https://github.com/BalrajDhawan/Seedha/releases\\..\\x',
+      'https://expo.dev/accounts/someone/projects/phone-agent/builds/1',
+      'https://expo.dev/accounts/balrajdhawan/projects/other/builds/1',
+      'https://github.com',
+      'https://github.com?x=/BalrajDhawan/Seedha/releases',
+      // userinfo, ports, scheme
+      'https://github.com@evil.io/BalrajDhawan/Seedha/releases',
+      'https://user:pw@github.com/BalrajDhawan/Seedha/releases',
+      'https://github.com:8443/BalrajDhawan/Seedha/releases',
+      'http://github.com/BalrajDhawan/Seedha/releases',
+      'HTTPS://github.com/BalrajDhawan/Seedha/releases',
+      'javascript:alert(1)',
+      'intent://github.com/BalrajDhawan/Seedha/releases#Intent;end',
+      // control, bidi, whitespace, non-ASCII
+      'https://github.com/BalrajDhawan/Seedha/releases/\u202Ekpa.exe',
+      'https://github.com/BalrajDhawan/Seedha/releases/\u0000x',
+      'https://github.com/BalrajDhawan/Seedha/releases/\u0085x',
+      'https://github.com/BalrajDhawan/Seedha/releases/\u200Bx',
+      'https://github.com/BalrajDhawan/Seedha/releases/a b',
+      'https://github.com/BalrajDhawan/Seedha/releases/\tx',
+      'https://gіthub.com/BalrajDhawan/Seedha/releases',
+      `https://github.com/BalrajDhawan/Seedha/releases/${'a'.repeat(500)}`,
+    ];
+    for (const b of bad) expect([b, isOfficialDownloadUrl(b)]).toEqual([b, false]);
   });
 });
 
@@ -222,7 +280,7 @@ describe('update controller (UPD-1)', () => {
     expect(c.current.phase).toBe('off');
     await c.check({ manual: true });
     c.onForeground();
-    expect(await c.restartNow()).toBe(false);
+    expect(await c.restartNow()).toBe('none');
     expect(c.current.phase).toBe('off');
     expect(updateStatusText(c.current)).toMatch(/off/);
   });
@@ -388,14 +446,82 @@ describe('update controller (UPD-1)', () => {
       isForeground: () => true,
       critical: () => ({ beta: null, production: null }),
     });
-    expect(await c.restartNow()).toBe(false);
+    expect(await c.restartNow()).toBe('none');
     await c.check();
     busy = true;
-    expect(await c.restartNow()).toBe(false);
+    expect(await c.restartNow()).toBe('busy');
     expect(api.reloads).toBe(0);
     busy = false;
-    expect(await c.restartNow()).toBe(true);
+    expect(await c.restartNow()).toBe('ok');
     expect(api.reloads).toBe(1);
+  });
+
+  it('review SHOULD-4: a restart that fails is reported as failed, not as "a task is running"', async () => {
+    const api = fakeApi();
+    api.reloadAsync = async () => {
+      throw new Error('reload not possible');
+    };
+    const c = new UpdateController({ api, isBusy: () => false, onIdle: () => () => {}, isForeground: () => true, critical: () => ({ beta: null, production: null }) });
+    await c.check();
+    expect(await c.restartNow()).toBe('failed');
+    expect(c.current).toMatchObject({ phase: 'ready', lastError: 'reload not possible' });
+  });
+
+  it('review SHOULD-1: a critical update waits while the user is speaking / typing a command (hold), checks still run', async () => {
+    resetBusyForTests();
+    const api = fakeApi();
+    const endHold = beginHold();
+    const c = new UpdateController({
+      api,
+      isBusy,
+      isRestartHeld,
+      onIdle,
+      isForeground: () => true,
+      critical: () => ({ beta: '2026-12-20T00:00:00Z', production: null }),
+      sleep: async () => {},
+    });
+    await c.check();
+    await flush();
+    expect(api.checks).toBe(1);
+    expect(c.current.phase).toBe('waiting-to-apply');
+    expect(api.reloads).toBe(0);
+    endHold(); // command sent / box cleared / listening stopped
+    await flush();
+    expect(api.reloads).toBe(1);
+    resetBusyForTests();
+  });
+
+  it('review SHOULD-2: leaving the app during the notice cancels the restart until the user is back', async () => {
+    const api = fakeApi();
+    let fg = true;
+    const c = new UpdateController({
+      api,
+      isBusy: () => false,
+      onIdle: () => () => {},
+      isForeground: () => fg,
+      critical: () => ({ beta: '2026-12-20T00:00:00Z', production: null }),
+      sleep: async () => {
+        fg = false; // the user switches to another app during the 3-second notice
+      },
+    });
+    await c.check();
+    await flush();
+    expect(api.reloads).toBe(0);
+    expect(c.current.phase).toBe('waiting-to-apply');
+    c.onForeground();
+    await flush();
+    // Back on screen: notice again (the fake sleep leaves again), so still waiting — never restarted in the background.
+    expect(api.reloads).toBe(0);
+  });
+
+  it('review SHOULD-3: a clock that goes backwards does not stop automatic checks', async () => {
+    const api = fakeApi({ available: false });
+    const { c, advance } = setup(api);
+    await c.check();
+    expect(api.checks).toBe(1);
+    advance(-24 * 3600_000);
+    await c.check();
+    expect(api.checks).toBe(2);
   });
 
   it('a roll back published with a marker is applied like a critical update', async () => {
@@ -477,7 +603,54 @@ describe('build configuration (UPD-1 / UPD-3)', () => {
     for (const k of ['ExpoConfigAll', 'ExpoConfigExtraSection', 'ExpoConfigNames', 'ExpoConfigAndroidPackage', 'ExpoConfigAssets'] as const) {
       expect(fp.sourceSkips & SourceSkips[k]).toBe(0);
     }
+    // MUST-2 (review M8-round1): ordinary scripts are skipped, but install / EAS build hooks are hashed back in.
+    const extra = (fp as unknown as { extraSources: { type: string; id?: string; contents?: string }[] }).extraSources;
+    expect(extra.find((x) => x.id === 'packageJson:lifecycleHooks')).toBeDefined();
     const ignore = fs.readFileSync(path.join(ROOT, '.fingerprintignore'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
     expect(ignore).toEqual(['modules/seedha-agent/android/src/test/**/*']);
   });
 });
+
+describe('fingerprint: install and build hooks count as native (review M8-round1 MUST-2)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { _internal: fp } = require('../../fingerprint.config.js') as {
+    _internal: {
+      HOOK: RegExp;
+      lifecycleHooks: (root: string) => Record<string, string>;
+      extraSources: (root: string) => { type: string; id?: string; contents?: string; filePath?: string }[];
+    };
+  };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const os = require('os') as typeof import('os');
+
+  function project(scripts: Record<string, string>, files: Record<string, string> = {}) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-'));
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts }));
+    for (const [f, c] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), c);
+    }
+    return dir;
+  }
+
+  it('recognises every npm / EAS lifecycle hook and nothing else', () => {
+    for (const h of ['preinstall', 'install', 'postinstall', 'prepare', 'prepublish', 'prepublishOnly', 'eas-build-pre-install', 'eas-build-post-install', 'eas-build-on-success']) {
+      expect(fp.HOOK.test(h)).toBe(true);
+    }
+    for (const s of ['lint', 'test', 'start', 'android', 'fingerprint:check', 'postinstall:x', 'eas-build-']) expect(fp.HOOK.test(s)).toBe(false);
+  });
+
+  it('this repository has no hooks today; adding one changes the fingerprint source, ordinary scripts do not', () => {
+    expect(fp.lifecycleHooks(ROOT)).toEqual({});
+    const plain = project({ lint: 'eslint .', test: 'jest' });
+    const withLint2 = project({ lint: 'eslint .', test: 'jest', lint2: 'eslint src' });
+    const hooked = project({ lint: 'eslint .', postinstall: 'node scripts/patch.js' }, { 'scripts/patch.js': 'x' });
+    const contents = (d: string) => fp.extraSources(d).find((x) => x.id === 'packageJson:lifecycleHooks')!.contents;
+    expect(contents(plain)).toBe(contents(withLint2));
+    expect(contents(hooked)).not.toBe(contents(plain));
+    // The file a hook runs is hashed too, so editing it is a native change.
+    expect(fp.extraSources(hooked).filter((x) => x.type === 'file').map((x) => x.filePath)).toEqual(['scripts/patch.js']);
+    expect(fp.extraSources(project({ 'eas-build-post-install': 'node ../outside.js && rm -rf /tmp/x' })).filter((x) => x.type === 'file')).toEqual([]);
+  });
+});
+

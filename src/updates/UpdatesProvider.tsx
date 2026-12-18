@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { isBusy, onIdle } from '../agent/busy';
+import { isBusy, isRestartHeld, onIdle } from '../agent/busy';
 import { buildInfo } from '../config/build';
 import { getRemoteConfigClient, useRemoteConfig } from '../config/RemoteConfigProvider';
 import { log } from '../debug/log';
@@ -18,6 +18,7 @@ export function getUpdateController(): UpdateController {
     singleton = new UpdateController({
       api: loadExpoUpdatesApi(buildInfo.buildProfile),
       isBusy,
+      isRestartHeld,
       onIdle,
       isForeground: () => AppState.currentState === 'active',
       critical: () => getRemoteConfigClient().current.config.critical_updates,
@@ -47,7 +48,7 @@ type UpdatesContext = {
   bannerVisible: boolean;
   dismissBanner: () => void;
   checkNow: () => Promise<void>;
-  restartNow: () => Promise<boolean>;
+  restartNow: () => Promise<'ok' | 'busy' | 'failed' | 'none'>;
 };
 
 const Ctx = createContext<UpdatesContext | null>(null);

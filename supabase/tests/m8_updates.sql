@@ -36,4 +36,6 @@ select pg_temp.expect_denied($$update public.remote_config set value = '{"beta":
   'signed-in users cannot mark updates critical');
 reset role;
 
+select 'm8 updates: all checks passed';
+
 rollback;
