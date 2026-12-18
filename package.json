@@ -16,7 +16,10 @@
     "check:functions": "cd supabase/functions && npx -y deno check remote-config/index.ts delete-account/index.ts",
     "test:db": "scripts/test-db.sh",
     "legal:build": "node scripts/build-legal.js",
-    "test:live": "LIVE_AI=1 jest --config jest.live.config.js --runInBand"
+    "test:live": "LIVE_AI=1 jest --config jest.live.config.js --runInBand",
+    "fingerprint:check": "node scripts/fingerprint.mjs check",
+    "fingerprint:against": "node scripts/fingerprint.mjs against",
+    "fingerprint:record": "node scripts/fingerprint.mjs record"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -35,6 +38,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.24",
     "expo-web-browser": "~58.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

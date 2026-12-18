@@ -16,11 +16,11 @@ Diagrams: [`../diagrams/architecture.drawio`](../diagrams/architecture.drawio) (
 
 | Place | What | Updatable over the air? |
 |---|---|---|
-| Phone — app (JS) | Screens, agent loop + quick actions + M4 safety checks + versioned prompt, AI providers + AI connection screens (M3), safety settings, activity log and the JS safety layer (M5), chat, voice settings, clarifying questions, what may be read aloud (M6), debug screen | Yes (from M8, `expo-updates`) |
+| Phone — app (JS) | Screens, agent loop + quick actions + M4 safety checks + versioned prompt, AI providers + AI connection screens (M3), safety settings, activity log and the JS safety layer (M5), chat, voice settings, clarifying questions, what may be read aloud (M6), debug screen | Yes (M8: `expo-updates`, channels beta / production, only to APKs with the same native fingerprint, never mid-task — `release.md`) |
 | Phone — native module (Kotlin) | Accessibility service (read screen, tap, type, scroll, back, home, open app, open link/intent with IntentGuard — M4), Confirm/Cancel on the pill and result notification (M4), permission state probe + setup screen openers (M2), foreground service + notification, STOP pill, screen recorder, the native safety guard on every tap / typing / screen read (M5), 127.0.0.1 sign-in listener (M3), speech recognition + text-to-speech + shortcuts / Ask notification / assist entry (M6) | No — needs a new APK |
 | Phone — Sandbox practice app | Fake contacts / chat / videos / checkout / login, for safe testing | No (separate APK) |
 | Supabase | Accounts (Google / email code), consents, devices, tasks, AI calls, remote config, app versions, debug reports; Edge Functions `remote-config`, `delete-account` | Migrations / function deploys |
-| Expo EAS | Builds installable APKs from GitHub code | — |
+| Expo EAS | Builds installable APKs from GitHub code; EAS Update serves over-the-air updates (M8) | — |
 | Cloud test sandbox | Phone simulator harness, Kotlin JVM tests, Playwright on the web build, Postgres RLS tests | — |
 
 ## One step of a task (M0)

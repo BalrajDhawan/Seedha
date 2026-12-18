@@ -141,7 +141,7 @@ describe('Sentry setup', () => {
   });
 
   it('privacy options: no PII, screenshots, view hierarchy or tracing; scrubbers installed', () => {
-    const o = sentryOptions('https://abc@o1.ingest.sentry.io/1');
+    const o = sentryOptions('https://abc@o1.ingest.sentry.io/1', () => true);
     expect(o).toMatchObject({
       sendDefaultPii: false,
       attachScreenshot: false,
@@ -155,6 +155,13 @@ describe('Sentry setup', () => {
     expect(scrubbed.message).toBe('OTP #');
     expect(scrubbed.user).toBeUndefined();
     expect(o.beforeBreadcrumb!({ category: 'console', message: 'Mom' }, {})).toBeNull();
+  });
+
+  it('carried forward 48: the analytics check is required (no "always allowed" default)', () => {
+    // @ts-expect-error — calling without the check must not type-check.
+    const o = sentryOptions('https://abc@o1.ingest.sentry.io/1');
+    // Even if someone forced it through, an event is never sent without a working check.
+    expect(() => o.beforeSend!({ message: 'x' } as never, {} as never)).toThrow();
   });
 
   it('QUESTIONS 22: nothing is sent while analytics is switched off', () => {

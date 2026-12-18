@@ -62,6 +62,15 @@ Crash reports are built but **off** until the app is built with a Sentry address
 ### 20. Check the AI token prices for "My usage" (M7, QUESTIONS 21) — when convenient
 The cost estimate uses rough, unverified prices (Gemini 0.10 / 0.40, OpenAI 0.25 / 2.00, Claude 1.00 / 5.00 USD per million tokens in / out). Look up the current list prices on each provider's pricing page for the default models, then either tell Claude the numbers or edit the `price_table` row in Supabase → Table editor → `remote_config` (set `"verified": true` and update `"note"`). No app update needed.
 
+### 21. Over-the-air updates and releases (M8) — at the next phone checkpoint, not before
+Full steps: `docs/RELEASE.md`. Nothing is published by Claude; these are yours:
+1. **Next APK = build 2.** When the combined build (M6 + M7 + M8) is made, record its fingerprint (`npm run fingerprint:record`, commit) so over-the-air updates can be checked against it. Claude can do this when you say "build it".
+2. **EAS environment for production:** before the first production build or update, add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the EAS **production** environment (same values as preview; expo.dev → project → Environment variables), otherwise a production bundle has no server.
+3. **First over-the-air test (phone checklist M8):** after build 2 is on your phone, publish a tiny beta update with `scripts/publish-update.sh beta "Test update"` (or ask Claude to prepare the change and give you the command), then follow PHONE-CHECKLIST M8.
+4. **Download link (QUESTIONS 23):** while the repository is private, set remote config `update_download_url` to the newest APK's page before raising `recommended_native_version` / `min_native_version`.
+5. **Signing (your decision):** keep using EAS-managed credentials or hold the key yourself; never put the keystore in GitHub. Publish the APK's SHA-256 and the certificate fingerprint with every release (RELEASE.md section 6). Optional later: expo-updates code signing (a certificate in the app + a private key you keep) so phones only accept updates signed by you.
+6. **Free plan limits:** check the EAS Update free-plan limit on expo.dev/pricing before inviting many beta testers.
+
 ## Optional
 ### 8. Full local Supabase stack in cloud sessions
 Not needed. `supabase start` could not download some images (blocked host `pkg-containers.githubusercontent.com`, Docker Hub rate limits); tests use a lighter setup. To enable it, add `pkg-containers.githubusercontent.com` to the allowed domains.

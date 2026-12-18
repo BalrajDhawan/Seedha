@@ -1,6 +1,6 @@
 # The app (Expo)
 
-**In short:** The app is built with Expo (React Native) and TypeScript. Screens live in `src/app/` (one file per screen). When it opens, it loads settings from the server (remote config) and checks whether you are signed in and have agreed to the consent screen; until both are true, only the sign-in, consent, settings and legal pages can be reached. A new user then goes through phone setup (permission checklist) and three sample commands before reaching home (M2). Text size, contrast and a voice-first home are the app's own accessibility settings. Since M6 the home screen is a **chat**: you type or speak a command, see each task's status and short result, hear replies read aloud if you spoke, and answer the assistant's questions in the same place. Everything here is JavaScript, so it can be updated over the air later (M8); the microphone, text-to-speech and quick-launch pieces it calls are in the native module.
+**In short:** The app is built with Expo (React Native) and TypeScript. Screens live in `src/app/` (one file per screen). When it opens, it loads settings from the server (remote config) and checks whether you are signed in and have agreed to the consent screen; until both are true, only the sign-in, consent, settings and legal pages can be reached. A new user then goes through phone setup (permission checklist) and three sample commands before reaching home (M2). Text size, contrast and a voice-first home are the app's own accessibility settings. Since M6 the home screen is a **chat**: you type or speak a command, see each task's status and short result, hear replies read aloud if you spoke, and answer the assistant's questions in the same place. Everything here is JavaScript, so it can be updated over the air (M8: the app downloads new code in the background and uses it at the next launch — never mid-task); the microphone, text-to-speech and quick-launch pieces it calls are in the native module. Since M8 an installed version that the server marks as too old shows a blocking "Update needed" screen (privacy actions stay reachable), and a recommended newer version shows a banner.
 
 ## Screens (`src/app/`)
 | Route | Screen | Requirement |
@@ -17,14 +17,17 @@
 | `/safety` | Safety (M5): Ask first / Fully automatic for messages, calls, deleting; Undo countdown on/off; the always-on limits; your own payment / blocked apps (Play Store link or package name). Saved on the phone (`safety.settings.v1`) | SAFE-1, SAFE-3 |
 | `/activity` | Activity log (M5): every action of the last 50 tasks, on the phone only; clear button | SAFE-6 |
 | `/usage` | My usage (M7): Today / Last 7 days / All time — tasks (done), AI tokens read / written, per AI provider and model, "Estimated AI provider cost" from the remote price table, and a note that this is only what the user's AI provider may charge — the app is free. Counted on the phone (`usage.book.v1`) | USE-2 |
-| `/settings` | Account (email, sign out), Usage (My usage, M7), Phone and display (phone setup, sample commands, text and display), Privacy (export, **"Help improve: share my commands" switch** (M7, off by default; saved in `profiles.share_command_text` + a `command_text` consent record), delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4, USE-2, ANL-1 |
+| `/settings` | **App updates** card (M8: build number · channel · running update id · runtime; status; "Check for updates"; "Restart now to use it" when an update is downloaded and no task runs), Account (email, sign out), Usage (My usage, M7), Phone and display (phone setup, sample commands, text and display), Privacy (export, **"Help improve: share my commands" switch** (M7, off by default; saved in `profiles.share_command_text` + a `command_text` consent record), delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4, USE-2, ANL-1 |
 | `/delete-account` | Explains what is deleted, type DELETE, deletes server + phone data | PRIV-1 |
 | `/legal/privacy`, `/legal/terms` | Policy and terms from `docs/legal/*.md` | PRIV-3 |
 | `/debug` | Hidden Debug screen (dev/preview builds only) | M0 tooling |
+| `/update-needed` | **Update needed** (M8): this installed build is below the server's `min_native_version`. "Download the new version" (validated https link from remote config, else the official releases page), the build numbers, and the privacy actions that are never locked: export my data, delete my account (signed in), privacy policy, terms | UPD-2, PRIV-1..3 |
 
 ## Navigation gate (`src/backend/gate.ts`, applied in `src/app/_layout.tsx`)
 | State | Allowed | Otherwise |
 |---|---|---|
+| **Installed build below `min_native_version` (M8, checked first)** | update-needed, legal, debug; delete-account when signed in | → `/update-needed` |
+| Not blocked, on `/update-needed` | — | → `/` |
 | Session still loading | — | loading cover |
 | Signed out | sign-in, auth-callback, settings, debug, legal | → `/sign-in` |
 | Signed in, consent unknown (loading) | consent, legal, settings, debug, delete-account | loading cover |
@@ -84,8 +87,21 @@ Settings stays reachable while signed out so the Debug screen (phone checkpoints
 
 ## Remote config (`src/config/`)
 - `remoteConfigDefaults.ts` — built-in values (same as the database seed).
-- `remoteConfig.ts` — `RemoteConfigClient`: loads the cached copy, fetches `GET /functions/v1/remote-config` at launch and every **15 minutes** (plus when the app returns after 15+ minutes), sends `If-None-Match` so unchanged config costs a 304, caches in AsyncStorage, validates every key (bad values fall back to defaults; limits are clamped so they can be changed but never removed). M3 keys: `default_models`, `model_options` (model ids validated), `siwc` (ChatGPT sign-in endpoints — accepted only on `auth.openai.com` / `api.openai.com` over https). M7: `price_table` (AI provider token prices for the My usage estimate, validated price by price over rough defaults, `src/usage/prices.ts`). Network errors keep the current config.
+- `remoteConfig.ts` — `RemoteConfigClient`: loads the cached copy, fetches `GET /functions/v1/remote-config` at launch and every **15 minutes** (plus when the app returns after 15+ minutes), sends `If-None-Match` so unchanged config costs a 304, caches in AsyncStorage, validates every key (bad values fall back to defaults; limits are clamped so they can be changed but never removed). M3 keys: `default_models`, `model_options` (model ids validated), `siwc` (ChatGPT sign-in endpoints — accepted only on `auth.openai.com` / `api.openai.com` over https). M7: `price_table` (AI provider token prices for the My usage estimate, validated price by price over rough defaults, `src/usage/prices.ts`). M8: `min_native_version` / `recommended_native_version` (whole numbers 0–100,000, else ignored), `update_download_url` (plain https, no user-info part, ≤ 500 characters, else the built-in official link), `critical_updates` (`{beta, production}`: ISO time or null). Network errors keep the current config.
 - `RemoteConfigProvider.tsx` — React context; `useRemoteConfig()`. Settings shows the version in use.
+
+## Over-the-air updates and the native update gate (M8, `src/updates/`)
+Plain words: the app checks for new JavaScript in the background and uses it the next time it is opened; an
+urgent ("critical") update is installed right away after a 3-second notice, but only when no task is running
+and the app is on screen. A server setting can mark an installed APK as too old (blocking screen) or as worth
+updating (banner). Owner's steps: `../RELEASE.md`; how the pieces fit: `release.md`.
+
+- `controller.ts` — `UpdateController` (UPD-1): checks at launch (5 s after start), when the app comes to the front (at most every 30 minutes) and from Settings; never while a task runs (`src/agent/busy.ts`: the agent loop, the home-screen run incl. saving the result, and the AGT-9 tests mark themselves busy). A normal update is downloaded and used at the next launch; a critical one waits for idle + foreground, shows the notice (root layout, `critical-update-notice`), re-checks that no task started during the notice, then `reloadAsync()`. Off (no-op) in development builds, on the web and in tests.
+- `critical.ts` — what "critical" means: remote config `critical_updates.<channel>` is an ISO time; an update published at or after it is critical for a phone whose running code is older (a roll back counts under the same marker). Kept out of the update itself because the app config is part of the fingerprint (UPD-3).
+- `expoUpdatesApi.ts` — the real `expo-updates` module behind a small interface (loaded lazily; null on web / development / when disabled).
+- `nativeGate.ts` — UPD-2: installed build number (Android `versionCode`, read with `expo-application`'s `nativeBuildVersion` into `buildInfo.nativeBuild`) vs `min_native_version` → block, vs `recommended_native_version` → banner. Fail-safe: unknown build number, development builds and the built-in config (1 / 1) never block; a typo above 100,000 is ignored by the config validator.
+- `UpdatesProvider.tsx` — context for the gate, the banner ("Not now" saved per recommended build, `updates.banner_dismissed.v1`) and the Settings card; feeds `nativeUpdateNeeded` into the navigation gate. Web UI tests can pretend a build number through the native mock (`nativeBuild`, web + debug builds only).
+- `UpdateBanner.tsx` (home), `text.ts` (Settings wording), `src/app/update-needed.tsx`.
 
 ## Legal texts
 `docs/legal/privacy-policy.md` and `terms.md` are the source. `npm run legal:build` copies them into `src/legal/texts.generated.ts`; a unit test fails if they differ. `src/legal/markdown.ts` renders headings, lists, tables and bold. `{{APP_NAME}}` and `{{CONTACT_EMAIL}}` come from `src/brand.ts`.

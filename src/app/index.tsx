@@ -9,6 +9,7 @@ import { isAiPracticeVisible, runPractice } from '../ai/practice';
 import { startTaskTracking, trackSetupStep } from '../analytics/client';
 import { brand } from '../brand';
 import { chatTurns, pendingQuestion, planRun, statusIcon, statusWord } from '../chat/thread';
+import { beginBusy, beginHold } from '../agent/busy';
 import { runSandboxDemo } from '../agent/demo';
 import { addToHistory, loadHistory, type HistoryItem } from '../agent/history';
 import { loadSafetySettings } from '../agent/safety/settings';
@@ -23,6 +24,7 @@ import { ensureNotificationPermission } from '../native/permissions';
 import { canStartAgentTask } from '../permissions/checklist';
 import { usePermissionStates } from '../permissions/usePermissionStates';
 import { useTheme } from '../ui/AppearanceProvider';
+import { UpdateBanner } from '../updates/UpdateBanner';
 import { Button } from '../ui/Button';
 import { takePendingLaunch, takePrefill } from '../voice/entry';
 import { askUri } from '../voice/launch';
@@ -120,6 +122,8 @@ export default function Home() {
       if (!active) return tell('Connect an AI first: Settings → AI connection.', via);
       setNotice('');
       runningRef.current = true;
+      // UPD-1: no update restart until the task AND saving its result to the chat are done.
+      const endBusy = beginBusy();
       setRunning(true);
       setRunningText({ text, via });
       setResult(null);
@@ -157,6 +161,7 @@ export default function Home() {
         // CMD-3: read the reply (or the question) aloud — never codes or money amounts.
         speakReply(r.summary, via, voicePrefs);
       } finally {
+        endBusy();
         runningRef.current = false;
         setRunning(false);
         setRunningText(null);
@@ -261,6 +266,10 @@ export default function Home() {
   };
 
   const listening = voice.phase !== 'idle';
+  // UPD-1 (review M8-round1 SHOULD-1): no critical-update restart while the user is giving a command — the mic is
+  // listening, "Heard: … [Start]" is showing, or there is unsent text in the box (it would be lost).
+  const givingCommand = listening || heard !== null || command.trim().length > 0;
+  useEffect(() => (givingCommand ? beginHold() : undefined), [givingCommand]);
   const micButton = (
     <Pressable
       onPressIn={micPressIn}
@@ -309,6 +318,8 @@ export default function Home() {
     <ScrollView style={ui.screen} contentContainerStyle={ui.content} keyboardShouldPersistTaps="handled">
       <Text style={ui.h1}>{brand.displayName}</Text>
       <Text style={ui.muted}>{brand.tagline}</Text>
+
+      <UpdateBanner />
 
       {!enabled && (
         <View style={[ui.card, { borderWidth: 2, borderColor: colors.bad }]} testID="setup-banner">

@@ -25,6 +25,11 @@ export const MOCK_DEFAULT_PERMISSIONS: NativePermissionStates = {
  */
 export type MockControl = {
   permissions?: Partial<NativePermissionStates>;
+  /**
+   * UPD-2 web tests: pretend the installed native build number is this. The update gate then applies even
+   * in the development web build (read in src/updates/UpdatesProvider.tsx, web + debug builds only).
+   */
+  nativeBuild?: number;
   opened?: string[];
   /**
    * Browser sign-in callback (AI-5): 'approve' answers with a code, the expected state and

@@ -4,12 +4,14 @@
 
 | Path | What it is |
 |---|---|
-| `app.config.ts` | Expo app config: name (from `src/brand.ts`), package id, plugins, build profile → `extra.debugTools` (only `development`/`preview`; no profile = production) |
+| `app.config.ts` | Expo app config: name (from `src/brand.ts`), package id, plugins, build profile → `extra.debugTools` (only `development`/`preview`; no profile = production); M8: `NATIVE_BUILD` (versionCode) + `APP_VERSION`, `runtimeVersion` fingerprint policy, expo-updates URL |
+| `fingerprint.config.js`, `.fingerprintignore` | M8 UPD-3: what counts as native for the runtime-version fingerprint (npm scripts, `.gitignore` and Kotlin JVM tests do not) |
+| `native-fingerprint.json` | M8 UPD-3: fingerprint of the last native build, written by `npm run fingerprint:record` when an APK is cut (not present until the next build) |
 | `src/brand.ts` | The ONE place for the display name, tagline, scheme, package ids |
 | `src/app/` | Screens (Expo Router): `index.tsx` home (M6: the chat — command box + mic, task turns, questions answered in place; voice-first layout, setup banner, practice demo), `voice.tsx` (M6 voice and quick-launch settings), `ask.tsx` (M6 deep link from shortcuts / notification / long-press home), `sign-in.tsx`, `auth-callback.tsx`, `consent.tsx`, `permissions.tsx` (phone setup checklist), `tutorial.tsx` (sample commands), `display.tsx` (text and display), `ai.tsx` (AI connection: choose AI, key, model, test), `ai-help/[provider].tsx` (how to get a key), `safety.tsx` (M5: Ask first / Fully automatic per kind, Undo, own payment / blocked apps), `activity.tsx` (M5: activity log), `usage.tsx` (M7: My usage), `settings.tsx` (account, AI, usage, safety, phone and display, privacy incl. the M7 "Help improve" switch, version ×7 → Debug), `delete-account.tsx`, `legal/[doc].tsx`, `debug.tsx`; `_layout.tsx` applies the sign-in/consent/setup gate and the display theme |
 | `src/permissions/` | ONB-2: checklist rules (`checklist.ts`), plain-language step text (`copy.ts`), phone-maker battery tips (`oem.ts`), button actions (`actions.ts`), live state hook re-checked on resume (`usePermissionStates.ts`) |
 | `src/onboarding/` | First-run setup flag (`SetupProvider.tsx`) and the three ONB-4 sample commands (`samples.ts`) |
-| `src/agent/` | Agent loop (`loop.ts`), task runner with pill/notification/remote limits (`task.ts`, M4), tool list (`tools.ts`), quick actions → intents (`quickActions.ts`, M4), button/feed guards (`guards.ts`, M4), confirmation hook (`confirm.ts`, M4), versioned system prompt (`prompts/system.ts`, M4), Recent tasks + activity log on the phone (`history.ts`, `activity.ts`), M5 safety rules `safety/` (`decide.ts`, `money.ts` (payments paused), `recipient.ts`, `secrets.ts`, `lists.ts`, `settings.ts`), screen format + untrusted wrapper + 4k cap (`screen.ts`), device interface (`device.ts`), typed errors (`errors.ts`), sandbox demo script (`demo.ts`) |
+| `src/agent/` | Agent loop (`loop.ts`), busy tracker so updates never restart mid-task (`busy.ts`, M8), task runner with pill/notification/remote limits (`task.ts`, M4), tool list (`tools.ts`), quick actions → intents (`quickActions.ts`, M4), button/feed guards (`guards.ts`, M4), confirmation hook (`confirm.ts`, M4), versioned system prompt (`prompts/system.ts`, M4), Recent tasks + activity log on the phone (`history.ts`, `activity.ts`), M5 safety rules `safety/` (`decide.ts`, `money.ts` (payments paused), `recipient.ts`, `secrets.ts`, `lists.ts`, `settings.ts`), screen format + untrusted wrapper + 4k cap (`screen.ts`), device interface (`device.ts`), typed errors (`errors.ts`), sandbox demo script (`demo.ts`) |
 | `src/ai/` | AI-1…6 (M3): provider interface (`types.ts`), `ScriptedProvider` (`scripted.ts`), providers `gemini.ts`, `openai.ts` (Responses API), `anthropic.ts`, `chatgpt.ts`; shared `convert.ts`, `errors.ts`, `http.ts`, `sse.ts`; `registry.ts` (build provider for a choice), `secrets.ts` (encrypted key storage), `settings.ts` (choice + model), `catalog.ts` (providers + how-to-get-a-key text), `connection.ts` (Test connection), `practice.ts` (fenced practice run), `AiConnectionProvider.tsx` (app state), `siwc/` (Continue with ChatGPT: PKCE, flow, platform glue) |
 | `src/chat/` | M6 CMD-1/5: `thread.ts` — history → chat turns, the waiting question (30-minute expiry), `planRun` (a new task or the waiting task continued with the answer) |
 | `src/voice/` | M6 CMD-2/3/4: `useVoiceInput.ts` (mic hook), `micGesture.ts` (tap / hold), `languages.ts`, `speechErrors.ts`, `prefs.ts` (`prefs.voice.v1`), `speakable.ts` (no codes / money aloud), `speak.ts`, `launch.ts` (ask links, shortcuts, "Ask" notification) |
@@ -20,7 +22,8 @@
 | `src/debug/` | Log ring buffer, redaction, debug report builder, AGT-9 test logic + persistence |
 | `src/backend/` | Supabase client (PKCE) + crypto polyfill, token auto-refresh, auth (email code + Google), consent, device registration, account export/delete/wipe, route gate, `AuthProvider`, M7 "Help improve" choice (`privacyChoices.ts`) |
 | `src/legal/` | Markdown renderer + `texts.generated.ts` (built from `docs/legal/`) |
-| `src/config/` | `build.ts` (version, profile, debug tools), remote config defaults + client + provider |
+| `src/config/` | `build.ts` (version, profile, debug tools, installed native build number), remote config defaults + client + provider |
+| `src/updates/` | M8 UPD-1/2: `controller.ts` (background over-the-air updates, critical updates, never mid-task), `critical.ts`, `expoUpdatesApi.ts`, `nativeGate.ts` (Update needed / banner), `UpdatesProvider.tsx`, `UpdateBanner.tsx`, `text.ts` |
 | `src/ui/` | Theme built from display preferences (`theme.ts`: large text, high contrast), `AppearanceProvider.tsx` (`useTheme()`), `Button.tsx` |
 | `modules/seedha-agent/` | Local Expo module (Kotlin). `android/src/main/java/dev/balraj/phoneagent/core/`: accessibility service, foreground service, STOP pill, module bridge, native loop test; `voice/` (M6 speech recognition + text-to-speech), `launch/` (M6 shortcuts, Ask notification, assist activity); `permissions/` permission state probe + pure rules; `loopback/` one-shot 127.0.0.1 listener for browser sign-in (M3); `screen/` compaction; `guard/` native guards (`ActionGuard`, `IntentGuard` M4; M5 `MoneyGuard` (payments paused), `TapClassifier`, `TapPolicy`, `TapInputs`, `GrantStore`, `RecipientGuard`, `SecretGuard`, `SafetyPolicy`, `SafetyLists`); `debug/` recorder + loop tracker; `StopSignal.kt`; `res/drawable/` notification icon. `plugin/withPhoneAgent.js`: config plugin (manifest, XML, strings). `src/`: JS types |
 | `sandbox-target-app/` | Practice target app (plain Android). `android/` Gradle project, `eas.json` + `app.json` for EAS builds |
@@ -32,12 +35,15 @@
 | `supabase/migrations/` | SQL migrations (M0 `debug_reports`, M1 core tables, M3 AI defaults: models, model lists, ChatGPT sign-in endpoints, `AI_QUOTA`; M7 `m7_analytics` (setup_events, analytics-off backstop, price table, export) and `admin_views` (owner-only `admin` schema)) |
 | `supabase/admin/` | M7 ANL-2: `queries.sql` (paste into the dashboard SQL editor) + short README; explained in `docs/ADMIN-QUERIES.md` |
 | `supabase/functions/` | Edge Functions `remote-config`, `delete-account` (`handler.ts` logic + `index.ts` Deno entry), `_shared/` helpers |
-| `supabase/tests/` | SQL RLS tests (`debug_reports_rls.sql`, `m1_core_rls.sql`, `m3_ai_defaults.sql`, `m7_analytics.sql`), run by `scripts/test-db.sh` |
+| `supabase/tests/` | SQL RLS tests (`debug_reports_rls.sql`, `m1_core_rls.sql`, `m3_ai_defaults.sql`, `m7_analytics.sql`, `m8_updates.sql`), run by `scripts/test-db.sh` |
 | `scripts/cloud-setup.sh` | Installs Android SDK, JDK 17, Maven mirror for cloud sessions |
 | `scripts/build-legal.js` | Copies `docs/legal/*.md` into the app (`npm run legal:build`) |
 | `scripts/test-db.sh` | Runs migrations + RLS tests in a throwaway Postgres container |
+| `scripts/fingerprint.mjs` | M8 UPD-3: `npm run fingerprint:check` / `fingerprint:against <ref>` / `fingerprint:record` — does a change need a new APK? |
+| `scripts/publish-update.sh` | M8 UPD-1: owner's over-the-air publish (`beta` / `production`), refuses when the fingerprint changed (never run by agents) |
 | `scripts/gradle/` | Gradle init script: Maven Central → Google mirror (cloud only) |
-| `eas.json` | EAS build profiles: development, preview (APK), production (AAB), production-apk |
+| `eas.json` | EAS build profiles: development, preview (APK, channel `beta`), production (AAB, channel `production`), production-apk |
 | `docs/legal/` | Privacy policy + terms (DRAFT for owner review) |
+| `docs/RELEASE.md` | M8: owner's runbook — over-the-air updates, new APKs, version numbers, critical updates, raising the minimum build |
 | `docs/` | PRD, decisions, status, traceability, architecture (this folder), diagrams, QA checklists |
 | `android/` | **Generated** by `npx expo prebuild -p android` — ignored by git |

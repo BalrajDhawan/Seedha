@@ -11,6 +11,12 @@ export type GateState = {
    * Missing = done (callers that don't track it).
    */
   setup?: 'unknown' | 'needed' | 'done';
+  /**
+   * UPD-2: this installed build is below the server's `min_native_version`. Only the "Update needed" screen and
+   * the privacy actions (policy / terms, delete my account when signed in; export is on the screen itself) and
+   * the dev-only Debug screen stay reachable. Missing = not blocked.
+   */
+  nativeUpdateNeeded?: boolean;
 };
 
 /** Reachable without signing in. Settings stays reachable so the Debug screen works before sign-in. */
@@ -22,8 +28,18 @@ const DURING_SETUP = new Set(['permissions', 'tutorial', 'display', 'voice', 'sa
 
 export type GateDecision = { redirect: string } | { wait: true } | { ok: true };
 
+/** Reachable while the native update gate blocks the app (UPD-2). */
+const WHILE_UPDATE_NEEDED = new Set(['update-needed', 'legal', 'debug']);
+
 export function decideRoute(s: GateState, firstSegment: string | undefined): GateDecision {
   const seg = firstSegment ?? '';
+  if (s.nativeUpdateNeeded) {
+    if (WHILE_UPDATE_NEEDED.has(seg)) return { ok: true };
+    if (seg === 'delete-account' && s.ready && s.signedIn) return { ok: true };
+    return { redirect: '/update-needed' };
+  }
+  // Not (or no longer) blocked: the screen is only for blocked builds.
+  if (seg === 'update-needed') return { redirect: '/' };
   if (!s.ready) return { wait: true };
   if (!s.signedIn) return PUBLIC.has(seg) ? { ok: true } : { redirect: '/sign-in' };
   if (s.consent === 'unknown') return BEFORE_CONSENT.has(seg) ? { ok: true } : { wait: true };

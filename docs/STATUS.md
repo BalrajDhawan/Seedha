@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M7 — Usage & analytics: **PASS** in round 3 (`docs/review/M7-round3.md`); ready for the owner to merge |
+| Current milestone | M8 — Updates & release prep: **PASS** in round 2 (`docs/review/M8-round2.md`); ready for the owner to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -14,7 +14,34 @@
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
 | M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 (pending — connection failed); owner merges M7, then the two M7 migrations go on the hosted project and Notion sync for M7; then M8 — Updates & release prep; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
+| M8 | Round 1: CHANGES_REQUESTED (`docs/review/M8-round1.md`, 2 MUST); round 2: **PASS** (`docs/review/M8-round2.md`). Built (section "M8" below): over-the-air updates (beta / production), critical updates never mid-task, "Update needed" screen + banner, fingerprint runtime + check script, RELEASE.md. **Needs a new APK** (expo-updates; build number 2) — the combined M6 + M7 + M8 build at the next phone checkpoint |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 + M7 (in progress); owner merges M8, then the M8 migration goes on the hosted project; then M9 — Open-source readiness (phone checkpoint 4); M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
+
+## M8 round 2 — review fixes (plain words)
+- **Download link can only point to official places (MUST-1):** the "Download the new version" button now accepts a link from the server only if it goes to this project's GitHub releases or its Expo build pages, written in plain characters. Any other link (a look-alike site, hidden characters, tricks with `%` or `..`) is ignored and the button shows the GitHub releases page. QUESTIONS 23 answered by you: exactly these two places.
+- **Install / build hooks count as native (MUST-2):** ordinary npm scripts still don't matter, but an install or EAS build hook (`postinstall`, `prepare`, `eas-build-*`, …) — and any file it runs — now changes the native fingerprint, so an over-the-air update can never reach an APK that such a hook changed.
+- **Important updates wait for you more carefully:** besides running tasks, the restart also waits while the mic is listening, while "Heard: … [Start]" shows, or while there is unsent text in the command box; and if you leave the app during the 3-second notice, it waits until you come back. A phone clock set backwards no longer stops update checks. "Restart now" says so when the restart itself failed. The SQL test prints its "all checks passed" line. RELEASE.md: compare the built APK's runtime with the recorded fingerprint before publishing.
+
+**Test results (M8 round 2):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 with `GEMINI_API_KEY` set — **1,764 pass** (1,543 unit, 221 harness); `npm run test:web` **80/80**; `npm run test:db` pass (all five SQL files print "all checks passed"); Kotlin JVM **87/87**; `:app:assembleDebug` **pass**. Fingerprint: adding `postinstall` or editing the file it runs changes the hash, adding an ordinary script does not; `fingerprint:against` reports SAME for the `[ota]` commits.
+
+## M8 — Updates & release prep (round 1)
+**Plan (round 1):** UPD-1 (`app.config.ts`, `eas.json`, `src/updates/`, `src/agent/busy.ts`, remote config `critical_updates`), UPD-2 (`src/updates/nativeGate.ts`, `src/app/update-needed.tsx`, banner, `src/backend/gate.ts`, remote config `update_download_url`), UPD-3 (`runtimeVersion` fingerprint, `fingerprint.config.js`, `scripts/fingerprint.mjs`), release docs (`docs/RELEASE.md`, `docs/architecture/release.md`, `release-flow.drawio`), carried forward 48.
+
+**In plain words — what works now (tested in the cloud):**
+- **Updates over the air:** the app quietly checks for new code (about 5 seconds after opening, when you come back to it, at most every 30 minutes, or Settings → App updates → "Check for updates"), downloads it, and uses it the **next time you open the app**. Settings shows your build number, the update channel and which update you are running, and offers "Restart now" when one is waiting.
+- **Two channels:** test builds (preview APKs) get **beta** updates; production builds get **production** updates.
+- **Important (critical) updates:** you mark one in a server setting (`critical_updates`, a time — see `docs/RELEASE.md`). Phones then install it at once with a 3-second notice "Installing an important update…" — but **never while a task is running** and never while the app is in the background: they wait until the task is over and you are back in the app.
+- **Too-old app:** a server number (`min_native_version`) shows a blocking "Update needed" screen to older installs, with a Download button and the privacy actions that are never locked (export my data, delete my account, privacy policy, terms). A softer number (`recommended_native_version`) shows a banner you can dismiss. If the internet is off, the last known numbers are used; a broken setting or a test build never locks anyone out. Both numbers are 1 today, so nobody is affected until you raise them.
+- **Updates can't reach the wrong APK:** each APK's "runtime version" is a checksum of everything native, so an update made after a native change never lands on an older APK. `npm run fingerprint:against origin/main` tells you whether a change needs a new APK; `scripts/publish-update.sh` refuses to publish an update that wouldn't fit.
+- **Version numbers:** the next APK is **build 2, version 0.8.0** (every APK so far was build 1).
+- **Release guide:** `docs/RELEASE.md` explains, step by step, how to publish a beta update, a production update, a critical update, a roll back, a new APK, and when to raise the minimum build.
+- Carried forward 48 fixed: the crash-report settings can no longer be created without the analytics check.
+
+**What does not work yet / not tested:** nothing has been published — publishing and builds are your steps at the next phone checkpoint (HUMAN-TODO 21, PHONE-CHECKLIST M8 steps 117–125). Real downloads, restarts and the critical flow are only tested with a pretend update server in the cloud. The production EAS environment still needs the server address before any production build or update. The "Download" button's default link (GitHub releases) works only after the repository is public (QUESTIONS 23).
+
+**Needs a new APK:** yes — `expo-updates` is native, and the build number changed (commits tagged `[native]`). Everything else is JS.
+
+**Test results (M8 round 1):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 with `GEMINI_API_KEY` set — **1,756 pass** (1,535 unit, 221 harness; new: `tests/unit/updates.test.ts` 29 + 1 in `crash.test.ts`, `tests/harness/updates.test.ts` 13); `npm run test:web` **80/80** (new `e2e/web/updates.spec.ts` 5); `npm run test:db` pass (new `m8_updates.sql`); Kotlin JVM **87/87**; `:app:assembleDebug` with expo-updates **pass** (manifest has the EAS Update URL, `ERROR_RECOVERY_ONLY`, launch wait 0, `versionCode 2`); Edge Functions unchanged. Fingerprint: `fingerprint:against` reports SAME for the JS-only commits and a dependency change for the expo-updates commit; the script's hash equals `expo-updates runtimeversion:resolve`.
 
 ## M7 — Usage & analytics (round 1)
 **Round 2 (review M7-round1: 1 MUST + 7 SHOULDs), in plain words:**
@@ -349,10 +376,10 @@
 
 
 ## Next session
-- M5: final fresh review of round 8 (payments paused, `m5-safety`; if it fails, M5 goes back to the owner); after merge, build the checkpoint-3 APK (M5 native guard) and run `docs/qa/PHONE-CHECKLIST.md` "Checkpoint 3" (section S is now "payments are paused").
-- `npm run test:live` was conclusive in M5 round 7 (9/11 PASS with `agent-v4`); look at U5 and U6-maps (carried forward 40) and rerun with `LIVE_RUNS=2`.
-- Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
-- ~~Apply the M3 migration to the hosted project~~ — done after the M4 merge (Management API SQL endpoint + history row, as in DECISIONS; remote-config now serves `gemini-3.5-flash-lite` and `model_options`, `siwc_enabled` false).
+- Read the owner's debug report from phone checkpoints 1–3 (`public.debug_reports`, service role), grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
+- Next phone checkpoint: one combined APK (M6 voice + M7 Sentry + whatever M8 adds), then PHONE-CHECKLIST steps 86–116.
+- Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — the site served a bot-check page; waits on HUMAN-TODO 15. Do not use a headless browser to get past the check.
+- ~~Apply the M3 migration~~ (after the M4 merge) and ~~the two M7 migrations~~ (after the M7 merge, PR #9) to the hosted project — done via the Management API SQL endpoint + history rows. Checked after M7: `setup_events` has RLS, the 8 `admin` views exist, `anon`/`authenticated` have no usage on `admin`, PostgREST exposes only `public,graphql_public`, remote-config serves the unverified price table.
 
 ## Phone checkpoints 1 + 2 + 3
 Preview builds (open on the phone, install both):
@@ -459,8 +486,12 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 45. M6: QUESTIONS 18–20 answered by the session watcher on the owner's behalf (round 2) — owner may change them at the M6 phone check.
 46. M6 review round 3b (non-blocking): after a clarifying question, actions without a recipient are matched by button label, so a *different* delete in the same app (e.g. another email) is also refused. Errs on the safe side; add a phone-checklist note if it comes up.
 47. M7 round 3 review SHOULD-1: the saved analytics setting has no user id; if the account changes without a sign-out, the old account's "on" applies until the profile loads (consent is still required). Fix with the M9 switch.
-48. M7 round 3 review SHOULD-2: `sentryOptions` in `src/crash/sentry.ts` still defaults its check to "always allowed" — remove the default.
+48. ~~M7 round 3 review SHOULD-2: `sentryOptions` default "always allowed"~~ — done (M8: the check is required).
 49. M7 round 3 review SHOULD-3 / M9: check on a phone that a native crash after `Sentry.close()` in the same run is not reported. Also: no production Sentry DSN until phone step 114 shows a clean native report (round 2 condition).
+50. M8 round 2 review SHOULD-1: `eas.json` is not part of the fingerprint (Expo default); fields such as `prebuildCommand`, `gradleCommand` or `buildType` could change the APK without changing the hash. None exist today. Add a RELEASE.md row or a test that fails if one appears.
+51. M8 round 2 review SHOULD-2: the fingerprint counts only files an install/build hook names directly, not files those scripts load in turn — say so in the `fingerprint.config.js` comment.
+52. M8 round 2 review SHOULD-3: unsent text in the command box holds a critical restart until the app is reopened (by design) — mention it in RELEASE.md.
+53. M8: apply migration `20261220000000_m8_updates.sql` (adds `update_download_url`, `critical_updates`; non-destructive) to the hosted project after the M8 merge.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
@@ -548,6 +579,8 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 - 17 Dec: owner paused payments (QUESTIONS 16). Round 7: payment tasks refused, payment apps a block list, money on screen stops the task — both layers, no exceptions; the payment classifier, checkout heuristics and money sweep removed; prompt agent-v4. Waiting for the final fresh review.
 - M5 round 7 review: CHANGES_REQUESTED (2 MUST: invisible bidi characters hid money; some payment apps' icons could be tapped). Round 8: both fixed in both layers, plus SHOULD-1–6 (split money, money words, scroll, commands, stale comment, full-command check). Waiting for the final fresh review.
 - M7 round 1 (19 Dec): usage counting per AI call, My usage with a rough AI-provider cost estimate, analytics rows (counts only) through an offline queue, Help improve switch, setup funnel + owner-only admin views, Sentry crash reports behind a DSN with a scrubber; consent / privacy draft updated. Waiting for review.
+- M8 round 1 (20 Dec): over-the-air updates (beta / production) checked in the background and used at next launch, critical updates after a notice and never mid-task, "Update needed" screen and banner from the server's build numbers, fingerprint runtime + check script, release guide; carried forward 48. Review: CHANGES_REQUESTED (2 MUST).
+- M8 round 2 (20 Dec): download link pinned to the official GitHub releases / Expo build pages; install and build hooks count in the fingerprint; restarts also wait for a command being spoken or typed and for the app to be on screen; backwards clock, restart message, SQL pass line, runtime check in RELEASE.md. Waiting for review.
 
 ## Notion
 M0 and M1 synced; M2 synced after M2 PASS round 2. M3 synced after M3 PASS round 2 (merged via PR #5). M4 synced after the M4 merge (PR #6). M5 synced after the M5 merge (PR #7). **Notion sync pending for M6** — the Notion connection started failing (HTTP 400 on every call, even reads) after one edit. Done: README page has the M6 sentence. Still to do: architecture pages Tech stack, Overview, Folder map, Safety, App, Agent, Native module, Testing; Diagrams page (agent-loop.png, architecture.png); Milestones (M6 row: merged via PR #8, 3 rounds + polish, 2026-12-18, APK deferred; M5 row: checkpoint 3 APK c5c31fd8, owner testing 1–3); Decisions (M6 rounds 1–3 + polish; Q18/18b/19/20 answered by the session watcher on the owner's behalf); root page "Last synced: 2026-12-18 — after Milestone 6". Retry when Notion works (it may need reconnecting in the session settings).

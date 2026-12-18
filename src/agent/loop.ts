@@ -1,4 +1,5 @@
 import { isNetworkFailure } from '../ai/errors';
+import { withBusy } from './busy';
 import type { AIProvider, ChatMessage, ProviderResponse, ToolCall, ToolSpec, Usage } from '../ai/types';
 import { activityLabel } from './activity';
 import { NATIVE_CONFIRM_MARKER, neverConfirm, type ConfirmFn, type ConfirmationAnswer } from './confirm';
@@ -194,7 +195,12 @@ export function taskMessage(command: string, clarifications: readonly Clarificat
   return lines.join('\n');
 }
 
-export async function runAgent(opts: RunOptions): Promise<TaskResult> {
+/** Runs one task. Marked busy for its whole length, so an app update never restarts the app mid-task (UPD-1). */
+export function runAgent(opts: RunOptions): Promise<TaskResult> {
+  return withBusy(() => runAgentInner(opts));
+}
+
+async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
   const {
     command: commandText,
     clarifications = [],

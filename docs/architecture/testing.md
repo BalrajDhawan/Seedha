@@ -7,13 +7,14 @@
 |---|---|---|
 | Type-check | `npx tsc --noEmit` | — |
 | Lint | `npm run lint` (ESLint, 0 warnings allowed) | — |
-| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M7 round 2: 1,500 unit + 208 harness, incl. the shared tables; M6: `tests/unit/voiceChat.test.ts`, `tests/harness/voiceChat.test.ts`; M7: `tests/unit/{usage,analytics,crash}.test.ts`, `tests/harness/usage.test.ts`) |
+| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M7 round 2: 1,500 unit + 208 harness, incl. the shared tables; M6: `tests/unit/voiceChat.test.ts`, `tests/harness/voiceChat.test.ts`; M7: `tests/unit/{usage,analytics,crash}.test.ts`, `tests/harness/usage.test.ts`; M8: `tests/unit/updates.test.ts` (controller, critical rule, gate, config, app config / fingerprint settings), `tests/harness/updates.test.ts` (every story is busy for its whole run; a critical update waits for the task); M8 round 1: 1,535 unit + 221 harness) |
 | Live AI (opt-in) | `npm run test:live` (needs `GEMINI_API_KEY`; see below) | 3 + 14 (13 stories incl. the two CMD-5 steps + pass-rate check) |
-| Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 75 (M6: `e2e/web/voice.spec.ts` 10; M7: `e2e/web/usage.spec.ts` 5) |
+| Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 80 (M6: `e2e/web/voice.spec.ts` 10; M7: `e2e/web/usage.spec.ts` 5; M8: `e2e/web/updates.spec.ts` 5 — the native mock's `nativeBuild` pretends an installed build number) |
 | Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 87 (M6: `VoiceLaunchLogicTest` 6, `SafetyGuardsTest` grant renewal + answer-only names (`TaskWords`); M5: `GuardCorpusTest` 8 over every shared table incl. `money-screen.tsv`, `payment-commands.tsv` and `tap-decisions.tsv`, `SafetyGuardsTest` 18) |
 | Native compile | `./gradlew :seedha-agent:compileDebugKotlin`; full app `:app:assembleDebug`; sandbox `cd sandbox-target-app/android && ./gradlew :app:assembleDebug` | — |
-| Database / RLS | `npm run test:db` (needs Docker) | 7 + 50 checks + M3 (AI_QUOTA accepted, unknown refused, one check constraint, AI config seeded) + M7 (`m7_analytics.sql`: app upserts under RLS, analytics off, admin views owner-only and correct, export, cascade) |
+| Database / RLS | `npm run test:db` (needs Docker) | 7 + 50 checks + M3 (AI_QUOTA accepted, unknown refused, one check constraint, AI config seeded) + M7 (`m7_analytics.sql`: app upserts under RLS, analytics off, admin views owner-only and correct, export, cascade) + M8 (`m8_updates.sql`: update keys, safe defaults, read-only for the app) |
 | Edge Functions type-check | `npm run check:functions` (Deno) | — |
+| Native fingerprint (M8, UPD-3) | `npm run fingerprint:against origin/main` (does this branch need a new APK?), `npm run fingerprint:check` (vs the last native build) | — |
 
 First run in a fresh VM: `scripts/cloud-setup.sh` (Android SDK, JDK 17, Maven mirror), then `npm ci`.
 
