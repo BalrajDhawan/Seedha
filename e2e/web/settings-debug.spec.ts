@@ -23,6 +23,9 @@ test('tapping the version 7 times opens the Debug screen (dev build), even befor
   await expect(page.getByTestId('debug-screen')).toBeVisible();
   await expect(page.getByTestId('agt9-both')).toBeVisible();
   await expect(page.getByTestId('send-report')).toHaveAttribute('aria-disabled', 'true');
+  // ANL-3: the test build has no Sentry DSN, so crash reporting is off and nothing is sent.
+  await page.getByTestId('test-crash').click();
+  await expect(page.getByTestId('debug-message')).toHaveText('Crash reporting is off in this build (no Sentry DSN).');
 });
 
 test('six taps are not enough', async ({ page }) => {

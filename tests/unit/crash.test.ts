@@ -17,6 +17,7 @@ describe('scrubText', () => {
     ['mail to ravi@example.com bounced', 'mail to [address] …'],
     ['Typing for Mom failed: tell Rahul I will be late', 'Typing for … failed: … will be …'],
     ['भेजो मम्मी को', '…'],
+    ['Test crash from the Debug screen for Rahul Sharma, code 482913', 'Test crash from the Debug screen for …, code #'],
     ['AgentError: runAgent failed in a.b.c (AI_NETWORK)', 'AgentError: runAgent failed in a.b.c (AI_NETWORK)'],
     [`GET https://generativelanguage.googleapis.com/v1beta/models/x:generate?key=${GEMINI_KEY}`, 'GET https://generativelanguage.googleapis.com/v#beta/models/x:generate'],
     ['Total 1,299.00 INR', '[removed]'],

@@ -57,3 +57,16 @@ export function initCrashReporting(): boolean {
   }
   return started;
 }
+
+/**
+ * Debug screen (dev / preview builds): sends one handled test error so the owner can see what a report
+ * contains (phone checklist M7, step 112). The message includes a fake name and code on purpose: the
+ * report must arrive without them. Returns false when crash reporting is off.
+ */
+export function sendTestCrash(): boolean {
+  if (!started) return false;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const Sentry = require('@sentry/react-native') as typeof SentryType;
+  Sentry.captureException(new Error('Test crash from the Debug screen for Rahul Sharma, code 482913'));
+  return true;
+}

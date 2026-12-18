@@ -43,7 +43,7 @@ const SAFE_WORDS = new Set(
   supabase gemini openai anthropic chatgpt sentry expo hermes react android kotlin java
   redacted address removed bearer api auth authorization unauthorized forbidden quota rate model models
   new old first last next previous current already ready busy running stuck lost expired expire otp pin
-  get post put patch delete head options mail email sms message messages send sent`.split(/\s+/).filter(Boolean),
+  get post put patch delete head options mail email sms message messages send sent test crash debug`.split(/\s+/).filter(Boolean),
 );
 const TOKEN = /([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*)|([^\u0000-\u007F\s…]+)/g;
 const codeLike = (w: string) => /[_.$]/.test(w) || /^[a-z]+[A-Z]/.test(w) || /^[A-Z][a-z0-9]+[A-Z]/.test(w);
