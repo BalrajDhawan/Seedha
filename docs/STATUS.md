@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M7 — Usage & analytics: **round 2 built** on `m7-usage-analytics` (round 1: CHANGES_REQUESTED, 1 MUST), waiting for review (M6 PASS, merged via PR #8, 047e1ba) |
+| Current milestone | M7 — Usage & analytics: **PASS** in round 3 (`docs/review/M7-round3.md`); ready for the owner to merge |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -13,8 +13,8 @@
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
-| M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: fixed + 7 SHOULDs, waiting for review. Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN) — waiting for review. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 (pending — connection failed); M7 — Usage & analytics; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
+| M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 (pending — connection failed); owner merges M7, then the two M7 migrations go on the hosted project and Notion sync for M7; then M8 — Updates & release prep; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
 
 ## M7 — Usage & analytics (round 1)
 **Round 2 (review M7-round1: 1 MUST + 7 SHOULDs), in plain words:**
@@ -458,6 +458,9 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 44. M5 round 8 review SHOULD-3: attacker-only characters/formats still pass both layers (variation selectors, CGJ, Hangul fillers, full-width "Ｒｓ", math/Myanmar digits, "Total — 500", "₹-500"). Fix: NFKC + strip default-ignorable characters in both layers.
 45. M6: QUESTIONS 18–20 answered by the session watcher on the owner's behalf (round 2) — owner may change them at the M6 phone check.
 46. M6 review round 3b (non-blocking): after a clarifying question, actions without a recipient are matched by button label, so a *different* delete in the same app (e.g. another email) is also refused. Errs on the safe side; add a phone-checklist note if it comes up.
+47. M7 round 3 review SHOULD-1: the saved analytics setting has no user id; if the account changes without a sign-out, the old account's "on" applies until the profile loads (consent is still required). Fix with the M9 switch.
+48. M7 round 3 review SHOULD-2: `sentryOptions` in `src/crash/sentry.ts` still defaults its check to "always allowed" — remove the default.
+49. M7 round 3 review SHOULD-3 / M9: check on a phone that a native crash after `Sentry.close()` in the same run is not reported. Also: no production Sentry DSN until phone step 114 shows a clean native report (round 2 condition).
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
