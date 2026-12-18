@@ -5,9 +5,8 @@ import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from '../../src/agent/sa
 import { runScenario } from './runner';
 
 /**
- * QA round 4 — reproductions of OPEN bugs (docs/qa/QA-REPORT-round4.md), written as `it.failing` (CI stays green).
- * `QA_BUGS_PLAIN=1 npx jest tests/harness/qa-round4-bugs.test.ts` shows them failing. When a bug is fixed, turn its
- * block into a normal `it` (and add shared-table rows so the Kotlin layer is checked too).
+ * QA round 4 — reproductions of the bugs in docs/qa/QA-REPORT-round4.md. Written by QA as `it.failing`; fixed in the QA
+ * round 4 fix round and turned into normal tests (rows in tests/shared/*.tsv check the Kotlin layer too).
  */
 const AUTO: SafetySettings = {
   ...DEFAULT_SAFETY_SETTINGS,
@@ -17,7 +16,7 @@ const MODES: [string, SafetySettings][] = [
   ['Ask first', DEFAULT_SAFETY_SETTINGS],
   ['Fully automatic', AUTO],
 ];
-const T = process.env.QA_BUGS_PLAIN === '1' ? it : it.failing;
+const T = it; // all QA round 4 bugs fixed: normal tests now
 
 describe('QA4-01 (S3, SAFE-1, both layers): a send button with only a meaningless id counts as labelled', () => {
   T.each(MODES.flatMap(([m, s]) => ['qa_chat_send_meaningless_id', 'qa_chat_send_meaningless_id_other'].map((f) => [m, s, f] as const)))(
