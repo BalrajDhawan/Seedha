@@ -51,7 +51,11 @@ export default function Consent() {
         Your account, this consent, your phone model, usage numbers (how many tasks, success or failure, how long, how
         many AI tokens, which apps were opened, which setup steps you finished), and crash reports with personal details
         removed. <Bold>Not</Bold> your screen contents, <Bold>not</Bold> your AI key, and <Bold>not</Bold> what you asked
-        — unless you later switch on &quot;Help improve&quot;.
+        — unless you later switch on &quot;Help improve&quot;.{' '}
+        <Link href="/collect" style={{ color: colors.primary }} testID="consent-collect-link">
+          See exactly what we collect, or switch usage numbers and crash reports off
+        </Link>
+        .
       </Section>
       <Section title="What it will never do">
         Type passwords or one-time codes, or complete payments.

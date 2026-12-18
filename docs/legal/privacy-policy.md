@@ -1,6 +1,6 @@
 # Privacy policy
 
-DRAFT for owner review (version 2026-12-19). Not legal advice. Must be reviewed before public release.
+DRAFT for owner review (version 2026-12-21). Not legal advice. Must be reviewed before public release.
 
 ## In short
 
@@ -9,6 +9,7 @@ DRAFT for owner review (version 2026-12-19). Not legal advice. Must be reviewed 
 - Our server stores only your account, your consent choices, and usage numbers (how many tasks, how long, how many AI tokens, which setup steps you finished). It does not store what was on your screen.
 - What you typed as a command is stored **only if you switch on** "Help improve". Numbers and addresses are removed first, but names and the words of messages in your commands are kept.
 - If the app crashes, a crash report with personal details removed may be sent to our crash-reporting service (Sentry).
+- **One switch turns it off:** Settings → "What we collect" lists exactly what is sent, and its switch stops usage numbers **and** crash reports at once.
 - You can export your data or delete your account at any time from Settings.
 
 ## Who we are
@@ -43,7 +44,9 @@ If you speak a command, your phone's own speech recognition service (chosen by y
 
 Usage numbers are sent in the background and kept on your phone until they can be sent; they are never needed for a task to work. Each person can only reach their own rows.
 
-**Crash reports.** If the app crashes, it may send a crash report to Sentry (Functional Software, Inc., USA), our crash-reporting service: the type of error, the place in our code where it happened, the app version, your phone model and Android version. Reports are sent only after you have agreed on the consent screen. Before a report leaves your phone, the app cleans it: it keeps only a short list of common technical words from the error message and replaces every other word (such as a name), anything in quotes, every number, e-mail and payment addresses, keys and web-address paths; texts that look like money are removed whole, and no screenshot is taken. Crashes in the app's Android part are cleaned by Sentry's own server-side filters instead, which are less strict. Sentry keeps crash reports for at most 90 days. (Only in builds where crash reporting is set up.)
+**Turning it off.** Settings → "What we collect" (also linked from the consent screen) lists exactly what is sent and has one switch, "Send usage numbers and crash reports". When you switch it off, the app stops crash reporting at once, deletes the usage rows still waiting on your phone, and sends no more usage numbers, setup steps, command text or crash reports; our server also ignores any that still arrive. Your choice is saved with your account and logged as a consent record. Numbers sent before you switched it off stay until you delete your account (or export them first). The app works the same with the switch off.
+
+**Crash reports.** If the app crashes, it may send a crash report to Sentry (Functional Software, Inc., USA), our crash-reporting service: the type of error, the place in our code where it happened, the app version, your phone model and Android version. Reports are sent only after you have agreed on the consent screen, and never while "What we collect" is switched off. Before a report leaves your phone, the app cleans it: it keeps only a short list of common technical words from the error message and replaces every other word (such as a name), anything in quotes, every number, e-mail and payment addresses, keys and web-address paths; texts that look like money are removed whole, and no screenshot is taken. Crashes in the app's Android part are cleaned by Sentry's own server-side filters instead, which are less strict. Sentry keeps crash reports for at most 90 days. (Only in builds where crash reporting is set up.)
 
 **On your phone only:** "My usage" (tasks and AI tokens per day, per AI provider) is counted on your phone and never uploaded as such; it is deleted with "Delete my account".
 
@@ -53,7 +56,7 @@ Test builds (not the public app) can send a debug report that includes recent sc
 
 ## Legal basis
 
-- **India (DPDP Act 2023):** we process personal data on the basis of your consent, given on the consent screen. You may withdraw consent at any time (Settings → Delete my account, or switch off "Help improve").
+- **India (DPDP Act 2023):** we process personal data on the basis of your consent, given on the consent screen. You may withdraw consent at any time (Settings → Delete my account, switch off "Help improve", or switch off usage numbers and crash reports in "What we collect").
 - **EU / UK (GDPR):** consent (Art. 6(1)(a)) for the agent and optional command text; performance of our agreement with you (Art. 6(1)(b)) for your account.
 - **United States:** we do not sell or share personal information for advertising.
 - Usage numbers and crash reports: legitimate interest in keeping the app working and its costs visible (GDPR Art. 6(1)(f)), within the consent you give on the consent screen (DPDP).

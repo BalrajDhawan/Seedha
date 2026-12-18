@@ -1,4 +1,5 @@
 import type { AiCallRow, SetupEventRow, TaskRow } from './events';
+import type { Flags } from './flags';
 
 /**
  * ANL-1: an offline-safe outbox for analytics rows. Rows are saved on the phone first (AsyncStorage) and
@@ -32,7 +33,7 @@ export type NewItem =
 
 /** ok = stored; retry = try again later (offline, 5xx, 401, 429); drop = the server refuses this data. */
 export type SendResult = 'ok' | 'retry' | 'drop';
-export type Flags = { analyticsEnabled: boolean; shareCommandText: boolean };
+export type { Flags } from './flags';
 
 export type Sender = {
   currentUserId(): Promise<string | null>;

@@ -17,7 +17,7 @@ import { installedNativeBuild, useUpdates } from '../updates/UpdatesProvider';
 
 export const DEBUG_UNLOCK_TAPS = 7;
 
-/** Settings: account, AI connection (AI-1…5), safety levels and activity log (SAFE-1/3/6), phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), voice and quick launch (CMD-2/3/4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
+/** Settings: account, AI connection (AI-1…5), safety levels and activity log (SAFE-1/3/6), phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), voice and quick launch (CMD-2/3/4), privacy (PRIV-1/2/3, "What we collect" OSS-7), About (OSS-4), and the version line (tap 7× for Debug in dev/preview builds). */
 export default function Settings() {
   const { colors, ui } = useTheme();
   const router = useRouter();
@@ -54,7 +54,7 @@ export default function Settings() {
     try {
       await setShareCommandText(sb, userId, next);
       setShare(next);
-      setAnalyticsFlags({ shareCommandText: next });
+      setAnalyticsFlags(userId, { shareCommandText: next });
       setShareMsg(next ? 'Thank you. Your commands are shared from now on (names and message words included; numbers and addresses removed).' : 'Off. Commands shared earlier were deleted.');
     } catch (e) {
       setShareMsg((e as Error).message);
@@ -144,6 +144,9 @@ export default function Settings() {
 
       <View style={ui.card}>
         <Text style={ui.h2}>Privacy</Text>
+        <Link href="/collect" style={ui.link} testID="go-collect">
+          What we collect (one switch to turn it off)
+        </Link>
         {session && (
           <>
             <Button title={busy ? 'Exporting…' : 'Export my data'} secondary onPress={onExport} disabled={busy} testID="export-data" />
@@ -226,6 +229,9 @@ export default function Settings() {
         )}
       </View>
 
+      <Link href="/about" style={ui.link} testID="go-about">
+        About: version, official downloads, open-source licence
+      </Link>
       <Pressable onPress={onVersionPress} testID="version" accessibilityRole="text">
         <Text style={ui.body}>
           Version {buildInfo.appVersion} ({buildInfo.buildProfile})

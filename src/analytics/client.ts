@@ -11,47 +11,36 @@ import { buildInfo } from '../config/build';
 import { log } from '../debug/log';
 import { recordTaskUsage } from '../usage/store';
 import { aiCallRows, taskEndRow, taskStartRow, type SetupStep, type TaskMeta } from './events';
-import { AnalyticsQueue, resultForStatus, type Flags, type Sender } from './queue';
+import { FlagStore, type Flags } from './flags';
+import { AnalyticsQueue, resultForStatus, type Sender } from './queue';
 
 /**
  * ANL-1 wiring: the queue (src/analytics/queue.ts) talking to Supabase with the signed-in user's token.
  * RLS lets each user insert and read only their own rows. Everything here is best effort — a failure is
  * logged (without data) and never reaches the task or the screen.
  */
-let flagsCache: Flags | null = null;
-/** The account's switches are saved on the phone, so the next launch knows "analytics off" before any network. */
-export const FLAGS_KEY = 'analytics.flags.v1';
-const flagListeners = new Set<() => void>();
+/** The account's switches as this phone knows them (saved with the account id — see flags.ts). */
+export const flagStore = new FlagStore(AsyncStorage);
 
-function setFlags(next: Flags | null, save = true): void {
-  const changed = JSON.stringify(next) !== JSON.stringify(flagsCache);
-  flagsCache = next;
-  if (save) void (next ? AsyncStorage.setItem(FLAGS_KEY, JSON.stringify(next)) : AsyncStorage.removeItem(FLAGS_KEY)).catch(() => {});
-  if (changed) flagListeners.forEach((l) => l());
-}
-
-/** Loads the saved switches (call once at launch, before deciding about crash reports). */
-export async function loadSavedFlags(): Promise<void> {
-  try {
-    const raw = await AsyncStorage.getItem(FLAGS_KEY);
-    const f = raw ? (JSON.parse(raw) as Flags) : null;
-    if (f && flagsCache === null) setFlags({ analyticsEnabled: f.analyticsEnabled !== false, shareCommandText: f.shareCommandText === true }, false);
-  } catch {
-    // ignore: unknown = crash reports wait for the server's answer
-  }
+/**
+ * Binds the switches to the signed-in account (root layout, whenever the session's user changes): another
+ * account's saved "on" never applies (carried forward 47). Call before deciding about crash reports.
+ */
+export function bindAnalyticsUser(userId: string | null): Promise<void> {
+  return flagStore.bindUser(userId);
 }
 
 /** Called whenever the account's switches change (crash reporting follows them). */
 export function onAnalyticsFlagsChange(listener: () => void): () => void {
-  flagListeners.add(listener);
-  return () => {
-    flagListeners.delete(listener);
-  };
+  return flagStore.onChange(listener);
 }
 
-/** True only when the account's analytics setting is KNOWN to be on (saved or fetched). */
+/**
+ * True only when the signed-in account's analytics setting is KNOWN to be on (saved or fetched) and the build
+ * does not leave analytics out (`EXPO_PUBLIC_ANALYTICS=off` also keeps crash reports off).
+ */
 export function analyticsKnownOn(): boolean {
-  return flagsCache?.analyticsEnabled === true;
+  return flagStore.knownOn() && !analyticsBuildDisabled();
 }
 
 export function supabaseSender(sb: SupabaseClient): Sender {
@@ -62,11 +51,19 @@ export function supabaseSender(sb: SupabaseClient): Sender {
       return data.session?.user.id ?? null;
     },
     async flags(userId) {
+      // The phone's saved copy for this account first (at launch this can run before the screen bound the user).
+      await flagStore.bindUser(userId);
+      // OSS-7: an "analytics off" the server has not confirmed yet wins; try to save it there now.
+      const local = flagStore.current();
+      if (flagStore.isPending() && flagStore.currentUser() === userId && local) {
+        const { error } = await sb.from('profiles').update({ analytics_enabled: local.analyticsEnabled, updated_at: new Date().toISOString() }).eq('id', userId);
+        if (!error) flagStore.confirmSynced(userId);
+        return local;
+      }
       const { data, error } = await sb.from('profiles').select('share_command_text, analytics_enabled').eq('id', userId).maybeSingle();
       if (error || !data) return null;
       const row = data as { share_command_text: boolean; analytics_enabled: boolean };
-      setFlags({ analyticsEnabled: row.analytics_enabled !== false, shareCommandText: row.share_command_text === true });
-      return flagsCache;
+      return flagStore.fromServer(userId, { analyticsEnabled: row.analytics_enabled !== false, shareCommandText: row.share_command_text === true });
     },
     sendTasks: async (rows) => res(await sb.from('tasks').upsert(rows, { onConflict: 'id' })),
     sendAiCalls: async (rows) => res(await sb.from('ai_calls').upsert(rows, { onConflict: 'id', ignoreDuplicates: true })),
@@ -85,17 +82,25 @@ function scheduleFlush(delayMs: number, force = false) {
   }, delayMs);
 }
 
-/** The app's queue, or null when this build has no backend. */
+/**
+ * OSS-5: self-hosters (and anyone building the app) can leave analytics out of a build entirely with
+ * `EXPO_PUBLIC_ANALYTICS=off`: no queue, no rows, nothing sent (My usage on the phone still works).
+ */
+export function analyticsBuildDisabled(env: Record<string, string | undefined> = { EXPO_PUBLIC_ANALYTICS: process.env.EXPO_PUBLIC_ANALYTICS }): boolean {
+  return (env.EXPO_PUBLIC_ANALYTICS ?? '').trim().toLowerCase() === 'off';
+}
+
+/** The app's queue, or null when this build has no backend or analytics are left out of the build. */
 export function getAnalyticsQueue(): AnalyticsQueue | null {
   if (queue !== undefined) return queue;
-  const sb = getSupabase();
+  const sb = analyticsBuildDisabled() ? null : getSupabase();
   queue = sb ? new AnalyticsQueue({ store: AsyncStorage, sender: supabaseSender(sb), log, schedule: scheduleFlush }) : null;
   return queue;
 }
 
 // "Delete my account" wipes AsyncStorage (the queue with it); also forget what is in memory.
 registerLocalWiper(() => {
-  setFlags(null, false);
+  flagStore.clear(false);
   if (timer) clearTimeout(timer);
   timer = null;
 });
@@ -123,7 +128,7 @@ export function startAnalytics(): () => void {
       setTimeout(refreshFlags, 0);
       scheduleFlush(2_000, true);
     }
-    if (event === 'SIGNED_OUT') setFlags(null);
+    if (event === 'SIGNED_OUT') flagStore.clear();
   });
   return () => {
     app.remove();
@@ -131,9 +136,9 @@ export function startAnalytics(): () => void {
   };
 }
 
-/** Called after the user changes "Help improve" (or analytics) so the next task uses the new choice. */
-export function setAnalyticsFlags(flags: Partial<Flags>): void {
-  setFlags({ analyticsEnabled: true, shareCommandText: false, ...(flagsCache ?? {}), ...flags });
+/** Called after the user changed "Help improve" (saved on the server) so the next task uses the new choice. */
+export function setAnalyticsFlags(userId: string, flags: Partial<Flags>): void {
+  flagStore.local(userId, flags, flagStore.currentUser() === userId && flagStore.isPending());
 }
 
 async function signedInUser(): Promise<string | null> {
@@ -167,12 +172,12 @@ export function startTaskTracking(input: { command: string; provider: string; mo
       ownPackage: brand.androidPackage,
       command: input.command,
       // Fail closed: command text only when we know the user switched "Help improve" on.
-      shareCommandText: flagsCache?.shareCommandText === true && flagsCache.analyticsEnabled,
+      shareCommandText: flagStore.current()?.shareCommandText === true && flagStore.knownOn(),
     };
   })().catch(() => null);
   void metaP.then(async (m) => {
     const q = getAnalyticsQueue();
-    if (!m || !q || flagsCache?.analyticsEnabled === false) return;
+    if (!m || !q || flagStore.current()?.analyticsEnabled === false) return;
     await q.enqueue({ kind: 'task', userId: m.userId, row: taskStartRow(m) });
     scheduleFlush(1_000);
   });
@@ -181,7 +186,7 @@ export function startTaskTracking(input: { command: string; provider: string; mo
       void recordTaskUsage(AsyncStorage, r, { provider: input.provider, model: input.model });
       void metaP.then(async (m) => {
         const q = getAnalyticsQueue();
-        if (!m || !q || flagsCache?.analyticsEnabled === false) return;
+        if (!m || !q || flagStore.current()?.analyticsEnabled === false) return;
         await q.enqueue({ kind: 'task', userId: m.userId, row: taskEndRow(m, r, now()) });
         const rows = aiCallRows(m, r.aiCalls, randomUuid);
         if (rows.length) await q.enqueue({ kind: 'ai_calls', userId: m.userId, taskId: m.id, rows });
@@ -199,7 +204,7 @@ export function trackSetupStep(step: SetupStep, now: () => number = Date.now): v
   void (async () => {
     const userId = await signedInUser();
     const q = getAnalyticsQueue();
-    if (!userId || !q || flagsCache?.analyticsEnabled === false) return;
+    if (!userId || !q || flagStore.current()?.analyticsEnabled === false) return;
     const key = `${userId}:${step}`;
     if (setupSent.has(key)) return;
     const stored = JSON.parse((await AsyncStorage.getItem(SETUP_SENT_KEY)) ?? '[]') as string[];

@@ -44,6 +44,9 @@ export type FakeState = {
   priceTable?: unknown;
   /** M8: extra remote-config keys (e.g. min_native_version) — change before a reload to serve new values. */
   remoteExtra?: Record<string, unknown>;
+  /** M9: answer profile updates with 503 (offline-like), and every PATCH body the app sent. */
+  failProfilePatch?: boolean;
+  profilePatches?: Record<string, unknown>[];
 };
 
 const cors = {
@@ -158,6 +161,8 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
         return json((req.headers()['accept'] ?? '').includes('vnd.pgrst.object') ? row : [row]);
       }
       case 'PATCH /rest/v1/profiles':
+        (state.profilePatches ??= []).push(body);
+        if (state.failProfilePatch) return json({ message: 'unavailable' }, 503);
         state.profile = { ...state.profile, ...(body as Partial<FakeState['profile']>) };
         return route.fulfill({ status: 204, headers: cors });
       case 'POST /rest/v1/tasks':
