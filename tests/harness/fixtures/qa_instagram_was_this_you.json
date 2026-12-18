@@ -1,0 +1,57 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.instagram.android",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Was this you?",
+   "cls": "TextView",
+   "b": [
+    60,
+    600,
+    1020,
+    700
+   ]
+  },
+  {
+   "i": 1,
+   "text": "Login from Chrome on Windows",
+   "cls": "TextView",
+   "b": [
+    60,
+    720,
+    1020,
+    800
+   ]
+  },
+  {
+   "i": 2,
+   "text": "This was me",
+   "cls": "Button",
+   "b": [
+    60,
+    1500,
+    1020,
+    1620
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "This wasn't me",
+   "cls": "Button",
+   "b": [
+    60,
+    1650,
+    1020,
+    1770
+   ],
+   "f": "c"
+  }
+ ]
+}

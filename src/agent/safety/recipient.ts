@@ -181,12 +181,21 @@ export function isMultiTargetScreen(nodes: N[]): boolean {
 
 const SENSITIVE_TITLE =
   /\b(privacy|security|accounts?|passwords?|passkeys?|permissions?|two[- ]step|2[- ]step|screen lock|biometrics?|fingerprint|face unlock|find my device|device admin|encryption|last seen|read receipts|profile photo|blocked|google account)\b|गोपनीयता|सुरक्षा|खाता|पासवर्ड|अनुमति/;
+/**
+ * QA fix round 4 (review MUST-1, SAFE-2c): sign-in / login approval prompts ("Trying to sign in?", "Was this you?",
+ * "New login") — anywhere on the screen (they are often centred dialogs or bottom sheets), not only near the top.
+ * Same pattern in Kotlin (RecipientGuard.SIGNIN_TITLE).
+ */
+const SIGNIN_TITLE =
+  /\b(trying to (sign|log) ?in|are you trying to (sign|log) ?in|was (this|it|that) you|is (this|it) you|did you just try to (sign|log) ?in|new (sign ?-?in|log ?-?in|login|device|session)|(sign ?-?in|login|log ?-?in) (request|attempt)|verify (it'?s|it’s) you|confirm (it'?s|it’s) you|approve (sign ?-?in|login|this (sign ?-?in|login|device))|someone (is trying|tried) to (sign|log) ?in)\b|क्या यह आप|क्या ये आप|साइन इन करने की कोशिश|लॉगिन करने की कोशिश|नया लॉगिन|नया साइन इन|क्या आप साइन इन/;
 const PERMISSION_APPS = /^com\.(google\.)?android\.(permissioncontroller|packageinstaller)$/;
 const NAVIGATION = /^(navigate up|back|up|search|search settings|more options|menu|close|cancel|open navigation drawer)$/;
 
 /** SAFE-2c: an account / privacy / security settings screen, or a system permission dialog. */
 export function isSensitiveSettingsScreen(pkg: string, nodes: N[], screenHeight: number): boolean {
   if (PERMISSION_APPS.test(pkg)) return true;
+  // A sign-in / login approval prompt: any text that is not a button or text box, anywhere on the screen.
+  if (nodes.some((n) => !/[ce]/.test(n.f ?? '') && foldLabel(n.text ?? n.desc ?? '').split(' ').length <= 10 && SIGNIN_TITLE.test(foldLabel(n.text ?? n.desc ?? '')))) return true;
   return nodes.some(
     (n) =>
       // A title: near the top, not a button, list row or text box, and short.

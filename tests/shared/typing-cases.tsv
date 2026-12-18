@@ -160,3 +160,10 @@ message_input	SBI 123456789012	block
 message_input	HDFC a/c 50100123456789	block
 message_input	Call me at 9876543210 at 5	allow
 message_input	Order 12345 shipped on 08/27	allow
+# QA fix round 4 (review SHOULD-1): glued cards with a card word nearby; double spaces / underscores / commas between groups.
+message_input	card 41111111111111110827	block
+message_input	cc ref994111111111111111	block
+message_input	4111  1111  1111  1111	block
+message_input	4111_1111_1111_1111	block
+message_input	4111,1111,1111,1111	block
+message_input	Order 2023121812345678901234 shipped	allow

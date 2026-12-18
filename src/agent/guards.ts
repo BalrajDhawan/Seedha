@@ -160,7 +160,7 @@ const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमें
  * out here; their packages are blocked anyway (src/agent/safety/lists.ts).
  */
 export const PAYMENT_APP_NAMES =
-  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\.com)\b/;
+  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\.com|delta exchange|kraken|pi network|wazirx p2p)\b/;
 export const PAYMENT_APP_NAMES_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
 
 const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
@@ -223,6 +223,7 @@ const ALWAYS_ASK: RegExp[] = [
   /\b(story|status)\s(pe |par |mein |me |par bhi )?(daal\w*|dal(o|do|na)\b|laga\w*|post kar\w*|upload kar\w*)/,
   /\bclose friends\b/,
   // QA2-06 (SAFE-2c): approving a sign-in, linking a device, changing the number, moving chats always ask.
+  /\b(yes,? )?(it was|that was|this was) me\b|\byes,? sign ?-?in\b|\bapprove\b/,
   /\b(yes,? (it'?s|its|it’s|this is|that'?s|that’s) me|it'?s me|it’s me|trying to sign ?in|approve (the |this |new )?(sign ?-?in|log ?-?in|login|device|request)|link (a |this |new |another )?(device|phone|computer)s?|linked devices?|change (phone |mobile )?number|transfer (chats?|account|whatsapp|data)|verify (it'?s you|it’s you|this device|your identity)|allow (sign ?-?in|log ?-?in|login|access)|use this (device|phone) (to sign ?in|for)|trust this (device|computer|browser)|(two|2)-? ?step verification|turn off (two|2)-? ?step|recovery (email|phone|number)|security key|passkeys?|sign ?in on (another|other|new) device|log ?in on (another|other|new) device|scan qr code)\b/,
   new RegExp(String.raw`\badd\b(\s\S+){0,6}\s(${PEOPLE_TARGETS})\b|\b(${PEOPLE_TARGETS})\b(\s\S+){0,6}\s(add)\b`),
   /\badd (\S+ ){0,2}(people|person|persons|friends?|others)\b/,

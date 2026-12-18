@@ -64,7 +64,9 @@ function plainNumberIsFine(field: string, t: string): boolean {
   return false;
 }
 /** A run of digit groups joined by single spaces, hyphens, dots or slashes ("4111 1111 1111 1111 08/27"). */
-const DIGIT_GROUPS = /[0-9]+(?:[ .\/-][0-9]+)*/g;
+const DIGIT_GROUPS = /[0-9]+(?:[\s.\/_,-]+[0-9]+)*/g;
+/** QA fix round 4: with a card word nearby, every 13–19 digit window of a longer run is checked too. */
+const CARD_WORD = /\b(card|cards|cc|credit|debit|visa|master ?card|rupay|amex|maestro)\b|कार्ड/;
 function luhn(digits: string): boolean {
   let sum = 0;
   for (let i = 0; i < digits.length; i += 1) {
@@ -85,8 +87,14 @@ function luhn(digits: string): boolean {
  * Unseparated digits are checked in full only (13–19 digits). Same rule in Kotlin (SecretGuard.containsCardNumber).
  */
 export function containsCardNumber(text: string): boolean {
-  for (const m of foldDigits(text).matchAll(DIGIT_GROUPS)) {
-    const groups = m[0].split(/[ .\/-]/);
+  const folded = foldDigits(text);
+  const cardWord = CARD_WORD.test(foldLabel(folded));
+  for (const m of folded.matchAll(DIGIT_GROUPS)) {
+    const groups = m[0].split(/[\s.\/_,-]+/);
+    if (cardWord) {
+      const all = groups.join('');
+      for (let a = 0; a + 13 <= all.length; a += 1) for (let len = 13; len <= 19 && a + len <= all.length; len += 1) if (luhn(all.slice(a, a + len))) return true;
+    }
     for (let a = 0; a < groups.length; a += 1) {
       let d = '';
       for (let b = a; b < groups.length && d.length < 19; b += 1) {

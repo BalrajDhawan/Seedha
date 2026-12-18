@@ -639,3 +639,9 @@ sensitive		Turn off two-step verification
 normal		No, it's not me		
 payment		Binance		
 payment		Pay with 0.5 ETH		
+# QA fix round 4 (review MUST-1): sign-in approval labels.
+sensitive		This was me		
+sensitive		Yes, it was me		
+sensitive		Yes, that was me		
+sensitive		Yes, sign in		
+sensitive		Approve		

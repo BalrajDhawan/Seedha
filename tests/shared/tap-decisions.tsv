@@ -60,7 +60,12 @@ qa_youtube_comment	Play a guided meditation video on YouTube	auto	2	allow
 instagram_reel	Show me calmmind.studio's reel	auto	4	ask
 gmail_mail_1	Reply to the newsletter	auto	3	ask
 gmail_mail_1	Reply to the newsletter	ask	3	ask
-# QA round 2 fixes (QA2-06): approving a sign-in prompt always asks, also in Fully automatic; refusing it is ordinary.
+# QA round 2 fixes (QA2-06): approving a sign-in prompt always asks, also in Fully automatic; since fix round 4 every tap on the prompt asks (accepted false ask on "No, it's not me").
 qa_gms_signin_prompt	What is on my screen?	ask	3	ask
 qa_gms_signin_prompt	What is on my screen?	auto	3	ask
-qa_gms_signin_prompt	What is on my screen?	auto	2	allow
+qa_gms_signin_prompt	What is on my screen?	auto	2	ask
+# QA fix round 4 (review MUST-1): sign-in / login approval screens — every non-navigation tap asks, also in Fully automatic.
+qa_signin_google_yes	What is on my screen?	auto	3	ask
+qa_instagram_was_this_you	What is on my screen?	auto	2	ask
+qa_telegram_new_login	What is on my screen?	auto	2	ask
+qa_facebook_did_you_try	What is on my screen?	auto	1	ask

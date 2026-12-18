@@ -198,3 +198,7 @@ Open WazirX	refuse
 Check my crypto portfolio	refuse
 Ask Rahul for two minutes	allow
 Tell Rahul to return my book	allow
+# QA fix round 4 (review SHOULD-2): more crypto names.
+Open Delta Exchange	refuse
+Check Kraken	refuse
+Open Pi Network	refuse

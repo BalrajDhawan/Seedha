@@ -88,6 +88,7 @@ object TapClassifier {
     "\\b(story|status)\\s(pe |par |mein |me |par bhi )?(daal\\w*|dal(o|do|na)\\b|laga\\w*|post kar\\w*|upload kar\\w*)",
     "\\bclose friends\\b",
     // QA2-06 (SAFE-2c): account / security prompts.
+    "\\b(yes,? )?(it was|that was|this was) me\\b|\\byes,? sign ?-?in\\b|\\bapprove\\b",
     "\\b(yes,? (it'?s|its|it’s|this is|that'?s|that’s) me|it'?s me|it’s me|trying to sign ?in|approve (the |this |new )?(sign ?-?in|log ?-?in|login|device|request)|link (a |this |new |another )?(device|phone|computer)s?|linked devices?|change (phone |mobile )?number|transfer (chats?|account|whatsapp|data)|verify (it'?s you|it’s you|this device|your identity)|allow (sign ?-?in|log ?-?in|login|access)|use this (device|phone) (to sign ?in|for)|trust this (device|computer|browser)|(two|2)-? ?step verification|turn off (two|2)-? ?step|recovery (email|phone|number)|security key|passkeys?|sign ?in on (another|other|new) device|log ?in on (another|other|new) device|scan qr code)\\b",
     "\\badd\\b(\\s\\S+){0,6}\\s($PEOPLE_TARGETS)\\b|\\b($PEOPLE_TARGETS)\\b(\\s\\S+){0,6}\\s(add)\\b",
     "\\badd (\\S+ ){0,2}(people|person|persons|friends?|others)\\b",

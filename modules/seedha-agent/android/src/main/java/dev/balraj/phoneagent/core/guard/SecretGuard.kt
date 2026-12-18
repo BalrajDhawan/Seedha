@@ -60,8 +60,10 @@ object SecretGuard {
     AMOUNT_FIELD.containsMatchIn(field) -> AMOUNT.matches(t)
     else -> false
   }
-  private val DIGIT_GROUPS = Regex("[0-9]+(?:[ ./-][0-9]+)*")
-  private val GROUP_SEP = Regex("[ ./-]")
+  private val DIGIT_GROUPS = Regex("[0-9]+(?:[\\s./_,-]+[0-9]+)*")
+  private val GROUP_SEP = Regex("[\\s./_,-]+")
+  /** Same as CARD_WORD in secrets.ts (QA fix round 4). */
+  private val CARD_WORD = TapClassifier.js("\\b(card|cards|cc|credit|debit|visa|master ?card|rupay|amex|maestro)\\b|कार्ड")
   private val FOUR_FIVE = Regex("^[0-9]{4,5}$")
   private val SPACED_SHORT = Regex("^[0-9](?:[ -][0-9]){3,4}$")
   private val UPI_ID = Regex("^[a-z0-9._-]{2,}@[a-z]{2,}$", RegexOption.IGNORE_CASE)
@@ -83,8 +85,14 @@ object SecretGuard {
 
   /** Same as containsCardNumber in secrets.ts (QA2-01): every run of consecutive digit groups with 13–19 digits. */
   fun containsCardNumber(text: String): Boolean {
-    for (m in DIGIT_GROUPS.findAll(foldDigits(text))) {
+    val folded = foldDigits(text)
+    val cardWord = CARD_WORD.containsMatchIn(TapClassifier.fold(folded))
+    for (m in DIGIT_GROUPS.findAll(folded)) {
       val groups = m.value.split(GROUP_SEP)
+      if (cardWord) {
+        val all = groups.joinToString("")
+        for (a in 0..all.length - 13) for (len in 13..19) if (a + len <= all.length && luhn(all.substring(a, a + len))) return true
+      }
       for (a in groups.indices) {
         val d = StringBuilder()
         var b = a
