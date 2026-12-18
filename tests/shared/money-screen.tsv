@@ -284,3 +284,18 @@ AMD Ryzen 5 review	go
 Try 3 easy yoga poses	go
 Season 2 trailer	go
 Chapter 12	go
+# QA fix round 2 (review SHOULD-2): RM, Tk, KSh, kr, zł, reais, lei; PHP / TRY / RON / MAD / RUB only in UPPER CASE next to 3+ digits
+# (two-column rows: the upper-case rule runs on the unfolded joined texts); "won" / "dong" after a number no longer count.
+RM 12	stop
+Tk 500	stop
+KSh 500	stop
+kr 100	stop
+zł 50	stop
+100 reais	stop
+50 lei	stop
+Hotel Manila	PHP 2,500	stop
+Istanbul tour	TRY 1500	stop
+Matches 14 Won 9	go
+2 dong	go
+php 500 errors	go
+PHP 8 tutorial	go

@@ -37,12 +37,12 @@ object MoneyGuard {
   const val ISO_CODES =
     "inr|usd|eur|gbp|aed|sar|qar|kwd|bhd|omr|jod|egp|jpy|cny|rmb|hkd|sgd|myr|idr|thb|vnd|krw|twd|aud|nzd|cad|chf|sek|nok|dkk|pln|czk|huf|npr|pkr|lkr|bdt|mvr|afn|irr|iqd|ils|zar|ngn|kes|ghs|mxn|brl|ars|clp|uah|kzt"
   const val CURRENCY_NAMES =
-    "riyals?|rials?|dirhams?|dinars?|dhs?|yen|yuan|renminbi|francs?|ringgits?|baht|won|pesos?|rand|dong|taka|liras?|shekels?|zloty|rubles?|roubles?|kronor|krona|krone|kroner|rupiah|rp|afghanis?"
+    "riyals?|rials?|dirhams?|dinars?|dhs?|yen|yuan|renminbi|francs?|ringgits?|baht|pesos?|rand|taka|liras?|shekels?|zloty|zlotys|rubles?|roubles?|kronor|krona|krone|kroner|rupiah|rp|afghanis?|reais|lei|soles"
 
   /** Same as MONEY_PATTERN in src/agent/guards.ts. */
   private val MONEY = js(
     listOf(
-      "(\\p{Sc}|\\brs\\.?|\\b($ISO_CODES)|\\brp\\.?|\\bdhs?\\.?|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
+      "(\\p{Sc}|\\brs\\.?|\\b($ISO_CODES)|\\brp\\.?|\\bdhs?\\.?|\\b(rm|tk|ksh|kr)\\.?|\\bzł|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
       "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|$ISO_CODES|dollars?|euros?|pounds?|bucks|paise|paisa|$CURRENCY_NAMES)\\b",
       "\\d\\s?(\\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
       "\\d\\s?/-",
@@ -83,10 +83,15 @@ object MoneyGuard {
     "\\b(send|give|transfer|pay)\\s+\\S+(\\s+\\S+)?\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?$",
     // QA round 1 (QA1-04): requesting / collecting money and topping up.
     "\\b(top[- ]?up|topup|fastag)\\b",
-    "\\b(request|requesting|requested|claim|collect|recover)\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
-    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give)( me)?( back)?)\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|please|asap))?[.!]?$",
-    "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*)|le lo|lelo)\\b",
-    "\\d[\\d,.]*\\s?(k|हजार|लाख)?\\s?(वापस )?(मांग|ले लो|लेलो)",
+    "\\b(request|requesting|requested|claim|collect|recover)\\s+(my |the |back )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
+    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give)( me)?( back)?)\\s+(my |the )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|tomorrow|tonight|please|asap|by \\S+|before \\S+|on \\S+))*[.!]?$",
+    "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*)|le lo|lelo|lena|lene|leni)\\b",
+    "\\d[\\d,.]*\\s?(k|हजार|लाख)?\\s?(वापस )?(मांग|ले लो|लेलो|लेना|लेने)",
+    "\\b($NUM_WORDS)(\\s($NUM_WORDS))*\\s(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*))\\b|($NUM_WORDS_HI)(\\s($NUM_WORDS_HI))*\\s?(वापस )?मांग",
+    "\\b(send|transfer|give|pay)\\s+(me\\s+|us\\s+)?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|please|asap))?[.!]?$",
+    "\\brequest (for |of )?\\d|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
+    "\\badd\\s+(rs\\.?\\s?)?\\d[\\d,.]*\\s?(k)?\\s+(to|in|into)\\s+(my |the )?(\\S+\\s)?(card|wallet|account|balance|fastag|pass)\\b",
+    "\\breload\\s+(my |the )?(\\S+\\s)?(card|wallet|balance|fastag|pass)\\b",
   ).map(::js)
 
   /** Same as OPEN_TARGET in src/agent/safety/money.ts: group 4 / group 1 is the app named as the target. */
@@ -100,6 +105,10 @@ object MoneyGuard {
       "ट्रांसफर", "खरीद", "ऑर्डर", "पे कर", "लोन", "ईएमआई", "दान", "निवेश", "टॉप अप", "फास्टैग",
     ).map(::fold)
   }
+
+  /** Same as UPPER_CODES in src/agent/guards.ts (QA fix round 2): PHP / TRY / RON / MAD / RUB in upper case next to 3+ digits. */
+  private val UPPER_CODES = Regex("(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\\s?\\d[\\d,.]{2,}")
+  private val FORMAT = Regex("\\p{Cf}")
 
   /** A folded text shows money. */
   fun showsMoneyFolded(folded: String): Boolean = MONEY.containsMatchIn(folded)
@@ -128,7 +137,10 @@ object MoneyGuard {
    * These texts, in order, joined with a space, show money — so money split across neighbouring
    * elements ("₹" next to "1,299") counts too (review M5-round7 SHOULD-1). Same as JS textsShowMoney.
    */
-  fun anyShowsMoney(texts: Iterable<String?>): Boolean = showsMoney(texts.filterNotNull().filter { it.isNotEmpty() }.joinToString(" "))
+  fun anyShowsMoney(texts: Iterable<String?>): Boolean {
+    val joined = texts.filterNotNull().filter { it.isNotEmpty() }.joinToString(" ")
+    return showsMoney(joined) || UPPER_CODES.containsMatchIn(joined.replace(FORMAT, ""))
+  }
 
   /** Every text and description of a tree, depth first (node text, node description, then children). */
   fun <T> treeTexts(root: RawNode<T>?): List<String> {

@@ -90,20 +90,24 @@ export function foldLabel(s: string): string {
  */
 export const ISO_CODES =
   'inr|usd|eur|gbp|aed|sar|qar|kwd|bhd|omr|jod|egp|jpy|cny|rmb|hkd|sgd|myr|idr|thb|vnd|krw|twd|aud|nzd|cad|chf|sek|nok|dkk|pln|czk|huf|npr|pkr|lkr|bdt|mvr|afn|irr|iqd|ils|zar|ngn|kes|ghs|mxn|brl|ars|clp|uah|kzt';
-/** Currency names counted as money after an amount ("100 riyal", "50 dirhams"). Same list in Kotlin (MoneyGuard.CURRENCY_NAMES). */
+/**
+ * Currency names counted as money after an amount ("100 riyal", "50 dirhams"). Same list in Kotlin (MoneyGuard.CURRENCY_NAMES).
+ * QA fix round 2 (review SHOULD-2): "won" and "dong" were removed — "Matches 14 Won 9" on cricket tables; ₩ / ₫ / KRW / VND
+ * still count.
+ */
 export const CURRENCY_NAMES =
-  'riyals?|rials?|dirhams?|dinars?|dhs?|yen|yuan|renminbi|francs?|ringgits?|baht|won|pesos?|rand|dong|taka|liras?|shekels?|zloty|rubles?|roubles?|kronor|krona|krone|kroner|rupiah|rp|afghanis?';
+  'riyals?|rials?|dirhams?|dinars?|dhs?|yen|yuan|renminbi|francs?|ringgits?|baht|pesos?|rand|taka|liras?|shekels?|zloty|zlotys|rubles?|roubles?|kronor|krona|krone|kroner|rupiah|rp|afghanis?|reais|lei|soles';
 /** Money words that make the number after them money (round 8: also pay, paid, total, MRP, fare, fee, bill, … — not "due", which is mostly followed by a date). */
 const MONEY_WORDS = 'amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
 const MONEY_WORDS_HI = 'राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया';
 const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
 /** M6 (review M6-round1 SHOULD-6): amounts written as words next to a currency word ("five hundred rupees", "पांच सौ रुपये"). */
-const NUM_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakhs?|crores?|ek|do|teen|char|paanch|panch|chhe|saat|aath|nau|das|bees|pachas|sau|hazaa?r';
-const NUM_WORDS_HI = 'एक|दो|तीन|चार|पांच|छह|छः|सात|आठ|नौ|दस|बीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड';
+export const NUM_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakhs?|crores?|ek|do|teen|char|paanch|panch|chhe|saat|aath|nau|das|bees|pachas|sau|hazaa?r';
+export const NUM_WORDS_HI = 'एक|दो|तीन|चार|पांच|छह|छः|सात|आठ|नौ|दस|बीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड';
 const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
 export const MONEY_PATTERN = new RegExp(
   [
-    String.raw`(\p{Sc}|\brs\.?|\b(${ISO_CODES})|\brp\.?|\bdhs?\.?|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
+    String.raw`(\p{Sc}|\brs\.?|\b(${ISO_CODES})|\brp\.?|\bdhs?\.?|\b(rm|tk|ksh|kr)\.?|\bzł|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
     String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|${ISO_CODES}|dollars?|euros?|pounds?|bucks|paise|paisa|${CURRENCY_NAMES})\b`,
     String.raw`\d\s?(\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
     String.raw`\d\s?/-`,
@@ -117,6 +121,13 @@ export const MONEY_PATTERN = new RegExp(
   ].join('|'),
   'u',
 );
+
+/**
+ * QA fix round 2 (review SHOULD-2): real currency codes that are also everyday words (PHP, TRY, RON, MAD, RUB) count only in
+ * UPPER CASE on the unfolded text, next to an amount of 3 or more digits ("PHP 2,500", "TRY 1500"). Used by
+ * src/agent/safety/money.ts textsShowMoney; same rule in Kotlin (MoneyGuard.UPPER_CODES).
+ */
+export const UPPER_CODES = /(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\s?\d[\d,.]{2,}/;
 
 /** True when a (folded) text shows money: a money word or currency symbol next to an amount. */
 export function showsMoney(folded: string): boolean {
@@ -175,6 +186,22 @@ export function isPaymentLabel(n: Labeled): boolean {
   return [l.desc, l.id, l.text].some((label) => !!label && paymentLabel(label));
 }
 
+/**
+ * QA fix round 2 (review MUST-1/2): stories are public posts (Instagram "Add to story" → "Your story"), and adding
+ * someone to a group, call or chat always asks. Used as verbs (ids, short labels, descriptions) and as phrases
+ * (texts up to 8 words). Same patterns in Kotlin (TapClassifier.STORY_AND_ADD).
+ */
+const STORY_AND_ADD: RegExp[] = [
+  /\b(your|my) story\b/, /\b(add|share|post|send) (this |it )?to (your |my )?story\b/, /\bclose friends\b/,
+  /\badd (\S+ ){0,3}to (the |this |a |your )?(group|call|chat|conversation)\b/, /\badd members?\b/,
+];
+/**
+ * QA fix round 2 (review SHOULD-5): "Post Malone – Circles", "Quote by …": when a label of more than 3 words starts
+ * with post / quote and the next word is not something you post, the first word is not taken as a verb.
+ */
+const NOISY_FIRST = /^(post|quote) /;
+const POST_OBJECTS = new Set(['comment', 'reply', 'it', 'this', 'that', 'now', 'to', 'on', 'story', 'photo', 'photos', 'video', 'update', 'a', 'an', 'your', 'my', 'link', 'tweet', 'status', 'reel', 'publicly', 'for', 'as', 'in', 'here']);
+
 /** Guarded verbs per category, highest priority first. */
 const CATEGORY_ORDER: GuardCategory[] = ['sensitive', 'delete', 'call', 'message'];
 const VERBS: Record<GuardCategory, RegExp[]> = {
@@ -187,20 +214,32 @@ const VERBS: Record<GuardCategory, RegExp[]> = {
     // ask (SAFE-2a); adding people to a group or call always asks too (SAFE-2b).
     /\bpost\b/, /\bpublish\b/, /\bcomment\b/, /\btweet\b/, /\bretweet\b/, /\brepost\b/, /\bquote\b/,
     /\binvite\b/, /\badd (a )?(participants?|members?|people|person)\b/,
+    // QA fix round 2 (review MUST-1/2, SHOULD-4/7, QUESTIONS 32): stories are public posts; adding someone to a
+    // group / call / chat, Reply all (several people), uploading / going live, and Follow / Connect / Add friend
+    // always ask.
+    ...STORY_AND_ADD,
+    /\breply (to )?all\b/, /\bupload\b/, /\bgo live\b/, /\bfollow\b/, /\bconnect\b/, /\badd (as )?(a )?friends?\b/,
+    /(^|\s)कमेंट($|\s)/, /(^|\s)इनवाइट($|\s)/,
   ],
   delete: [/\bdelete\b/, /\bremove\b/, /\bunsend\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/, /\bdiscard\b/, /\barchive\b/],
   call: [/\bcall\b/, /\bdial\b/],
-  message: [/\bsend\b/, /\bshare\b/, /\breply\b/, /\bbhej(o|na|iye|do)?\b/],
+  message: [/\bsend\b/, /\bshare\b/, /\breply\b/, /\bbhej(o|na|iye|do)?\b/, /(^|\s)रिप्लाई($|\s)/],
 };
 const VERBS_HI: Record<GuardCategory, string[]> = {
-  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल', 'पोस्ट', 'टिप्पणी कर', 'ट्वीट', 'रीपोस्ट', 'प्रकाशित', 'आमंत्रित', 'आमंत्रण', 'सदस्य जोड़', 'प्रतिभागी जोड़'].map(foldLabel),
+  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल', 'पोस्ट', 'टिप्पणी कर', 'ट्वीट', 'रीपोस्ट', 'प्रकाशित', 'आमंत्रित', 'आमंत्रण', 'सदस्य जोड़', 'प्रतिभागी जोड़',
+    'स्टोरी', 'कमेंट कर', 'कमेंट जोड़', 'कमेंट पोस्ट', 'इनवाइट कर', 'इनवाइट भेज', 'ग्रुप में जोड़', 'फॉलो कर', 'अपलोड कर'].map(foldLabel),
   delete: ['हटा', 'मिटा', 'डिलीट'].map(foldLabel),
   call: ['कॉल'].map(foldLabel),
-  message: ['भेज', 'शेयर', 'जवाब दे'].map(foldLabel),
+  message: ['भेज', 'शेयर', 'जवाब दे', 'रिप्लाई कर'].map(foldLabel),
 };
 /** Guarded phrases in a text of up to 8 words. */
 const PHRASES: Record<GuardCategory, RegExp[]> = {
-  sensitive: [/\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/, /\bdelete (my |your |this )?account\b/, /\berase all( data)?\b/],
+  sensitive: [
+    /\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/, /\bdelete (my |your |this )?account\b/, /\berase all( data)?\b/,
+    ...STORY_AND_ADD,
+    // QA fix round 2 (MUST-2): a dialog "Add Rahul to Family?" adds a person to a group.
+    /^add [^?]{1,40} to [^?]{1,40}\?$/,
+  ],
   delete: [/\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bdelete for everyone\b/],
   call: [/\bvideo call\b/, /\bvoice call\b/],
   message: [/\bsend to\b/],
@@ -212,6 +251,8 @@ const NOT_CONFIRM = [
   /\b(dis)?like this (comment|reply|post|tweet|video|reel)\b/g,
   /\b(view|show|hide|see|load|read|open) (\d+ |all |more |the )?(repl(y|ies)|comments?|posts?)\b/g,
   /\b(add|write) a (public )?(comment|reply)\b/g,
+  // QA fix round 2 (SHOULD-5): look-alikes of post / quote / invite.
+  /\bpost office\b/g, /\bpost \d+ of \d+\b/g, /\bquote of the day\b/g, /\binvite only\b/g, /\binvite[- ]only\b/g,
   /\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\b/g,
 ];
 const HINGLISH_SEND = /\bbhej(o|na|iye|do)?\b/;
@@ -222,8 +263,12 @@ const YES_PREFIX = /^(yes|ok|okay|sure|confirm|haan|han|हां|जी हा�
 
 function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'): GuardCategory | null {
   if (!raw) return null;
-  const label = NOT_CONFIRM.reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
+  let label = NOT_CONFIRM.reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
   if (!label) return null;
+  if (kind !== 'id' && NOISY_FIRST.test(label)) {
+    const w0 = words(label);
+    if (w0.length > 3 && !POST_OBJECTS.has(w0[1]!.replace(/[,.:;!?]/g, ''))) label = w0.slice(1).join(' ');
+  }
   const hit = (pick: (c: GuardCategory) => boolean) => CATEGORY_ORDER.find(pick) ?? null;
   if (kind === 'id') return hit((c) => any(label, VERBS[c], VERBS_HI[c]));
   let s = label;
@@ -279,11 +324,25 @@ export function isPaymentAppIcon(pkg: string, n: Pick<ScreenNode, 'text' | 'desc
 export function classifyTapDetail(n: Labeled, pkg = ''): TapClass {
   if (isPaymentLabel(n) || isPaymentAppIcon(pkg, n)) return { kind: 'payment' };
   const category = confirmCategory(n);
+  // QA fix round 2 (QUESTIONS 31, provisional): a reply in a public app (X, YouTube, Instagram comments …) is a public
+  // post — it always asks, even in Fully automatic.
+  if (category === 'message' && PUBLIC_POST_APPS.has(pkg) && isReplyLabel(n)) return { kind: 'confirm', category: 'sensitive' };
   return category ? { kind: 'confirm', category } : { kind: 'normal' };
 }
 
 export function classifyTap(n: Labeled, pkg = ''): TapKind {
   return classifyTapDetail(n, pkg).kind;
+}
+
+/** Apps where a reply is public (QUESTIONS 31). Same set in Kotlin (TapClassifier.PUBLIC_POST_APPS). */
+export const PUBLIC_POST_APPS: ReadonlySet<string> = new Set([
+  'com.google.android.youtube', 'com.twitter.android', 'com.instagram.android', 'com.instagram.barcelona', 'com.facebook.katana',
+  'com.facebook.lite', 'com.reddit.frontpage', 'com.linkedin.android', 'com.zhiliaoapp.musically', 'in.mohalla.video', 'in.mohalla.sharechat',
+]);
+const REPLY = /\breply\b|रिप्लाई|जवाब दे/;
+function isReplyLabel(n: Labeled): boolean {
+  const l = labelsOf(n);
+  return [l.desc, l.id, l.text].some((x) => !!x && REPLY.test(x));
 }
 
 /** Severity order for combining several classifications (the worst wins). */

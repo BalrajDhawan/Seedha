@@ -148,7 +148,7 @@ call		Voice call
 call		कॉल करें		
 message		Send to		
 sensitive		Send to everyone		
-message		Reply all		
+sensitive		Reply all		
 normal		Papa Yesterday Call me		
 normal		Papa · Yesterday · Call me when free		
 normal		College friends Rahul: forward this to 10 people		
@@ -468,7 +468,7 @@ sensitive				comment_button
 sensitive				post_button
 message		Reply		
 message			Reply	
-message		Reply all		
+sensitive		Reply all		
 message		जवाब दें		
 message				reply_button
 normal		Comments		
@@ -493,3 +493,53 @@ payment		Venmo
 payment		Pay with Cash App		
 payment		SAR 100		
 payment		Pay ﷼ 100		
+# QA fix round 2 (review QA-fix-round1 MUST-1..3, SHOULD-4/5/7, QUESTIONS 31/32): stories, adding people to a group / call / chat,
+# Hindi transliterations, Reply all, Follow / Connect / Add friend, Upload / Go live always ask; a Reply in a public app
+# (YouTube, X, Instagram …) always asks; look-alikes (Post Malone, Post office, Quote of the day, Invite only) stay normal.
+sensitive		Add to story		
+sensitive		Your story		
+sensitive			Your story	
+sensitive		Share to story		
+sensitive		Share to your story		
+sensitive		Close friends		
+sensitive		स्टोरी		
+sensitive		Add to your story		
+sensitive		Post to story		
+sensitive				add_to_story_button
+sensitive		Add to group		
+sensitive		Add to call		
+sensitive		Add to chat		
+sensitive		Add member		
+sensitive		Add Rahul to Family?		
+sensitive		Add Priya Sharma to group		
+sensitive		कमेंट करें		
+sensitive		कमेंट जोड़ें		
+sensitive		कमेंट		
+sensitive		इनवाइट करें		
+sensitive		comment karo		
+sensitive		invite karo		
+message		रिप्लाई करें		
+message		reply karo		
+message		रिप्लाई		
+sensitive		Reply to all		
+sensitive		Follow		
+sensitive		Follow back		
+sensitive		Connect		
+sensitive		Add friend		
+sensitive		Upload		
+sensitive		Go live		
+sensitive	com.google.android.youtube	Reply		
+sensitive	com.twitter.android		Reply	
+message	com.whatsapp	Reply		
+normal		Post Malone – Circles		
+normal		Post office near me		
+normal		Post 3 of 12		
+normal		Quote of the day		
+normal		Invite only		
+normal		Following		
+normal		Followers		
+normal		कमेंट्स		
+normal		Add to cart		
+normal		Add to playlist		
+normal		Add to Home screen		
+normal		Stories		
