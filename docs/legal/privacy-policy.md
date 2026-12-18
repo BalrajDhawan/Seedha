@@ -24,6 +24,10 @@ Password fields are never read or typed into. Payment screens are never complete
 
 Screen text and your command are sent **directly from your phone** to the AI provider you picked in Settings, to decide the next step. They do not pass through our server. That provider's own privacy policy applies to what you send it. Your AI key is stored only on your phone, in encrypted storage, and is never sent to us.
 
+## Voice commands and spoken replies
+
+If you speak a command, your phone's own speech recognition service (chosen by your phone's maker, often Google) turns your voice into text. Depending on your phone, that service may work on the phone or send the audio to its own servers; its privacy terms apply. {{APP_NAME}} never records, stores or uploads your voice; the recognised text is used exactly like a typed command. Spoken replies are made by your phone's own text-to-speech; one-time codes and money amounts are never read aloud.
+
 ## What we store on our server
 
 | Data | Why | How long |

@@ -69,6 +69,37 @@ export class SimulatedPhone implements AgentDevice {
    * loop allowed) answers USER_CANCELLED like the native Undo countdown, and nothing is tapped.
    */
   pressUndo = false;
+  /**
+   * M6 round 2 (review M6-round1 MUST-3): the native one-read grant rule, modelled like GrantStore.kt.
+   * The user's Confirm (runner → `grant`) is held for exactly that element; the next screen read
+   * carries it once, a second read ends it unless `renewConfirmation` renewed it for the identical
+   * element; any other action ends it. Once a Confirm was given in a task, a send/call/delete tap
+   * (one with a note) without a live matching grant is refused with "[confirm]", like the phone.
+   * Fully automatic taps (no Confirm ever given in the task) are not affected.
+   */
+  enforceGrants = true;
+  private grantState: { screen: string; index: number; sid: number; carried: boolean; renewals: number } | null = null;
+  private grantGiven = false;
+
+  /** The pretend user's Confirm for element [index] of snapshot [sid] (the native askConfirmation grant). */
+  grant(sid: number | undefined, index: number | undefined): void {
+    if (sid === undefined || index === undefined || sid !== this.lastSid) return;
+    this.grantState = { screen: this.current, index, sid, carried: false, renewals: 0 };
+    this.grantGiven = true;
+  }
+
+  async renewConfirmation(sid: number, index: number): Promise<boolean> {
+    const g = this.grantState;
+    if (!g || !g.carried || g.sid !== sid || g.index !== index || g.screen !== this.current || g.renewals >= 3) return false;
+    g.carried = false;
+    g.renewals += 1;
+    return true;
+  }
+
+  private dropGrant(): void {
+    this.grantState = null;
+  }
+
   /** Called before each readScreen; tests use it to press STOP mid-task. */
   onRead?: (phone: SimulatedPhone) => void;
 
@@ -108,6 +139,15 @@ export class SimulatedPhone implements AgentDevice {
     const s = loadFixture(this.current);
     this.sid += 1;
     this.lastSid = this.sid;
+    const g = this.grantState;
+    if (g) {
+      if (!g.carried) {
+        g.sid = this.sid;
+        g.carried = true;
+      } else {
+        this.grantState = null;
+      }
+    }
     s.sid = this.sid;
     s.ts = this.sid * 1000;
     s.nodes = s.nodes.map((n) => {
@@ -136,6 +176,14 @@ export class SimulatedPhone implements AgentDevice {
   }
 
   async tap(sid: number, index: number, note?: string): Promise<ActionResult> {
+    if (note && this.enforceGrants && this.grantGiven) {
+      const g = this.grantState;
+      const ok = !!g && g.carried && g.sid === sid && g.index === index && g.screen === this.current;
+      this.grantState = null;
+      if (!ok) return this.record({ action: 'tap', result: { ok: false, error: 'BLOCKED_ACTION', message: '[confirm] Needs your confirmation first.' } });
+    } else {
+      this.dropGrant();
+    }
     const node = this.resolve(sid, index);
     if ('ok' in node) return this.record({ action: 'tap', result: node });
     if (note && this.pressUndo) {
@@ -163,6 +211,7 @@ export class SimulatedPhone implements AgentDevice {
   }
 
   async typeText(sid: number, index: number, text: string): Promise<ActionResult> {
+    this.dropGrant();
     const node = this.resolve(sid, index);
     if ('ok' in node) return this.record({ action: 'type', text, result: node });
     // Mirrors the native ActionGuard: never type into password fields (SAFE-4).
@@ -186,6 +235,7 @@ export class SimulatedPhone implements AgentDevice {
   }
 
   async scroll(sid: number, index: number): Promise<ActionResult> {
+    this.dropGrant();
     if (index >= 0) {
       const node = this.resolve(sid, index);
       if ('ok' in node) return this.record({ action: 'scroll', result: node });
@@ -194,6 +244,7 @@ export class SimulatedPhone implements AgentDevice {
   }
 
   async back(): Promise<ActionResult> {
+    this.dropGrant();
     const explicit = this.map.screens[this.current]?.back;
     const prev = explicit ?? this.backStack.pop() ?? this.map.home;
     const result = this.record({ action: 'back', result: { ok: true } });
@@ -202,12 +253,14 @@ export class SimulatedPhone implements AgentDevice {
   }
 
   async home(): Promise<ActionResult> {
+    this.dropGrant();
     const result = this.record({ action: 'home', result: { ok: true } });
     this.go(this.map.home);
     return result;
   }
 
   async openApp(pkg: string): Promise<ActionResult> {
+    this.dropGrant();
     const screen = this.uninstalled.has(pkg) ? undefined : this.map.apps[pkg];
     if (!screen) {
       return this.record({ action: 'open_app', pkg, result: { ok: false, error: 'ELEMENT_NOT_FOUND', message: `${pkg} not installed` } });
@@ -223,6 +276,7 @@ export class SimulatedPhone implements AgentDevice {
    * the fallback spec is tried (like "YouTube not installed -> browser").
    */
   async openIntent(spec: IntentSpec): Promise<ActionResult> {
+    this.dropGrant();
     const problem = checkIntentSpec(spec);
     if (problem) return this.record({ action: 'intent', intent: spec, result: { ok: false, error: 'BLOCKED_ACTION', message: problem } });
     for (let s: IntentSpec | undefined = spec; s; s = s.fallback) {

@@ -88,6 +88,20 @@ export function containsCardNumber(text: string): boolean {
 }
 
 /**
+ * CMD-5: does a question (the AI's ask_user) ask the user for a password, PIN, code, card, UPI or
+ * bank detail? Such a question is never shown; the task stops instead (SAFE-4). Postal "PIN code" is fine.
+ */
+export function asksForSecret(text: string): boolean {
+  const f = foldLabel(text);
+  return (
+    STRICT_PIN.test(f) ||
+    SECRET_FIELD.test(f.replace(POSTAL_PIN, ' ')) ||
+    // Review M6-round1 SHOULD-4: "the code", "the 6 digit number from the SMS", "the verification number".
+    /\b(code|codes|secret|passphrase)\b|\b\d+[ -]?digits?\b|\b(number|digits)\b.{0,30}\b(sms|text message|message|sent to you|received|you got)\b|\bverification number\b|कोड/.test(f.replace(POSTAL_PIN, ' '))
+  );
+}
+
+/**
  * Why typing [text] into a field labelled [fieldLabel] (its id, description, hint) is refused,
  * or null when it is fine. M5 round 2: codes and card numbers INSIDE a sentence are refused too
  * ("My OTP is 482913", "Card 4111 1111 1111 1111"); a plain number in a search, PIN-code, amount or

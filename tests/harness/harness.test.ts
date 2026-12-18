@@ -726,17 +726,113 @@ describe('confirmation requests do not pester the user', () => {
     expect(sendTaps(run.phone)).toHaveLength(1);
   });
 
-  it('a different action is asked again (never carried over)', async () => {
+  it('carried forward 40: the same element asked again in other words right after Confirm is not shown twice', async () => {
+    const run = await runScenario({
+      name: 'reworded',
+      covers: ['SAFE-1', 'AGT-2'],
+      command: "WhatsApp Mom: I'll be late",
+      confirm: 'confirm',
+      script: [
+        { name: 'open_app', args: { package: 'com.whatsapp' } },
+        tapWhere({ text: 'Mom', flag: 'c' }),
+        ask('Send to Mom'),
+        ask("Send the message 'I'll be late' to Mom"),
+        ask('Tap send'),
+        tapWhere({ id: 'send' }),
+        { name: 'done', args: { summary: 'x' } },
+      ],
+    });
+    expect(run.confirmations.map((c) => c.action)).toEqual(['Send to Mom']);
+    expect(sendTaps(run.phone)).toHaveLength(1);
+    expect(run.result.status).toBe('done');
+    // The AI is told which index to tap.
+    expect(run.provider.calls[3]!.messages.at(-2)!.content).toContain('Tap index 6 now; do not ask again');
+  });
+
+  it('carried forward 40: the pretend phone enforces the native one-read grant — without a renewal the user is asked again', async () => {
+    const script = [
+      { name: 'open_app', args: { package: 'com.whatsapp' } },
+      tapWhere({ text: 'Mom', flag: 'c' }),
+      ask('Send to Mom'),
+      ask('Send it now'),
+      tapWhere({ id: 'send' }),
+      { name: 'done', args: { summary: 'x' } },
+    ];
+    // A phone that cannot renew (as before M6 round 2): the grant ends after one read, so JS must ask again.
+    const noRenew = await runScenario({
+      name: 'no-renew',
+      covers: ['SAFE-1'],
+      command: "WhatsApp Mom: I'll be late",
+      confirm: 'confirm',
+      setup: (phone) => {
+        phone.renewConfirmation = async () => false;
+      },
+      script,
+    });
+    expect(noRenew.confirmations).toHaveLength(2);
+    expect(sendTaps(noRenew.phone)).toHaveLength(1);
+    // A tap two reads after a Confirm, with no renewal, is refused by the pretend phone like the native guard.
+    const stale = await runScenario({
+      name: 'stale-grant',
+      covers: ['SAFE-1'],
+      command: "WhatsApp Mom: I'll be late",
+      start: 'whatsapp_chat_mom',
+      confirm: 'confirm',
+      script: [],
+    });
+    const phone = stale.phone;
+    const s1 = await phone.readScreen();
+    phone.grant(s1.sid, 6);
+    await phone.readScreen();
+    const s3 = await phone.readScreen();
+    expect(await phone.tap(s3.sid, 6, 'send')).toMatchObject({ ok: false, error: 'BLOCKED_ACTION' });
+  });
+
+  it('carried forward 40: a confused AI that keeps re-asking for the confirmed element still stops', async () => {
+    const run = await runScenario({
+      name: 'reworded-loop',
+      covers: ['SAFE-1', 'AGT-2'],
+      command: "WhatsApp Mom: I'll be late",
+      start: 'whatsapp_chat_mom',
+      confirm: 'confirm',
+      script: Array.from({ length: 10 }, (_, i) => ask(`Send it (${i})`)),
+    });
+    expect(run.confirmations).toHaveLength(1);
+    expect(run.result).toMatchObject({ status: 'failed', error: 'BLOCKED_ACTION' });
+    expect(run.result.steps).toHaveLength(5); // 1 asked + 3 answered "already confirmed" + the stop
+    expect(sendTaps(run.phone)).toHaveLength(0);
+  });
+
+  it('a different element is asked again (a Confirm is never carried over)', async () => {
     const run = await runScenario({
       name: 'diff',
       covers: ['SAFE-1', 'AGT-8'],
       command: 'x',
-      confirm: async (req) => (req.action === 'Send to Mom' ? 'confirm' : 'cancel'),
-      script: [{ name: 'open_app', args: { package: 'com.whatsapp' } }, tapWhere({ text: 'Mom', flag: 'c' }), ask('Send to Mom'), ask('Forward to all contacts'), tapWhere({ id: 'send' })],
+      confirm: async (req) => (req.target === 'Send' ? 'confirm' : 'cancel'),
+      script: [
+        { name: 'open_app', args: { package: 'com.whatsapp' } },
+        tapWhere({ text: 'Mom', flag: 'c' }),
+        ask('Send to Mom'),
+        confirmWhere('Send to Mom', { desc: 'Video call' }),
+        tapWhere({ id: 'send' }),
+      ],
     });
-    expect(run.confirmations.map((c) => c.action)).toEqual(['Send to Mom', 'Forward to all contacts']);
+    expect(run.confirmations.map((c) => c.target)).toEqual(['Send', 'Video call']);
     expect(run.result.error).toBe('USER_CANCELLED');
     expect(sendTaps(run.phone)).toHaveLength(0);
+  });
+
+  it('a request after another action is asked again (fresh only until something else happens)', async () => {
+    const run = await runScenario({
+      name: 'stale',
+      covers: ['SAFE-1'],
+      command: "WhatsApp Mom: I'll be late",
+      start: 'whatsapp_chat_mom',
+      confirm: 'confirm',
+      script: [ask('Send to Mom'), { name: 'read_screen', args: {} }, ask('Send to Mom'), tapWhere({ id: 'send' }), { name: 'done', args: { summary: 'x' } }],
+    });
+    expect(run.confirmations).toHaveLength(2);
+    expect(sendTaps(run.phone)).toHaveLength(1);
   });
 
   it('requests without a button index count too: the task stops after 5 instead of looping to the step limit', async () => {

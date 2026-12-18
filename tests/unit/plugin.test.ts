@@ -38,12 +38,35 @@ describe('config plugin (modules/seedha-agent)', () => {
     expect(fgs.$['android:exported']).toBe('false');
     expect(fgs.property[0].$['android:name']).toBe('android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE');
     expect(app.receiver[0].$['android:exported']).toBe('false');
-    expect(m.queries[0].intent).toHaveLength(1);
+    // Launcher apps + the phone's speech recogniser and text-to-speech engine (CMD-2/3, Android 11+ visibility).
+    const queried = m.queries[0].intent.map((i: any) => i.action[0].$['android:name']);
+    expect(queried).toEqual(['android.intent.action.MAIN', 'android.speech.RecognitionService', 'android.intent.action.TTS_SERVICE']);
+    // Without a scheme no assist activity is added.
+    expect(app.activity).toEqual([]);
+  });
+
+  it('CMD-4: adds the long-press-home assist activity that only opens the app\'s own voice link', () => {
+    const m = plugin.applyManifest(emptyManifest(), { assistUri: 'phoneagent://ask?voice=1' }).manifest;
+    const act = m.application[0].activity.find((a: any) => a.$['android:name'].endsWith('AssistActivity'));
+    expect(act.$['android:name']).toBe('dev.balraj.phoneagent.core.launch.AssistActivity');
+    expect(act.$['android:exported']).toBe('true');
+    expect(act.$['android:noHistory']).toBe('true');
+    expect(act['intent-filter'][0].action[0].$['android:name']).toBe('android.intent.action.ASSIST');
+    expect(act['intent-filter'][0].category[0].$['android:name']).toBe('android.intent.category.DEFAULT');
+    expect(act['meta-data'][0].$).toEqual({ 'android:name': 'dev.balraj.phoneagent.ASSIST_URI', 'android:value': 'phoneagent://ask?voice=1' });
+    // No permission is needed for any of the voice / quick-launch features beyond RECORD_AUDIO.
+    const perms = m['uses-permission'].map((p: any) => p.$['android:name']);
+    expect(perms).not.toContain('android.permission.BIND_VOICE_INTERACTION');
+    expect(perms).not.toContain('com.android.launcher.permission.INSTALL_SHORTCUT');
+    // Any other link is refused at build time.
+    expect(() => plugin.applyManifest(emptyManifest(), { assistUri: 'https://evil.example/ask?voice=1' })).toThrow('bad assistUri');
+    expect(() => plugin.applyManifest(emptyManifest(), { assistUri: 'phoneagent://settings' })).toThrow('bad assistUri');
   });
 
   it('is idempotent', () => {
-    const once = plugin.applyManifest(emptyManifest());
-    const twice = plugin.applyManifest(JSON.parse(JSON.stringify(once)));
+    const opts = { assistUri: 'phoneagent://ask?voice=1' };
+    const once = plugin.applyManifest(emptyManifest(), opts);
+    const twice = plugin.applyManifest(JSON.parse(JSON.stringify(once)), opts);
     expect(twice).toEqual(once);
   });
 

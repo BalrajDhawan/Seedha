@@ -98,3 +98,18 @@ export function screenShowsMoney(screen: Pick<ScreenSnapshot, 'nodes'>): boolean
 export function textsShowMoney(texts: readonly string[]): boolean {
   return showsMoney(foldLabel(texts.join(' ')));
 }
+
+/**
+ * CMD-5: is a clarifying question (the AI's ask_user) about money or payments? Broader than the command
+ * check: any mention of money, cash or an amount counts ("How much money should I send?"). Such a
+ * question is never put to the user; the task stops with PAYMENT_TASK_MESSAGE (payments paused).
+ */
+export function isMoneyQuestion(question: string): boolean {
+  const f = foldLabel(question);
+  return (
+    isPaymentCommand(question) ||
+    /\b(money|cash|amount|amounts|paisa|paise|price|cost|fee|fees|charge|charges)\b|पैसे|रकम|राशि|कितने पैसे|कितना भेज/.test(f) ||
+    // Review M6-round1 SHOULD-4: "Kitna bhejna hai?", "kitne de du?".
+    /\bkitn[aei]\b.{0,20}\b(bhej\w*|de|dena|dun|du|doon|paise|rupay\w*|pay)\b/.test(f)
+  );
+}

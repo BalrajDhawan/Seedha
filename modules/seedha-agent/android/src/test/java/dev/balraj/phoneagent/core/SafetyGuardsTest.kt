@@ -2,6 +2,7 @@ package dev.balraj.phoneagent.core
 
 import dev.balraj.phoneagent.core.guard.ActionGuard
 import dev.balraj.phoneagent.core.guard.GrantStore
+import dev.balraj.phoneagent.core.guard.TaskWords
 import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.SafetyLists
@@ -151,6 +152,22 @@ class SafetyGuardsTest {
     assertEquals(TapPolicy.Decision.Automatic(TapClassifier.Category.DELETE, true), decide(listOf(TapClassifier.classify(null, "Delete", null)), auto))
   }
 
+  /** Review M6-round2 MUST-1 / QUESTIONS 20: a name given only in an answer is not "named" natively. */
+  @Test fun aNameOnlyInAnAnswerNeedsAConfirmInFullyAutomatic() {
+    val priya = listOf(node(0, id = "conversation_contact_name", text = "Priya", top = 60)) + whatsappMom.drop(1)
+    // The module stores only the original command for the recipient check (answer "Priya" is not in it).
+    val command = TaskWords.forRecipient("Message Rahul: running late")
+    assertTrue(blocked(decide(listOf(send), auto, screen = priya, command = command)).startsWith(TapPolicy.CONFIRM_MARKER))
+    // With the user's Confirm (JS asks for such a person) the tap is allowed.
+    assertEquals(TapPolicy.Decision.AllowWithGrant, decide(listOf(send), auto, screen = priya, command = command, grant = true))
+    // Named in the command itself: Fully automatic as before.
+    assertTrue(decide(listOf(send), auto, screen = priya, command = TaskWords.forRecipient("Message Priya: running late")) is TapPolicy.Decision.Automatic)
+    // Answers still count for the payment refusal.
+    assertTrue(TaskWords.paymentTask("Message Rahul", "and send him 500 rupees"))
+    assertFalse(TaskWords.paymentTask("Message Rahul", "Priya"))
+    assertFalse(TaskWords.paymentTask(null, null))
+  }
+
   @Test fun privacySettingsAlwaysAskButNavigationDoesNot() {
     val privacy = listOf(node(0, text = "Privacy", f = "", top = 80), node(1, text = "Last seen and online"), node(2, desc = "Navigate up", top = 60))
     val row = TapClassifier.classify("Last seen and online", null, null, "com.whatsapp")
@@ -199,6 +216,54 @@ class SafetyGuardsTest {
     now = 1000
     assertFalse(g.matches("node-7", "x", 1))
     assertTrue(g.isEmpty())
+  }
+
+  /** Carried forward 40 / review M6-round1 MUST-3: renewal carries an existing grant one more read, nothing else. */
+  @Test fun renewalOnlyCarriesTheIdenticalElementOneMoreRead() {
+    var now = 0L
+    val g = GrantStore(clock = { now }, ttlMs = 1000, maxRenewals = 3)
+    // No grant: a renewal never creates one.
+    assertFalse(g.renew("node-7", "k", 1))
+    assertTrue(g.isEmpty())
+    g.give("node-7", "k", sid = 1)
+    // Not yet carried onto a newer read: nothing to renew.
+    assertFalse(g.renew("node-7", "k", 1))
+    g.onRead(2)
+    // Different element, different labels, or an older snapshot: refused.
+    assertFalse(g.renew("node-8", "k", 2))
+    assertFalse(g.renew("node-7", "other", 2))
+    assertFalse(g.renew("node-7", "k", 1))
+    assertFalse(g.renew(null, "k", 2))
+    // Identical element on the snapshot just read: renewed, so the NEXT read carries it once more.
+    assertTrue(g.renew("node-7", "k", 2))
+    g.onRead(3)
+    assertTrue(g.matches("node-7", "k", 3))
+    // Without a renewal, the read after that ends it (the one-read rule still holds).
+    g.onRead(4)
+    assertFalse(g.matches("node-7", "k", 4))
+    assertTrue(g.isEmpty())
+    // At most maxRenewals per grant.
+    g.give("node-7", "k", sid = 10)
+    var sid = 11L
+    g.onRead(sid)
+    repeat(3) {
+      assertTrue(g.renew("node-7", "k", sid))
+      sid += 1
+      g.onRead(sid)
+    }
+    assertFalse(g.renew("node-7", "k", sid))
+    // The time limit is never extended.
+    g.give("node-7", "k", sid = 20)
+    g.onRead(21)
+    now = 1000
+    assertFalse(g.renew("node-7", "k", 21))
+    assertTrue(g.isEmpty())
+    // STOP / clear ends it.
+    now = 0
+    g.give("node-7", "k", sid = 30)
+    g.onRead(31)
+    g.clear()
+    assertFalse(g.renew("node-7", "k", 31))
   }
 
   /** Review M5-round1 MUST-1: the grant belongs to its step only. */

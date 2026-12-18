@@ -18,7 +18,7 @@ const PUBLIC = new Set(['sign-in', 'auth-callback', 'settings', 'debug', 'legal'
 /** Reachable when signed in but consent is not (yet) given. */
 const BEFORE_CONSENT = new Set(['consent', 'legal', 'settings', 'debug', 'delete-account']);
 /** Reachable while first-run setup is not finished. Home (and so any task) is not. */
-const DURING_SETUP = new Set(['permissions', 'tutorial', 'display', 'safety', 'activity', 'ai', 'ai-help', 'legal', 'settings', 'debug', 'delete-account']);
+const DURING_SETUP = new Set(['permissions', 'tutorial', 'display', 'voice', 'safety', 'activity', 'ai', 'ai-help', 'legal', 'settings', 'debug', 'delete-account']);
 
 export type GateDecision = { redirect: string } | { wait: true } | { ok: true };
 

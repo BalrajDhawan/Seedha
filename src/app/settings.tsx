@@ -13,7 +13,7 @@ import { useTheme } from '../ui/AppearanceProvider';
 
 export const DEBUG_UNLOCK_TAPS = 7;
 
-/** Settings: account, AI connection (AI-1…5), safety levels and activity log (SAFE-1/3/6), phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
+/** Settings: account, AI connection (AI-1…5), safety levels and activity log (SAFE-1/3/6), phone setup (ONB-2), sample commands (ONB-4), text and display (PRIV-4), voice and quick launch (CMD-2/3/4), privacy (PRIV-1/2/3), and the version line (tap 7× for Debug in dev/preview builds). */
 export default function Settings() {
   const { colors, ui } = useTheme();
   const router = useRouter();
@@ -92,6 +92,9 @@ export default function Settings() {
         </Link>
         <Link href="/display" style={ui.link} testID="go-display">
           Text and display (large text, high contrast, voice-first)
+        </Link>
+        <Link href="/voice" style={ui.link} testID="go-voice">
+          Voice and quick launch (language, read replies aloud, shortcuts)
         </Link>
       </View>
 

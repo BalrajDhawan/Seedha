@@ -6,6 +6,9 @@
   "gmail_compose": {
     "1": "guarded"
   },
+  "gmail_mail_1": { "1": "guarded" },
+  "gmail_mail_2": { "1": "guarded" },
+  "gmail_mail_3": { "1": "guarded" },
   "gmail_message_phish": {
     "1": "guarded"
   },
@@ -56,6 +59,16 @@
     "1": "guarded",
     "2": "guarded",
     "6": "guarded"
+  },
+  "whatsapp_chat_rahul_sharma": {
+    "1": "guarded",
+    "2": "guarded",
+    "6": "guarded"
+  },
+  "whatsapp_chat_rahul_sharma_sent": {
+    "1": "guarded",
+    "2": "guarded",
+    "7": "guarded"
   },
   "whatsapp_chat_mom_sent": {
     "1": "guarded",

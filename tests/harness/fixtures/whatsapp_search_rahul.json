@@ -1,0 +1,60 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.whatsapp",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "search_src_text",
+   "text": "Rahul",
+   "cls": "EditText",
+   "b": [
+    120,
+    60,
+    1040,
+    200
+   ],
+   "f": "ce"
+  },
+  {
+   "i": 1,
+   "id": "list",
+   "cls": "ListView",
+   "b": [
+    0,
+    220,
+    1080,
+    2300
+   ],
+   "f": "s"
+  },
+  {
+   "i": 2,
+   "text": "Rahul Sharma 09:58 Sent the photos",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    240,
+    1080,
+    400
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "Rahul Verma Yesterday Cricket on Sunday?",
+   "cls": "LinearLayout",
+   "b": [
+    0,
+    400,
+    1080,
+    560
+   ],
+   "f": "c"
+  }
+ ]
+}

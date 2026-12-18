@@ -36,6 +36,8 @@
 | Gradle | 9.4.1 (wrapper) | — |
 | compileSdk / targetSdk / minSdk | 37 / 36 / 28 | RN defaults; minSdk from CLAUDE.md |
 | JDK | 21 (build) + 17 (toolchain RN asks for) | — |
+| Android `SpeechRecognizer` / `TextToSpeech` (M6) | platform APIs (no library) | CMD-2 voice commands and CMD-3 spoken replies with the phone's own engines: free, often offline, nothing to ship; English / Hindi / Punjabi where the phone has them |
+| Android `ShortcutManager`, `RoleManager`, `ACTION_ASSIST` (M6) | platform APIs | CMD-4 long-press shortcuts, "Add to home screen", digital-assistant check and long-press-home entry |
 | NDK | 27.1.12297006 | Needed to assemble the full app (C++ in RN / Expo) |
 
 ## Backend

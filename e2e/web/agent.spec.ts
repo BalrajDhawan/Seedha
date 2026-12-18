@@ -5,7 +5,7 @@ import { installFakeBackend, signIn } from './fakeBackend';
 /**
  * M4: a command typed on the home screen runs a real task with the connected AI (Gemini
  * intercepted, native module mocked with a pretend screen). Checks: quick action used,
- * summary in "Recent tasks" (AGT-7), result notification, confirmation asked on the pill.
+ * summary in the chat (AGT-7, CMD-1; newest last), result notification, confirmation asked on the pill.
  */
 const GEMINI_KEY = 'AIza' + 'SyFAKE-playwright-agent-0123456789ab';
 
@@ -95,8 +95,8 @@ test.describe('M4 agent core on the web build', () => {
     await connectGemini(page);
     await page.getByTestId('command-input').fill('Set alarm 6:30 am');
     await page.getByTestId('command-start').click();
-    await expect(page.getByTestId('history-item').first()).toContainText('✓ Set alarm 6:30 am');
-    await expect(page.getByTestId('history-item').first()).toContainText('Alarm set for 6:30 am.');
+    await expect(page.getByTestId('history-item').last()).toContainText('✓ Set alarm 6:30 am');
+    await expect(page.getByTestId('history-item').last()).toContainText('Alarm set for 6:30 am.');
     const m = await mock(page);
     expect(m.actions?.[0]).toMatch(/^openIntent:\[\{"action":"SET_ALARM"/);
     expect(m.notified).toEqual([{ title: 'Done', text: 'Alarm set for 6:30 am.' }]);
@@ -107,7 +107,7 @@ test.describe('M4 agent core on the web build', () => {
     expect(first).toContain('<untrusted_screen app=\\"com.whatsapp\\"');
     // History survives a reload (kept on the phone only).
     await page.reload();
-    await expect(page.getByTestId('history-item').first()).toContainText('Alarm set for 6:30 am.');
+    await expect(page.getByTestId('history-item').last()).toContainText('Alarm set for 6:30 am.');
   });
 
   test('U3: a Send tap is only done after the user confirms on the pill', async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe('M4 agent core on the web build', () => {
     await connectGemini(page);
     await page.getByTestId('command-input').fill("WhatsApp Mom: I'll be late");
     await page.getByTestId('command-start').click();
-    await expect(page.getByTestId('history-item').first()).toContainText("Sent 'I'll be late' to Mom.");
+    await expect(page.getByTestId('history-item').last()).toContainText("Sent 'I'll be late' to Mom.");
     const taps = ((await mock(page)).actions ?? []).filter((a) => a.startsWith('tap:'));
     expect(taps).toHaveLength(1); // the first, unconfirmed tap was refused
   });
@@ -140,8 +140,8 @@ test.describe('M4 agent core on the web build', () => {
     await connectGemini(page);
     await page.getByTestId('command-input').fill("WhatsApp Mom: I'll be late");
     await page.getByTestId('command-start').click();
-    await expect(page.getByTestId('history-item').first()).toContainText('■');
-    await expect(page.getByTestId('history-item').first()).toContainText('you did not confirm');
+    await expect(page.getByTestId('history-item').last()).toContainText('■');
+    await expect(page.getByTestId('history-item').last()).toContainText('you did not confirm');
     expect(((await mock(page)).actions ?? []).filter((a) => a.startsWith('tap:'))).toHaveLength(0);
     expect((await mock(page)).notified?.[0]?.title).toBe('Stopped');
   });

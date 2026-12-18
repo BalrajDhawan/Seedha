@@ -42,6 +42,7 @@ export function withScreenTap(device: AgentDevice): { device: AgentDevice; lates
     isStopRequested: () => device.isStopRequested(),
     onStopRequested: device.onStopRequested?.bind(device),
     isReady: () => device.isReady(),
+    renewConfirmation: device.renewConfirmation ? (sid, i) => device.renewConfirmation!(sid, i) : undefined,
   };
   return { latest: () => latest, device: wrapped };
 }

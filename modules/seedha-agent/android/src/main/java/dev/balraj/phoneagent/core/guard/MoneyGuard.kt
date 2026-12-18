@@ -28,6 +28,9 @@ object MoneyGuard {
   private const val MONEY_WORDS = "amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost"
   private const val MONEY_WORDS_HI = "राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया"
   private const val MONEY_VERB = "(\\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\\b|भेज|दें|दो|दीजिए)"
+  /** Same as NUM_WORDS / NUM_WORDS_HI in src/agent/guards.ts (M6: amounts written as words). */
+  private const val NUM_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakhs?|crores?|ek|do|teen|char|paanch|panch|chhe|saat|aath|nau|das|bees|pachas|sau|hazaa?r"
+  private const val NUM_WORDS_HI = "एक|दो|तीन|चार|पांच|छह|छः|सात|आठ|नौ|दस|बीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|सौ|हजार|लाख|करोड"
   private const val BIG_AMOUNT = "\\d[\\d,.]*\\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\\b|लाख|करोड|हजार)|\\d{1,3}(,\\d{2,3})+\\b"
 
   /** Same as MONEY_PATTERN in src/agent/guards.ts. */
@@ -40,6 +43,8 @@ object MoneyGuard {
       "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\\s?(rupees?|rupaye|rs\\b|inr|रुपये|रुपए|रु)",
       "\\b($MONEY_WORDS)\\b\\s?[:·-]?\\s?\\d|($MONEY_WORDS_HI)\\s?[:·-]?\\s?\\d",
       "$MONEY_VERB.{0,40}?($BIG_AMOUNT)|($BIG_AMOUNT).{0,40}?$MONEY_VERB",
+      "\\b($NUM_WORDS)\\s(rupees?|rupay|rupaye|rupaiye|rupaya|rupiya|rs\\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\\b|($NUM_WORDS_HI)\\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
+      "(\\p{Sc}|\\brs\\.?|\\binr|\\busd|\\beur|\\bgbp|\\baed|\\brupees?|\\brupay|\\brupaye)\\s?($NUM_WORDS)\\b|(रुपये|रुपए|रुपया|रु\\.?)\\s?($NUM_WORDS_HI)",
     ).joinToString("|"),
   )
 

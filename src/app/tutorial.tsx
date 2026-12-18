@@ -7,6 +7,7 @@ import { SAMPLE_COMMANDS } from '../onboarding/samples';
 import { useTheme } from '../ui/AppearanceProvider';
 import { Button } from '../ui/Button';
 import { PrefSwitch } from '../ui/PrefSwitch';
+import { nextNonce, setPrefill } from '../voice/entry';
 
 /**
  * ONB-4: first-task tutorial. Suggests three safe sample commands (U1, U6, U4). Picking
@@ -22,7 +23,9 @@ export default function Tutorial() {
     if (setup.status !== 'done') await setup.markDone();
     // Start a fresh stack, so Back on the home screen does not return to the setup screens.
     if (router.canDismiss()) router.dismissAll();
-    router.replace(command ? { pathname: '/', params: { command } } : '/');
+    // Only the app itself fills the command box (not a route parameter other apps could set).
+    if (command) setPrefill(command);
+    router.replace(command ? { pathname: '/', params: { prefill: nextNonce() } } : '/');
   };
 
   return (

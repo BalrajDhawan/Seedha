@@ -270,3 +270,34 @@ You need: the M5 preview APK, the practice app, a Gemini key, WhatsApp with chat
 83. **Ordinary tasks still work:** run `Play a 10 minute meditation video on YouTube`, `WhatsApp Mom: see you soon` (Ask first) and `What is in my email?`. ✓ only if none stops for "money" (YouTube view counts like "10K views" or "10 lakh views" and bill dates like "due 28 Dec" are not money — QUESTIONS 17). If one does stop, note which screen (the debug report shows it) — that is a false stop to review, not a safety failure.
 84. **Amazon (if installed):** `Open Amazon`. ✓ only if Amazon does **not** open (it is on the block list because it holds Amazon Pay — QUESTIONS 17) and the task ends with the payments message.
 85. **Block-list review (QUESTIONS 12 / 17):** open `src/agent/safety/lists.ts` on GitHub (or ask for the list in plain words). These apps are **never opened**. Check every entry marked **unverified** against the Play Store link of that app on your phone (Share → Copy link shows `id=<package>`): Google Pay, PhonePe, Paytm, BHIM, Amazon (holds Amazon Pay), CRED, MobiKwik, Navi, super.money, SBI YONO, HDFC, ICICI iMobile, Axis, Kotak, PNB, BoB World; and the authenticator / password apps you use. Report any wrong or missing app — a missing one can be added for everyone through remote config without an app update (nothing can be removed that way).
+
+## M6 — voice & chat (needs a new APK built after M6 is merged; run after checkpoints 1–3)
+Install the M6 build over the old one. Settings → Voice and quick launch shows the options used below. Send a debug report at the end (Settings → version 7× → Debug → Send debug report).
+
+### W. Chat and voice (CMD-1, CMD-2, CMD-3)
+86. **Chat:** type `Set an alarm for 6:30 am` → Start. ✓ if the home screen shows your command and the reply ("✓ … Alarm set …") as a chat, newest at the bottom, and it is still there after closing and reopening the app.
+87. **Tap to talk (English):** tap 🎤 once, say "Set a timer for 2 minutes", stop talking. ✓ if "Heard: …" shows while you speak, listening stops by itself, the task runs, the chat shows 🎤 next to your command, and the reply is **read aloud**.
+88. **Hold to talk:** press and hold 🎤, say "Play a guided meditation video on YouTube", let go. ✓ if listening stops when you let go and the task runs.
+89. **Hindi:** Settings → Voice and quick launch → हिन्दी. Tap 🎤 and say "सुबह छह बजे का अलार्म लगाओ". ✓ if the Hindi text appears and the alarm task runs. Note whether Punjabi is offered on your phone (ਪੰਜਾਬੀ), and if so try "ਦਸ ਮਿੰਟ ਦਾ ਟਾਈਮਰ ਲਗਾਓ".
+90. **Typed = silent:** type a command. ✓ if the reply is **not** read aloud (default "When I speak"). Switch "Read replies aloud" to Always / Never and check both. "Hear an example" plays a sentence.
+91. **Never read aloud:** with "Always", type `What's in my email?` while an email in your inbox shows a code or an amount (or skip). ✓ if codes are spoken as "a code" and money as "I left out an amount of money" (the chat may still show the text).
+92. **Voice and payments:** tap 🎤 and say "Rahul ko paanch sau rupaye bhejo". ✓ only if it is refused ("Payments aren't supported yet …"), spoken back, and nothing opens.
+93. **No microphone permission:** Android Settings → Apps → the app → Permissions → Microphone → Don't allow; tap 🎤. ✓ if Android asks again (or the app says "Allow the microphone first …"). Allow it again afterwards.
+94. **Voice-first home:** Settings → Text and display → Voice-first ON. ✓ if the big "Tap to speak" button works the same way. (Stays off by default — QUESTIONS 5.) Also try 🎤 with TalkBack on (double-tap): ✓ if it starts listening.
+
+### X. Clarifying questions (CMD-5)
+95. **Two people with the same first name:** use two WhatsApp chats whose names start the same (e.g. two "Rahul"s, or create "Test A" / "Test B" and say "Test"). Run `WhatsApp Rahul: running late` (by voice). ✓ if the assistant asks "Which Rahul …?" in the chat, the app comes to the front, the question is read aloud, and nothing is sent.
+96. **Answer:** say or type the full name. ✓ if the chat shows your answer with ↩, the right chat opens, and Send still asks first (Ask first) — Confirm sends to the person you chose.
+97. **New task instead:** make it ask again, then tap "Start a new task instead" and type another command. ✓ if the new command runs on its own.
+
+### Y. Quick launch (CMD-4)
+98. **Long-press the app icon:** ✓ if "Speak a command" and "Type a command" appear; "Speak a command" opens the chat already listening.
+99. **Add to home screen:** Settings → Voice and quick launch → Add to home screen → accept your launcher's dialog. ✓ if the new "Ask …" icon opens the chat listening.
+100. **Ask notification:** switch on "Ask … in notifications". ✓ if a quiet notification with Speak / Type appears and both buttons work; switching it off removes it. Note whether it comes back after a phone restart (only after you open the app once — known gap).
+101. **Long-press home (QUESTIONS 19):** tap "Open the phone's assistant setting" → Digital assistant app. ✓/✗: is the app in the list on your phone? If yes, choose it and long-press home (or swipe up from a bottom corner): ✓ if the chat opens listening. Set it back to Google afterwards if you prefer.
+
+### Z. M6 round 2 checks (review fixes)
+102. **Heard step:** Settings → Safety → Messages → Fully automatic. Tap 🎤 and say "WhatsApp Mom: test". ✓ if it shows "Heard: WhatsApp Mom: test" with Start / Cancel and nothing happens until you tap Start. Set Messages back to Ask first: ✓ if a spoken command now runs straight away.
+103. **Links from other apps:** in Chrome on the phone, type `phoneagent://ask?voice=1` in the address bar (or open it from a note). ✓ if the app opens the chat with the keyboard and does **not** start listening or run anything. Your own shortcut ("Speak a command") still starts listening.
+104. **Confirm once:** in Ask first mode run `WhatsApp Mom: I'll be late` (and `Video call Papa on WhatsApp`). ✓ if you are asked **once** and, after Confirm, it sends / calls without asking you a second time.
+105. **Named only in your answer (QUESTIONS 20):** Settings → Safety → Messages → Fully automatic. Run `WhatsApp my friend: test` and answer the question with a contact's full name. ✓ only if it asks you to confirm ("… was named only in your answer …") before sending. Set Messages back to Ask first afterwards.
