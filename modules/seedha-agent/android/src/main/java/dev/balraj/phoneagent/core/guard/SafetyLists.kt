@@ -42,6 +42,16 @@ object SafetyLists {
     "com.revolut.revolut", // Revolut
     "com.transferwise.android", // Wise
     "com.eg.android.AlipayGphone", // Alipay
+    // QA round 2 (QA2-03, QUESTIONS 35): crypto exchanges and wallets
+    "com.binance.dev", // Binance
+    "com.wrx.wazirx", // WazirX
+    "com.coinbase.android", // Coinbase
+    "com.coindcx.btc", // CoinDCX
+    "com.coinswitch.kuber", // CoinSwitch
+    "zebpay.Application", // ZebPay — unverified: owner checks on phone
+    "com.mudrex", // Mudrex — unverified: owner checks on phone
+    "io.metamask", // MetaMask
+    "com.wallet.crypto.trustapp", // Trust Wallet
   )
 
   /**
@@ -79,6 +89,15 @@ object SafetyLists {
     "com.revolut.revolut" to listOf("Revolut"),
     "com.transferwise.android" to listOf("Wise"),
     "com.eg.android.AlipayGphone" to listOf("Alipay", "支付宝"),
+    "com.binance.dev" to listOf("Binance"),
+    "com.wrx.wazirx" to listOf("WazirX"),
+    "com.coinbase.android" to listOf("Coinbase"),
+    "com.coindcx.btc" to listOf("CoinDCX"),
+    "com.coinswitch.kuber" to listOf("CoinSwitch", "CoinSwitch Kuber"),
+    "zebpay.Application" to listOf("ZebPay"),
+    "com.mudrex" to listOf("Mudrex"),
+    "io.metamask" to listOf("MetaMask"),
+    "com.wallet.crypto.trustapp" to listOf("Trust Wallet", "Trust"),
   )
 
   /** Password managers and authenticators: never opened, read or touched. */

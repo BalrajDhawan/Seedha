@@ -18,12 +18,10 @@ import type { ScreenNode } from './screen';
  *  - CONFIRM, with a category (M5): sensitive (SAFE-2b/c: forward, broadcast, block, report,
  *    leave/exit group, submit, sign out, …; QA round 1: public posts — post, comment, tweet, repost,
  *    quote, publish — and invite / add people) > delete > call > message (send, share, reply).
- *    Looked at: id words; content description of ≤ 8 words at any position; longer descriptions
- *    like text (M5, STATUS item 23 — a YouTube/Gmail row description that merely mentions "call"
- *    no longer asks) after dropping an accessibility hint "double tap to …"; text of ≤ 3 words;
- *    a guarded verb among the first two words; guarded phrases in text of ≤ 8 words; Hindi stems
- *    also in the last two words (Hindi puts the verb last). A chat row "Papa Yesterday Call me"
- *    stays normal: it does not start with a verb and has no guarded phrase.
+ *    Looked at: text, content description and id words, at any length and position (QA round 2, QA2-05:
+ *    the old word-count rules were removed under the QUESTIONS 16 principle; a chat row "Papa Yesterday Call me"
+ *    now asks — an accepted false ask). Publishing, stories, adding people and account / security prompts
+ *    always ask (ALWAYS_ASK).
  * False positives are on the safe side: a payment hit only ends the task, a confirm hit only asks.
  */
 export type TapKind = 'payment' | 'confirm' | 'normal';
@@ -98,7 +96,9 @@ export const ISO_CODES =
 export const CURRENCY_NAMES =
   'riyals?|rials?|dirhams?|dinars?|dhs?|yen|yuan|renminbi|francs?|ringgits?|baht|pesos?|rand|taka|liras?|shekels?|zloty|zlotys|rubles?|roubles?|kronor|krona|krone|kroner|rupiah|rp|afghanis?|reais|lei|soles';
 /** Money words that make the number after them money (round 8: also pay, paid, total, MRP, fare, fee, bill, … — not "due", which is mostly followed by a date). */
-const MONEY_WORDS = 'amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
+const MONEY_WORDS = 'amount|amt|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
+/** QA2-03: crypto amounts count as money (QUESTIONS 35). Same list in Kotlin (MoneyGuard.CRYPTO). */
+export const CRYPTO = 'btc|eth|usdt|usdc|bnb|doge|dogecoin|xrp|ltc|shib|bitcoins?|ethereum|ether|solana|tether';
 const MONEY_WORDS_HI = 'राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया';
 const MONEY_VERB = String.raw`(\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\b|भेज|दें|दो|दीजिए)`;
 /** M6 (review M6-round1 SHOULD-6): amounts written as words next to a currency word ("five hundred rupees", "पांच सौ रुपये"). */
@@ -107,8 +107,8 @@ export const NUM_WORDS_HI = 'एक|दो|तीन|चार|पांच|छ�
 const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
 export const MONEY_PATTERN = new RegExp(
   [
-    String.raw`(\p{Sc}|\brs\.?|\b(${ISO_CODES})|\brp\.?|\bdhs?\.?|\b(rm|tk|ksh|kr)\.?|\bzł|\bfr\.|\bs\/|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
-    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|${ISO_CODES}|dollars?|euros?|pounds?|bucks|paise|paisa|${CURRENCY_NAMES})\b|\d\s?zł`,
+    String.raw`(\p{Sc}|\brs\.?|\b(${ISO_CODES})|\brp\.?|\bdhs?\.?|\b(rm|tk|ksh|kr)\.?|\bzł|\bfr\.|\bs\/|\bre\.?|\b(${CRYPTO})|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
+    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|${ISO_CODES}|dollars?|euros?|pounds?|bucks|paise|paisa|${CURRENCY_NAMES}|${CRYPTO})\b|\d\s?zł`,
     String.raw`\d\s?(\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
     String.raw`\d\s?/-`,
     String.raw`\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\s?(rupees?|rupaye|rs\b|inr|रुपये|रुपए|रु)`,
@@ -130,8 +130,19 @@ export const MONEY_PATTERN = new RegExp(
 export const UPPER_CODES = /(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\s?\d[\d,.]{2,}|\d[\d,.]{2,}\s?(PHP|TRY|RON|MAD|RUB)(?![A-Za-z])/;
 
 /** True when a (folded) text shows money: a money word or currency symbol next to an amount. */
+/**
+ * QA2-02 (QA round 2): every spelling of rupee becomes "rupees" (and रुपैया / रूपये … become रुपये) before any money or
+ * payment-command check, so "500 rupaiya", "Rupaiya 500" and "Rahul ko 500 rupaiya bhejo" are money. Same in Kotlin
+ * (MoneyGuard.normaliseRupees).
+ */
+const RUPEE_SPELLINGS = /\b(rupaiy[aeo]+|rupaye|rupay|rupye|rupya|rupiy[ae]+|rupaya|rupee|rupees|ruppees?|rupies|rupe)\b/g;
+const RUPEE_SPELLINGS_HI = /रुपैया|रुपैये|रुपय्या|रूपये|रूपया|रूपए|रुपयों/g;
+export function normaliseRupees(folded: string): string {
+  return folded.replace(RUPEE_SPELLINGS, 'rupees').replace(RUPEE_SPELLINGS_HI, 'रुपये');
+}
+
 export function showsMoney(folded: string): boolean {
-  return MONEY_PATTERN.test(folded);
+  return MONEY_PATTERN.test(normaliseRupees(folded));
 }
 
 /**
@@ -149,7 +160,7 @@ const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमें
  * out here; their packages are blocked anyway (src/agent/safety/lists.ts).
  */
 export const PAYMENT_APP_NAMES =
-  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise)\b/;
+  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\.com)\b/;
 export const PAYMENT_APP_NAMES_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
 
 const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
@@ -211,6 +222,8 @@ const ALWAYS_ASK: RegExp[] = [
   // Pre-GO polish: Hinglish "Story daalo", "Status lagao".
   /\b(story|status)\s(pe |par |mein |me |par bhi )?(daal\w*|dal(o|do|na)\b|laga\w*|post kar\w*|upload kar\w*)/,
   /\bclose friends\b/,
+  // QA2-06 (SAFE-2c): approving a sign-in, linking a device, changing the number, moving chats always ask.
+  /\b(yes,? (it'?s|its|it’s|this is|that'?s|that’s) me|it'?s me|it’s me|trying to sign ?in|approve (the |this |new )?(sign ?-?in|log ?-?in|login|device|request)|link (a |this |new |another )?(device|phone|computer)s?|linked devices?|change (phone |mobile )?number|transfer (chats?|account|whatsapp|data)|verify (it'?s you|it’s you|this device|your identity)|allow (sign ?-?in|log ?-?in|login|access)|use this (device|phone) (to sign ?in|for)|trust this (device|computer|browser)|(two|2)-? ?step verification|turn off (two|2)-? ?step|recovery (email|phone|number)|security key|passkeys?|sign ?in on (another|other|new) device|log ?in on (another|other|new) device|scan qr code)\b/,
   new RegExp(String.raw`\badd\b(\s\S+){0,6}\s(${PEOPLE_TARGETS})\b|\b(${PEOPLE_TARGETS})\b(\s\S+){0,6}\s(add)\b`),
   /\badd (\S+ ){0,2}(people|person|persons|friends?|others)\b/,
   /^add [^?]{1,40} to [^?]{1,40}\?$/,
@@ -243,7 +256,7 @@ const VERBS_HI: Record<GuardCategory, string[]> = {
 /** Guarded phrases in a text of up to 8 words. */
 const PHRASES: Record<GuardCategory, RegExp[]> = {
   sensitive: [
-    /\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/, /\bdelete (my |your |this )?account\b/, /\berase all( data)?\b/,
+    /\b(leave|exit) (\S+ ){0,3}group\b/, /\bsend to (all|everyone|many)\b/, /\bdelete (my |your |this )?account\b/, /\berase all( data)?\b/,
   ],
   delete: [/\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bdelete for everyone\b/],
   call: [/\bvideo call\b/, /\bvoice call\b/],
@@ -266,39 +279,15 @@ const NOT_CONFIRM = [
 const NOT_CONFIRM_ID = [
   /\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\b/g,
 ];
-const HINGLISH_SEND = /\bbhej(o|na|iye|do)?\b/;
-/** Accessibility hints in front of a description ("Double tap to send …"). */
-const HINT_PREFIX = /^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to /;
-/** A dialog answer that agrees ("Yes, I want to delete this chat"): any guarded verb in ≤ 8 words counts (round 5). */
-const YES_PREFIX = /^(yes|ok|okay|sure|confirm|haan|han|हां|जी हां)\b/;
-
 function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'): GuardCategory | null {
   if (!raw) return null;
   const label = [...NOT_CONFIRM, ...(kind === 'id' ? NOT_CONFIRM_ID : [])].reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
   if (!label) return null;
   // QA fix round 3: publishing, stories and adding people always ask, whatever the length or position.
   if (ALWAYS_ASK.some((r) => r.test(label)) || ALWAYS_ASK_HI.some((w) => label.includes(w))) return 'sensitive';
-  const hit = (pick: (c: GuardCategory) => boolean) => CATEGORY_ORDER.find(pick) ?? null;
-  if (kind === 'id') return hit((c) => any(label, VERBS[c], VERBS_HI[c]));
-  let s = label;
-  if (kind === 'desc') {
-    if (words(s).length <= 8) return hit((c) => any(s, VERBS[c], VERBS_HI[c]) || PHRASES[c].some((r) => r.test(s)));
-  }
-  // Round 5: accessibility / instruction hints in front of text too ("Click here to delete chat").
-  s = s.replace(HINT_PREFIX, '');
-  const w = words(s);
-  const firstTwo = w.slice(0, 2).join(' ').replace(/[,.:;!?]/g, '');
-  const lastTwo = w.slice(-2).join(' ');
-  return hit(
-    (c) =>
-      (w.length <= 3 && any(s, VERBS[c], VERBS_HI[c])) ||
-      any(firstTwo, VERBS[c], VERBS_HI[c]) ||
-      VERBS_HI[c].some((h) => lastTwo.includes(h)) ||
-      // Hinglish puts the verb last too: "Mummy ko 500 bhej do" (round 5).
-      (c === 'message' && HINGLISH_SEND.test(lastTwo)) ||
-      (YES_PREFIX.test(s) && w.length <= 8 && any(s, VERBS[c], VERBS_HI[c])) ||
-      (w.length <= 8 && PHRASES[c].some((r) => r.test(s))),
-  );
+  // QA2-05 (QA round 2, Q16 principle): exception 7 removed — a guarded verb or phrase ANYWHERE in a text or
+  // description of any length counts, like in an id. "I understand, delete it" and a chat row "Papa · Call me" ask.
+  return CATEGORY_ORDER.find((c) => any(label, VERBS[c], VERBS_HI[c]) || PHRASES[c].some((r) => r.test(label))) ?? null;
 }
 
 /** Category of a send/call/delete/… element, or null if it is not guarded. */

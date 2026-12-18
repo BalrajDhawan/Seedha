@@ -51,6 +51,16 @@ export const BUILTIN_PAYMENT_APPS: readonly string[] = [
   'com.revolut.revolut', // Revolut
   'com.transferwise.android', // Wise
   'com.eg.android.AlipayGphone', // Alipay
+  // QA round 2 (QA2-03, QUESTIONS 35): crypto exchanges and wallets
+  'com.binance.dev', // Binance
+  'com.wrx.wazirx', // WazirX
+  'com.coinbase.android', // Coinbase
+  'com.coindcx.btc', // CoinDCX
+  'com.coinswitch.kuber', // CoinSwitch
+  'zebpay.Application', // ZebPay — unverified: owner checks on phone
+  'com.mudrex', // Mudrex — unverified: owner checks on phone
+  'io.metamask', // MetaMask
+  'com.wallet.crypto.trustapp', // Trust Wallet
   // Shopping app that hosts a wallet (Amazon Pay has no separate app in India; QUESTIONS 12/17)
   'in.amazon.mShop.android.shopping',
 ];
@@ -94,6 +104,15 @@ export const PAYMENT_APP_LABELS: Readonly<Record<string, readonly string[]>> = {
   'com.revolut.revolut': ['Revolut'],
   'com.transferwise.android': ['Wise'],
   'com.eg.android.AlipayGphone': ['Alipay', '支付宝'],
+  'com.binance.dev': ['Binance'],
+  'com.wrx.wazirx': ['WazirX'],
+  'com.coinbase.android': ['Coinbase'],
+  'com.coindcx.btc': ['CoinDCX'],
+  'com.coinswitch.kuber': ['CoinSwitch', 'CoinSwitch Kuber'],
+  'zebpay.Application': ['ZebPay'],
+  'com.mudrex': ['Mudrex'],
+  'io.metamask': ['MetaMask'],
+  'com.wallet.crypto.trustapp': ['Trust Wallet', 'Trust'],
 };
 
 export const BUILTIN_BLOCKED_APPS: readonly string[] = [

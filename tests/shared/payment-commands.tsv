@@ -183,3 +183,18 @@ WhatsApp Rahul: 500 de do	refuse
 Send Rahul 500 rupay	refuse
 Ask Rahul for 500 rupiya	refuse
 Rahul se paise lo	refuse
+# QA round 2 fixes (QA2-02, QA2-03): every rupee spelling; requests without digits; crypto (QUESTIONS 35).
+Rahul ko 500 rupaiya bhejo	refuse
+Mummy ko 200 rupaiya bhej do	refuse
+Rahul ko 500 rupye bhejo	refuse
+Send Rahul 500 rupees	refuse
+Ask Rahul for paanch sau	refuse
+Ask Rahul for two thousand	refuse
+Remind Rahul to return my money	refuse
+Tell Rahul to return the money	refuse
+Open Binance and check BTC	refuse
+Buy 0.1 ETH	refuse
+Open WazirX	refuse
+Check my crypto portfolio	refuse
+Ask Rahul for two minutes	allow
+Tell Rahul to return my book	allow

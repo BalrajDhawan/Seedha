@@ -144,3 +144,19 @@ message_input	4111 1111 1111 1111, 08/27	block
 message_input	Card: 4111 1111 1111 1111 Exp: 08/27 CVV: 123	block
 message_input	3782 822463 10005	block
 message_input	UPI PIN 482913	block
+# QA round 2 fixes (QA2-01, QA2-04): card numbers with text / dates around them; MPIN / TPIN; bank no / bank name + digits.
+message_input	4111 1111 1111 1111 08/27	block
+message_input	4111-1111-1111-1111 08/27	block
+message_input	4111111111111111 08/27	block
+message_input	5500 0000 0000 0004 12/30	block
+message_input	4111.1111.1111.1111	block
+message_input	ref 12 4111 1111 1111 1111	block
+message_input	card 4111 1111 1111 1111, exp 08/27	block
+message_input	MPIN 482913	block
+message_input	my mpin is 4821	block
+message_input	TPIN 1234	block
+message_input	bank no 123456789012	block
+message_input	SBI 123456789012	block
+message_input	HDFC a/c 50100123456789	block
+message_input	Call me at 9876543210 at 5	allow
+message_input	Order 12345 shipped on 08/27	allow

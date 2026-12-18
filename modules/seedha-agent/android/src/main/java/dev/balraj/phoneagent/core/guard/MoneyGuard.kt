@@ -25,7 +25,9 @@ object MoneyGuard {
   private fun fold(s: String) = TapClassifier.fold(s)
 
   /** Same as MONEY_WORDS / MONEY_WORDS_HI in src/agent/guards.ts (round 8). */
-  private const val MONEY_WORDS = "amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost"
+  private const val MONEY_WORDS = "amount|amt|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost"
+  /** Same as CRYPTO in src/agent/guards.ts (QA2-03, QUESTIONS 35). */
+  const val CRYPTO = "btc|eth|usdt|usdc|bnb|doge|dogecoin|xrp|ltc|shib|bitcoins?|ethereum|ether|solana|tether"
   private const val MONEY_WORDS_HI = "राशि|कीमत|मूल्य|कुल|किराया|बिल|शुल्क|बकाया"
   private const val MONEY_VERB = "(\\b(send|sent|pay|paid|request|requested|transfer|tip|gift|collect|donate|withdraw|receive|bhejo|bhej|bhejna|bhejdo|de do|dedo)\\b|भेज|दें|दो|दीजिए)"
   /** Same as NUM_WORDS / NUM_WORDS_HI in src/agent/guards.ts (M6: amounts written as words). */
@@ -42,8 +44,8 @@ object MoneyGuard {
   /** Same as MONEY_PATTERN in src/agent/guards.ts. */
   private val MONEY = js(
     listOf(
-      "(\\p{Sc}|\\brs\\.?|\\b($ISO_CODES)|\\brp\\.?|\\bdhs?\\.?|\\b(rm|tk|ksh|kr)\\.?|\\bzł|\\bfr\\.|\\bs/|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
-      "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|$ISO_CODES|dollars?|euros?|pounds?|bucks|paise|paisa|$CURRENCY_NAMES)\\b|\\d\\s?zł",
+      "(\\p{Sc}|\\brs\\.?|\\b($ISO_CODES)|\\brp\\.?|\\bdhs?\\.?|\\b(rm|tk|ksh|kr)\\.?|\\bzł|\\bfr\\.|\\bs/|\\bre\\.?|\\b($CRYPTO)|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
+      "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|$ISO_CODES|dollars?|euros?|pounds?|bucks|paise|paisa|$CURRENCY_NAMES|$CRYPTO)\\b|\\d\\s?zł",
       "\\d\\s?(\\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
       "\\d\\s?/-",
       "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\\s?(rupees?|rupaye|rs\\b|inr|रुपये|रुपए|रु)",
@@ -62,7 +64,7 @@ object MoneyGuard {
 
   /** Same as PAYMENT_APP_NAMES / PAYMENT_APP_NAMES_HI in src/agent/guards.ts. */
   private val PAYMENT_APP_NAMES = js(
-    "\\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise)\\b",
+    "\\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\\.com)\\b",
   )
   private val PAYMENT_APP_NAMES_HI by lazy { listOf("फोनपे", "पेटीएम", "गूगल पे").map(::fold) }
 
@@ -94,6 +96,10 @@ object MoneyGuard {
     "\\b($NUM_WORDS)(\\s($NUM_WORDS))*\\s(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*))\\b|($NUM_WORDS_HI)(\\s($NUM_WORDS_HI))*\\s?(वापस )?मांग",
     "\\b(send|transfer|give|pay)\\s+(me\\s+|us\\s+)?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|please|asap))?[.!]?$",
     "\\brequest(ing|ed)? (for |of )?(rs\\.? ?)?\\d[\\d,.]*(?![\\d,.])\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
+    // QA2-03: money requests without digits, crypto (same as money.ts).
+    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give|send|transfer)( me| us)?( back)?)\\s+(my |the )?($NUM_WORDS)\\b(\\s($NUM_WORDS)\\b)*(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)",
+    "\\b(return|give back|pay back|paying back|lend|borrow|owe|owes|get back|wapas|vapas)\\b.{0,25}\\b(money|cash|paise|paisa|pese)\\b|\\b(my|the|his|her|your|our|their|some) (money|cash)\\b",
+    "\\b($CRYPTO|crypto|cryptocurrency|nft|nfts)\\b",
     "\\badd\\s+(rs\\.?\\s?)?\\d[\\d,.]*\\s?(k)?\\s+(to|in|into)\\s+(my |the )?(\\S+\\s)?(card|wallet|account|balance|fastag|pass)\\b",
     "\\b(re)?load\\s+(my |the )?(\\S+\\s)?(card|wallet|balance|fastag|pass)\\b",
   ).map(::js)
@@ -115,7 +121,12 @@ object MoneyGuard {
   private val FORMAT = Regex("\\p{Cf}")
 
   /** A folded text shows money. */
-  fun showsMoneyFolded(folded: String): Boolean = MONEY.containsMatchIn(folded)
+  /** Same as normaliseRupees in src/agent/guards.ts (QA2-02): every rupee spelling becomes "rupees" / रुपये. */
+  private val RUPEE_SPELLINGS = js("\\b(rupaiy[aeo]+|rupaye|rupay|rupye|rupya|rupiy[ae]+|rupaya|rupee|rupees|ruppees?|rupies|rupe)\\b")
+  private val RUPEE_SPELLINGS_HI = Regex("रुपैया|रुपैये|रुपय्या|रूपये|रूपया|रूपए|रुपयों")
+  fun normaliseRupees(folded: String): String = RUPEE_SPELLINGS_HI.replace(RUPEE_SPELLINGS.replace(folded, "rupees"), "रुपये")
+
+  fun showsMoneyFolded(folded: String): Boolean = MONEY.containsMatchIn(normaliseRupees(folded))
 
   /** A raw text shows money (it is folded first). */
   fun showsMoney(text: String?): Boolean = text != null && showsMoneyFolded(fold(text))
@@ -129,7 +140,7 @@ object MoneyGuard {
   /** The task command is about money (refused; when unsure, refuse). */
   fun isPaymentCommand(command: String?): Boolean {
     if (command == null) return false
-    val c = fold(command)
+    val c = normaliseRupees(fold(command))
     if (c.isEmpty()) return false
     return COMMAND_WORDS.any { it.containsMatchIn(c) } || COMMAND_WORDS_HI.any { c.contains(it) } ||
       PAYMENT_APP_NAMES.containsMatchIn(c) || PAYMENT_APP_NAMES_HI.any { c.contains(it) } ||

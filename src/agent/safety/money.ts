@@ -1,4 +1,4 @@
-import { foldLabel, NUM_WORDS, NUM_WORDS_HI, PAYMENT_APP_ICON_LABELS, PAYMENT_APP_NAMES, PAYMENT_APP_NAMES_HI, showsMoney, UPPER_CODES } from '../guards';
+import { CRYPTO, foldLabel, normaliseRupees, NUM_WORDS, NUM_WORDS_HI, PAYMENT_APP_ICON_LABELS, PAYMENT_APP_NAMES, PAYMENT_APP_NAMES_HI, showsMoney, UPPER_CODES } from '../guards';
 import type { ScreenSnapshot } from '../screen';
 
 /**
@@ -61,6 +61,10 @@ const COMMAND_WORDS = [
   // "Message Rahul: please send 500", "Send a request for 500 to Rahul", "Rahul ko 500 ka request bhejo".
   /\b(send|transfer|give|pay)\s+(me\s+|us\s+)?\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\s+(back|now|today|please|asap))?[.!]?$/,
   new RegExp(String.raw`\brequest(ing|ed)? (for |of )?(rs\.? ?)?\d[\d,.]*(?![\d,.])\s?((k|lakhs?|crores?|thousand|hazaa?r)\b)?(?!\s?((more|extra|additional)\s)?(${NON_MONEY_UNITS})\b)|\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(ka|ki|का|की) request`),
+  // QA2-03 (QA round 2): money requests without digits and crypto (QUESTIONS 35).
+  new RegExp(String.raw`\b(request|ask|remind|tell)\s+\S+(\s+\S+)?\s+(for|to (pay|return|give|send|transfer)( me| us)?( back)?)\s+(my |the )?(${NUM_WORDS})\b(\s(${NUM_WORDS})\b)*(?!\s?((more|extra|additional)\s)?(${NON_MONEY_UNITS})\b)`),
+  /\b(return|give back|pay back|paying back|lend|borrow|owe|owes|get back|wapas|vapas)\b.{0,25}\b(money|cash|paise|paisa|pese)\b|\b(my|the|his|her|your|our|their|some) (money|cash)\b/,
+  new RegExp(String.raw`\b(${CRYPTO}|crypto|cryptocurrency|nft|nfts)\b`),
   // "Add 500 to my metro card", "Reload my transit card".
   /\badd\s+(rs\.?\s?)?\d[\d,.]*\s?(k)?\s+(to|in|into)\s+(my |the )?(\S+\s)?(card|wallet|account|balance|fastag|pass)\b/,
   /\b(re)?load\s+(my |the )?(\S+\s)?(card|wallet|balance|fastag|pass)\b/,
@@ -85,7 +89,8 @@ const COMMAND_WORDS_HI = [
  * "Navigate to Navi Mumbai" are not.
  */
 export function isPaymentCommand(command: string): boolean {
-  const c = foldLabel(command);
+  // QA2-02: every rupee spelling is normalised first ("rupaiya" → "rupees").
+  const c = normaliseRupees(foldLabel(command));
   if (!c) return false;
   return (
     COMMAND_WORDS.some((r) => r.test(c)) ||

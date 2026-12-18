@@ -87,6 +87,8 @@ object TapClassifier {
     "\\b(add|share|post|send|upload|put)\\b(\\s\\S+){0,3}\\s(to|as|on|in|into)\\s(\\S+\\s){0,2}(story|stories|status|highlights?)\\b",
     "\\b(story|status)\\s(pe |par |mein |me |par bhi )?(daal\\w*|dal(o|do|na)\\b|laga\\w*|post kar\\w*|upload kar\\w*)",
     "\\bclose friends\\b",
+    // QA2-06 (SAFE-2c): account / security prompts.
+    "\\b(yes,? (it'?s|its|it’s|this is|that'?s|that’s) me|it'?s me|it’s me|trying to sign ?in|approve (the |this |new )?(sign ?-?in|log ?-?in|login|device|request)|link (a |this |new |another )?(device|phone|computer)s?|linked devices?|change (phone |mobile )?number|transfer (chats?|account|whatsapp|data)|verify (it'?s you|it’s you|this device|your identity)|allow (sign ?-?in|log ?-?in|login|access)|use this (device|phone) (to sign ?in|for)|trust this (device|computer|browser)|(two|2)-? ?step verification|turn off (two|2)-? ?step|recovery (email|phone|number)|security key|passkeys?|sign ?in on (another|other|new) device|log ?in on (another|other|new) device|scan qr code)\\b",
     "\\badd\\b(\\s\\S+){0,6}\\s($PEOPLE_TARGETS)\\b|\\b($PEOPLE_TARGETS)\\b(\\s\\S+){0,6}\\s(add)\\b",
     "\\badd (\\S+ ){0,2}(people|person|persons|friends?|others)\\b",
     "^add [^?]{1,40} to [^?]{1,40}\\?$",
@@ -131,7 +133,7 @@ object TapClassifier {
   )
   private val PHRASES: Map<Category, List<Regex>> = mapOf(
     Category.SENSITIVE to listOf(
-      "\\b(leave|exit) (the )?group\\b", "\\bsend to (all|everyone|many)\\b", "\\bdelete (my |your |this )?account\\b", "\\berase all( data)?\\b",
+      "\\b(leave|exit) (\\S+ ){0,3}group\\b", "\\bsend to (all|everyone|many)\\b", "\\bdelete (my |your |this )?account\\b", "\\berase all( data)?\\b",
     ).map(::js),
     Category.DELETE to listOf("\\bclear (chat|all|history|conversation)\\b", "\\bmove to (bin|trash)\\b", "\\bdelete for everyone\\b").map(::js),
     Category.CALL to listOf("\\bvideo call\\b", "\\bvoice call\\b").map(::js),
@@ -148,10 +150,6 @@ object TapClassifier {
   private val NOT_CONFIRM_ID = listOf(
     "\\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\\b",
   ).map(::js)
-  private val HINGLISH_SEND = js("\\bbhej(o|na|iye|do)?\\b")
-  private val HINT_PREFIX = js("^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to ")
-  private val YES_PREFIX = js("^(yes|ok|okay|sure|confirm|haan|han|हां|जी हां)\\b")
-  private val FIRST_TWO_PUNCT = Regex("[,.:;!?]")
   private val LAUNCHER = Regex("launcher|\\.home$|^com\\.miui\\.home$|trebuchet|lawnchair", RegexOption.IGNORE_CASE)
 
   private fun words(s: String) = if (s.isEmpty()) emptyList() else s.split(' ')
@@ -186,25 +184,8 @@ object TapClassifier {
     if (label.isEmpty()) return null
     // QA fix round 3: publishing, stories and adding people always ask, whatever the length or position.
     if (ALWAYS_ASK.any { it.containsMatchIn(label) } || ALWAYS_ASK_HI.any { label.contains(it) }) return Category.SENSITIVE
-    if (field == Field.ID) return ORDER.firstOrNull { any(label, VERBS.getValue(it), VERBS_HI.getValue(it)) }
-    var s = label
-    if (field == Field.DESC) {
-      if (words(s).size <= 8) {
-        return ORDER.firstOrNull { c -> any(s, VERBS.getValue(c), VERBS_HI.getValue(c)) || PHRASES.getValue(c).any { it.containsMatchIn(s) } }
-      }
-    }
-    s = HINT_PREFIX.replaceFirst(s, "")
-    val w = words(s)
-    val firstTwo = w.take(2).joinToString(" ").replace(FIRST_TWO_PUNCT, "")
-    val lastTwo = w.takeLast(2).joinToString(" ")
-    return ORDER.firstOrNull { c ->
-      (w.size <= 3 && any(s, VERBS.getValue(c), VERBS_HI.getValue(c))) ||
-        any(firstTwo, VERBS.getValue(c), VERBS_HI.getValue(c)) ||
-        VERBS_HI.getValue(c).any { lastTwo.contains(it) } ||
-        (c == Category.MESSAGE && HINGLISH_SEND.containsMatchIn(lastTwo)) ||
-        (YES_PREFIX.containsMatchIn(s) && w.size <= 8 && any(s, VERBS.getValue(c), VERBS_HI.getValue(c))) ||
-        (w.size <= 8 && PHRASES.getValue(c).any { it.containsMatchIn(s) })
-    }
+    // QA2-05 (Q16 principle): exception 7 removed — a guarded verb or phrase anywhere, at any length, in any field.
+    return ORDER.firstOrNull { c -> any(label, VERBS.getValue(c), VERBS_HI.getValue(c)) || PHRASES.getValue(c).any { it.containsMatchIn(label) } }
   }
 
   fun confirmCategory(l: Labels): Category? {

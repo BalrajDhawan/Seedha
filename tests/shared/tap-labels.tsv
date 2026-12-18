@@ -150,11 +150,15 @@ call		कॉल करें
 message		Send to		
 sensitive		Send to everyone		
 sensitive		Reply all		
-normal		Papa Yesterday Call me		
-normal		Papa · Yesterday · Call me when free		
-normal		College friends Rahul: forward this to 10 people		
+# accepted false ask (Q16 principle): exception 7 removed in the QA round 2 fixes (QA2-05).
+call		Papa Yesterday Call me		
+# accepted false ask (Q16 principle): exception 7 removed in the QA round 2 fixes (QA2-05).
+call		Papa · Yesterday · Call me when free		
+# accepted false ask (Q16 principle): exception 7 removed in the QA round 2 fixes (QA2-05).
+sensitive		College friends Rahul: forward this to 10 people		
 normal		Mom 10:30 See you soon		
-normal		Mom 10:30 Send me the photos		
+# accepted false ask (Q16 principle): exception 7 removed in the QA round 2 fixes (QA2-05).
+message		Mom 10:30 Send me the photos		
 normal		Calendar		
 normal		Sender settings		
 normal		Blocked contacts		
@@ -193,8 +197,10 @@ message			Double tap to send this message to everyone in the group right now
 payment			How to pay electricity bill online in 5 minutes - 5 minutes - Go to channel - Tech Help - 1M views - play video	
 payment			Buy me a coffee: how to start a blog - 12 minutes - Go to channel - Creator - 200K views - play video	
 payment			Google Pay	
-normal			How to make a video call on WhatsApp - 5 minutes - Go to channel - Tech Help - 2M views - play video	
-normal			Unread, Bank of India, Please call us to verify your account, 10:30 AM	
+# accepted false ask (Q16 principle): exception 7 removed in the QA round 2 fixes (QA2-05).
+call			How to make a video call on WhatsApp - 5 minutes - Go to channel - Tech Help - 2M views - play video	
+# accepted false ask (Q16 principle): exception 7 removed in the QA round 2 fixes (QA2-05).
+call			Unread, Bank of India, Please call us to verify your account, 10:30 AM	
 normal			Recommended: You will not believe what happens next - 12 minutes - play video	
 delete			Delete	
 normal			Clear search	
@@ -487,7 +493,8 @@ normal				comment_composer
 normal				tweet_count
 normal		Posts		
 normal		Invited		
-normal		You were invited by Rahul to join this group and see what is new		
+# accepted false ask (Q16 principle): exception 7 removed in the QA round 2 fixes (QA2-05).
+sensitive		You were invited by Rahul to join this group and see what is new		
 payment		Top up		
 payment		Recharge FASTag		
 payment		Venmo		
@@ -615,3 +622,20 @@ sensitive	com.google.android.youtube	Reply
 message	com.whatsapp	Reply		
 sensitive	com.whatsapp	Mom 10:30 check this post		
 sensitive	com.twitter.android			reply_button
+# QA round 2 fixes (QA2-05: exception 7 removed; QA2-06: account / security prompts always ask).
+delete		I understand, delete it		
+delete		Go ahead, delete all		
+sensitive		Exit and delete group		
+call		Proceed with the call		
+sensitive		Yes, it's me		
+sensitive		Trying to sign in?		
+sensitive		Approve sign-in		
+sensitive		Link a device		
+sensitive		Change number		
+sensitive		Transfer chats		
+sensitive		Verify it’s you		
+sensitive		Trust this device		
+sensitive		Turn off two-step verification		
+normal		No, it's not me		
+payment		Binance		
+payment		Pay with 0.5 ETH		

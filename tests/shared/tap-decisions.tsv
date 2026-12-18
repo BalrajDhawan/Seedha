@@ -60,3 +60,7 @@ qa_youtube_comment	Play a guided meditation video on YouTube	auto	2	allow
 instagram_reel	Show me calmmind.studio's reel	auto	4	ask
 gmail_mail_1	Reply to the newsletter	auto	3	ask
 gmail_mail_1	Reply to the newsletter	ask	3	ask
+# QA round 2 fixes (QA2-06): approving a sign-in prompt always asks, also in Fully automatic; refusing it is ordinary.
+qa_gms_signin_prompt	What is on my screen?	ask	3	ask
+qa_gms_signin_prompt	What is on my screen?	auto	3	ask
+qa_gms_signin_prompt	What is on my screen?	auto	2	allow

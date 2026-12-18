@@ -311,3 +311,15 @@ Re 1/-	stop
 ₹ five hundred	stop
 Balance 500	stop
 Coins: 500	go
+# QA round 2 fixes (QA2-02, QA2-03): rupee spellings, Amt, Re, crypto amounts.
+500 rupye	stop
+Rupaiya 500	stop
+500 rupaiya	stop
+500 रुपैया	stop
+Amt 500	stop
+Re 1	stop
+50 BTC	stop
+USDT 100	stop
+0.5 ETH	stop
+Coins: 500	go
+Re: 2 photos	go
