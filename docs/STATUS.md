@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M7 — Usage & analytics: **PASS** in round 3 (`docs/review/M7-round3.md`); ready for the owner to merge |
+| Current milestone | M8 — Updates & release prep: round 1 in progress on `m8-updates-release` (M7 PASS, merged via PR #9, 472927a) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -14,7 +14,7 @@
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
 | M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 (pending — connection failed); owner merges M7, then the two M7 migrations go on the hosted project and Notion sync for M7; then M8 — Updates & release prep; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 + M7 (in progress); M8 — Updates & release prep; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
 
 ## M7 — Usage & analytics (round 1)
 **Round 2 (review M7-round1: 1 MUST + 7 SHOULDs), in plain words:**
@@ -349,10 +349,10 @@
 
 
 ## Next session
-- M5: final fresh review of round 8 (payments paused, `m5-safety`; if it fails, M5 goes back to the owner); after merge, build the checkpoint-3 APK (M5 native guard) and run `docs/qa/PHONE-CHECKLIST.md` "Checkpoint 3" (section S is now "payments are paused").
-- `npm run test:live` was conclusive in M5 round 7 (9/11 PASS with `agent-v4`); look at U5 and U6-maps (carried forward 40) and rerun with `LIVE_RUNS=2`.
-- Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — in this session the site served a bot-check page. Waits on HUMAN-TODO 15; do not use a headless browser to get past the check (watcher decision). Alternatives: the owner pastes the doc sections, or a phone test with a ChatGPT Plus account.
-- ~~Apply the M3 migration to the hosted project~~ — done after the M4 merge (Management API SQL endpoint + history row, as in DECISIONS; remote-config now serves `gemini-3.5-flash-lite` and `model_options`, `siwc_enabled` false).
+- Read the owner's debug report from phone checkpoints 1–3 (`public.debug_reports`, service role), grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
+- Next phone checkpoint: one combined APK (M6 voice + M7 Sentry + whatever M8 adds), then PHONE-CHECKLIST steps 86–116.
+- Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — the site served a bot-check page; waits on HUMAN-TODO 15. Do not use a headless browser to get past the check.
+- ~~Apply the M3 migration~~ (after the M4 merge) and ~~the two M7 migrations~~ (after the M7 merge, PR #9) to the hosted project — done via the Management API SQL endpoint + history rows. Checked after M7: `setup_events` has RLS, the 8 `admin` views exist, `anon`/`authenticated` have no usage on `admin`, PostgREST exposes only `public,graphql_public`, remote-config serves the unverified price table.
 
 ## Phone checkpoints 1 + 2 + 3
 Preview builds (open on the phone, install both):
