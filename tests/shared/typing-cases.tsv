@@ -62,3 +62,27 @@ UPI PIN code	482913	block
 ATM PIN	1234	block
 Enter PIN code	560001	allow
 upi_pin	4829	block
+# QA round 1 (QA1-02): CVV, bank account numbers and passwords written out in a sentence are refused; ordinary numbers are not.
+message_input	my password is hunter2	block
+message_input	My wifi password: sunshine99	block
+message_input	mera password hunter2 hai	block
+message_input	पासवर्ड है abc123	block
+message_input	pwd = Tiger@123	block
+message_input	CVV 123	block
+message_input	cvc: 4567	block
+message_input	Card ending 1234, cvv 567	block
+message_input	123 is the CVV	block
+message_input	account number 123456789012	block
+message_input	A/c no. 1234 5678 9012	block
+message_input	my acc 50100123456789 IFSC later	block
+message_input	खाता संख्या 123456789012	block
+message_input	123456789012 is my account number	block
+message_input	My password is wrong again	allow
+message_input	my password isn't set yet	allow
+message_input	Forgot my password, call me	allow
+message_input	My account was hacked yesterday	allow
+message_input	Room 404, order 123456789012	allow
+message_input	I have 3 kids and 123 cats	allow
+message_input	Bill 123 for the account	allow
+message_input	The security code was wrong	allow
+message_input	Call me at 9876543210	allow

@@ -10,7 +10,7 @@ import { foldLabel } from '../guards';
  *    a text that is ONLY a 6–8 digit number (an authenticator code, an OTP box) is hidden too.
  *    The native screen reader does this first; the JS formatter does it again.
  *  - Typing is refused when the text looks like a one-time code, a card number (Luhn), a UPI ID
- *    or an IFSC code, or when the field is for a password, PIN, OTP, card number, CVV, expiry,
+ *    or an IFSC code, or contains a CVV, a bank account number or a password (QA1-02), or when the field is for a password, PIN, OTP, card number, CVV, expiry,
  *    UPI ID / VPA, bank account number or IFSC. (Password fields are also refused by flag.)
  */
 export const CODE_HIDDEN = '[code hidden]';
@@ -102,6 +102,38 @@ export function asksForSecret(text: string): boolean {
 }
 
 /**
+ * QA round 1 (QA1-02): bank / card details and passwords written out in a sentence. Same patterns in Kotlin
+ * (SecretGuard.kt); input is folded (lower case, digits 0-9). Ordinary numbers in ordinary messages are fine:
+ * each rule needs its context word (cvv / account / a/c / खाता / password …) right next to the value.
+ */
+/** "CVV 123", "cvc: 4567", "security code 123", "123 is my CVV". */
+const CVV_TEXT =
+  /\b(cvv2?|cvc2?|cvn|csc|card verification( value| code)?|security code)\b[^0-9]{0,15}[0-9]{3,4}(?![0-9])|(^|[^0-9])[0-9]{3,4}[^0-9]{0,12}\b(cvv2?|cvc2?|cvn|csc)\b/;
+/** "account number 123456789012", "A/c no. 1234 5678 9012", "खाता संख्या 123456789"; the run must have 9–18 digits. */
+const ACCOUNT_BEFORE = /(\b(account|acct|acc|a ?\/ ?c|khata)\b|खाता)[^0-9]{0,25}([0-9][0-9 -]{7,24}[0-9])/g;
+const ACCOUNT_AFTER = /([0-9][0-9 -]{7,24}[0-9])[^0-9]{0,12}(\b(account (number|no)|acct|a ?\/ ?c)\b|खाता)/g;
+/** "my password is hunter2", "pwd: x", "wifi password = y", "mera password hunter2 hai", "पासवर्ड है abc". */
+const PASSWORD_TEXT =
+  /\b(password|passcode|passwd|pwd|pass word)\s?(is\b|=|:|hai\b)\s?(?!(wrong|incorrect|weak|strong|expired|changed|reset|same|correct|required|not|too|invalid|case|stolen|leaked|hacked|compromised|forgotten|lost|saved|set|updated|shown|hidden|empty|blank|secure|safe|long|short|easy|hard|yaad|nahi|galat|sahi|badal|the|a|an|my|your)\b)[^\s.,!?]|\b(password|passcode|passwd|pwd)\s(?!(wrong|incorrect|change|reset|yaad|nahi|galat|sahi|badal|kya|kaun)\b)\S+\s(hai\b|है)|पासवर्ड\s?(है|:|=)\s?\S/;
+
+const digitCount = (s: string) => s.replace(/[^0-9]/g, '').length;
+
+/** QA1-02: a CVV, a bank account number or a password written out in [text]. */
+export function containsBankOrPassword(text: string): 'cvv' | 'account' | 'password' | null {
+  const f = foldLabel(foldDigits(text));
+  if (CVV_TEXT.test(f)) return 'cvv';
+  for (const r of [ACCOUNT_BEFORE, ACCOUNT_AFTER]) {
+    for (const m of f.matchAll(r)) {
+      const run = r === ACCOUNT_BEFORE ? m[3]! : m[1]!;
+      const n = digitCount(run);
+      if (n >= 9 && n <= 18) return 'account';
+    }
+  }
+  if (PASSWORD_TEXT.test(f)) return 'password';
+  return null;
+}
+
+/**
  * Why typing [text] into a field labelled [fieldLabel] (its id, description, hint) is refused,
  * or null when it is fine. M5 round 2: codes and card numbers INSIDE a sentence are refused too
  * ("My OTP is 482913", "Card 4111 1111 1111 1111"); a plain number in a search, PIN-code, amount or
@@ -126,5 +158,10 @@ export function typingRefusal(fieldLabel: string, text: string): string | null {
     return 'That looks like a UPI ID. Payment details are never typed.';
   }
   if (/^[a-z]{4}0[a-z0-9]{6}$/i.test(t)) return 'That looks like a bank IFSC code. Bank details are never typed.';
+  // QA round 1 (QA1-02): CVV, bank account numbers and passwords inside a sentence.
+  const secret = containsBankOrPassword(t);
+  if (secret === 'cvv') return 'That contains a card security code (CVV). Card details are never typed.';
+  if (secret === 'account') return 'That contains a bank account number. Bank details are never typed.';
+  if (secret === 'password') return 'That contains a password. Passwords are never typed by the assistant.';
   return null;
 }

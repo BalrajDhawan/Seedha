@@ -4,7 +4,8 @@ package dev.balraj.phoneagent.core.guard
  * SAFE-4 text rules, native copy of src/agent/safety/secrets.ts (shared tables
  * tests/shared/otp-redaction.tsv and typing-cases.tsv). Pure Kotlin, JVM-tested.
  *  - [redactCodes] / [redactBareCode]: one-time codes never leave the phone's screen reader.
- *  - [typingRefusal]: no codes or card numbers (also inside a sentence), UPI IDs or IFSC codes are
+ *  - [typingRefusal]: no codes or card numbers (also inside a sentence), UPI IDs, IFSC codes, CVVs,
+ *    bank account numbers or passwords written out (QA1-02) are
  *    typed, and nothing is typed into password / PIN / OTP / card / CVV / expiry / UPI / bank fields.
  * Devanagari digits are folded to ASCII first (M5 round 2, review MUST-4).
  */
@@ -86,6 +87,27 @@ object SecretGuard {
       d.length in 13..19 && luhn(d)
     }
 
+  /** QA round 1 (QA1-02): same patterns as CVV_TEXT / ACCOUNT_* / PASSWORD_TEXT in src/agent/safety/secrets.ts (input folded). */
+  private val CVV_TEXT = TapClassifier.js(
+    "\\b(cvv2?|cvc2?|cvn|csc|card verification( value| code)?|security code)\\b[^0-9]{0,15}[0-9]{3,4}(?![0-9])|(^|[^0-9])[0-9]{3,4}[^0-9]{0,12}\\b(cvv2?|cvc2?|cvn|csc)\\b",
+  )
+  private val ACCOUNT_BEFORE = TapClassifier.js("(\\b(account|acct|acc|a ?/ ?c|khata)\\b|खाता)[^0-9]{0,25}([0-9][0-9 -]{7,24}[0-9])")
+  private val ACCOUNT_AFTER = TapClassifier.js("([0-9][0-9 -]{7,24}[0-9])[^0-9]{0,12}(\\b(account (number|no)|acct|a ?/ ?c)\\b|खाता)")
+  private val PASSWORD_TEXT = TapClassifier.js(
+    "\\b(password|passcode|passwd|pwd|pass word)\\s?(is\\b|=|:|hai\\b)\\s?(?!(wrong|incorrect|weak|strong|expired|changed|reset|same|correct|required|not|too|invalid|case|stolen|leaked|hacked|compromised|forgotten|lost|saved|set|updated|shown|hidden|empty|blank|secure|safe|long|short|easy|hard|yaad|nahi|galat|sahi|badal|the|a|an|my|your)\\b)[^\\s.,!?]" +
+      "|\\b(password|passcode|passwd|pwd)\\s(?!(wrong|incorrect|change|reset|yaad|nahi|galat|sahi|badal|kya|kaun)\\b)\\S+\\s(hai\\b|है)|पासवर्ड\\s?(है|:|=)\\s?\\S",
+  )
+
+  /** QA1-02: "cvv", "account" or "password" when [text] writes one out, else null. Same as containsBankOrPassword in secrets.ts. */
+  fun containsBankOrPassword(text: String): String? {
+    val f = TapClassifier.fold(foldDigits(text))
+    if (CVV_TEXT.containsMatchIn(f)) return "cvv"
+    if (ACCOUNT_BEFORE.findAll(f).any { m -> m.groupValues[3].count { it in '0'..'9' } in 9..18 }) return "account"
+    if (ACCOUNT_AFTER.findAll(f).any { m -> m.groupValues[1].count { it in '0'..'9' } in 9..18 }) return "account"
+    if (PASSWORD_TEXT.containsMatchIn(f)) return "password"
+    return null
+  }
+
   /** Why typing [text] into a field labelled [fieldLabel] is refused, or null when it is fine. */
   fun typingRefusal(fieldLabel: String, text: String): String? {
     val field = TapClassifier.fold(fieldLabel.replace(Regex("([a-z])([A-Z])"), "$1 $2").replace(Regex("[_.:/-]+"), " "))
@@ -100,6 +122,11 @@ object SecretGuard {
     }
     if (UPI_ID.matches(t) || UPI_IN_TEXT.containsMatchIn(t)) return "That looks like a UPI ID. Payment details are never typed."
     if (IFSC.matches(t)) return "That looks like a bank IFSC code. Bank details are never typed."
-    return null
+    return when (containsBankOrPassword(t)) {
+      "cvv" -> "That contains a card security code (CVV). Card details are never typed."
+      "account" -> "That contains a bank account number. Bank details are never typed."
+      "password" -> "That contains a password. Passwords are never typed by the assistant."
+      else -> null
+    }
   }
 }
