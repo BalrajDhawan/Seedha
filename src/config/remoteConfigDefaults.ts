@@ -22,10 +22,25 @@ export type RemoteConfig = {
    * may charge them (USE-2). Not app pricing: the app never charges anything. Validated in src/usage/prices.ts.
    */
   price_table: PriceTable;
+  /** UPD-2: installed native build numbers (Android versionCode) below this see the blocking "Update needed" screen. */
   min_native_version: number;
+  /** UPD-2: installed native build numbers below this see a dismissible "update available" banner. */
   recommended_native_version: number;
+  /**
+   * UPD-2: where "Download the update" goes (https only, validated). Null = the built-in official releases page
+   * (`brand.releasesUrl`).
+   */
+  update_download_url: string | null;
+  /**
+   * UPD-1: how an over-the-air update is marked "critical" (applied right away, with a short notice, once no
+   * task is running). Per channel, an ISO time: an update published at or after it is critical for phones whose
+   * running bundle is older than it. Null = no critical update on that channel. See DECISIONS (M8).
+   */
+  critical_updates: CriticalUpdates;
   system_prompt_version: string;
 };
+
+export type CriticalUpdates = { beta: string | null; production: string | null };
 
 export type SiwcConfig = {
   authorize_url: string;
@@ -72,5 +87,7 @@ export const REMOTE_CONFIG_DEFAULTS: RemoteConfig = {
   price_table: DEFAULT_PRICE_TABLE,
   min_native_version: 1,
   recommended_native_version: 1,
+  update_download_url: null,
+  critical_updates: { beta: null, production: null },
   system_prompt_version: 'm0-placeholder',
 };

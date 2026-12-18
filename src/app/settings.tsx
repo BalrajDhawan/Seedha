@@ -12,6 +12,8 @@ import { buildInfo } from '../config/build';
 import { useRemoteConfig } from '../config/RemoteConfigProvider';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/AppearanceProvider';
+import { updateInfoLine, updateStatusText } from '../updates/text';
+import { INSTALLED_NATIVE_BUILD, useUpdates } from '../updates/UpdatesProvider';
 
 export const DEBUG_UNLOCK_TAPS = 7;
 
@@ -21,6 +23,7 @@ export default function Settings() {
   const router = useRouter();
   const { session, signOut } = useAuth();
   const remote = useRemoteConfig();
+  const { update, checkNow, restartNow } = useUpdates();
   const taps = useRef(0);
   const [hint, setHint] = useState('');
   const [exportMsg, setExportMsg] = useState('');
@@ -187,6 +190,35 @@ export default function Settings() {
         <Link href="/legal/terms" style={[ui.body, { color: colors.primary }]} testID="go-terms">
           Terms of use
         </Link>
+      </View>
+
+      <View style={ui.card} testID="updates-card">
+        <Text style={ui.h2}>App updates</Text>
+        <Text style={ui.muted} testID="updates-info">
+          {updateInfoLine(update, INSTALLED_NATIVE_BUILD)}
+        </Text>
+        {update.phase !== 'off' && (
+          <>
+            <Text style={ui.body} testID="updates-status" accessibilityLiveRegion="polite">
+              {updateStatusText(update)}
+            </Text>
+            <Button
+              title="Check for updates"
+              secondary
+              onPress={() => void checkNow()}
+              disabled={update.phase === 'checking' || update.phase === 'downloading' || update.phase === 'applying'}
+              testID="updates-check"
+            />
+            {update.phase === 'ready' && (
+              <Button
+                title="Restart now to use it"
+                secondary
+                onPress={() => void restartNow().then((ok) => !ok && setHint('Not now: a task is running. It is used next time you open the app.'))}
+                testID="updates-restart"
+              />
+            )}
+          </>
+        )}
       </View>
 
       <Pressable onPress={onVersionPress} testID="version" accessibilityRole="text">

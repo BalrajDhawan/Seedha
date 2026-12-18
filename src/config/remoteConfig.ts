@@ -70,12 +70,41 @@ export function sanitizeConfig(raw: Record<string, unknown>): RemoteConfig {
   }
   // USE-2: validated price by price; anything malformed keeps the built-in rough defaults.
   out.price_table = sanitizePriceTable(raw.price_table);
-  if (isNum(raw.min_native_version)) out.min_native_version = Math.max(0, Math.floor(raw.min_native_version));
-  if (isNum(raw.recommended_native_version)) {
-    out.recommended_native_version = Math.max(0, Math.floor(raw.recommended_native_version));
+  // UPD-2: whole build numbers in a sane range (a typo like 1e9 is ignored rather than locking everyone out).
+  if (isNum(raw.min_native_version) && raw.min_native_version >= 0 && raw.min_native_version <= MAX_NATIVE_BUILD) {
+    out.min_native_version = Math.floor(raw.min_native_version);
+  }
+  if (isNum(raw.recommended_native_version) && raw.recommended_native_version >= 0 && raw.recommended_native_version <= MAX_NATIVE_BUILD) {
+    out.recommended_native_version = Math.floor(raw.recommended_native_version);
+  }
+  if (typeof raw.update_download_url === 'string' && isSafeDownloadUrl(raw.update_download_url)) {
+    out.update_download_url = raw.update_download_url;
+  }
+  if (isObj(raw.critical_updates)) {
+    for (const ch of ['beta', 'production'] as const) {
+      const v = raw.critical_updates[ch];
+      if (v === null || (typeof v === 'string' && isIsoTime(v))) out.critical_updates[ch] = v;
+    }
   }
   if (typeof raw.system_prompt_version === 'string') out.system_prompt_version = raw.system_prompt_version;
   return out;
+}
+
+/** Highest accepted native build number (Android versionCode is far below this in practice). */
+export const MAX_NATIVE_BUILD = 100_000;
+
+/**
+ * UPD-2: a download link must be a plain https URL — no user name / password part, no spaces or control
+ * characters, at most 500 characters — so a tampered config cannot point at `javascript:`, `intent:` or a
+ * look-alike `https://official@evil` address.
+ */
+export function isSafeDownloadUrl(url: string): boolean {
+  return url.length <= 500 && /^https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?(?:[/?#][^\s@\\]*)?$/.test(url);
+}
+
+/** ISO 8601 time with a time zone (e.g. 2026-12-20T10:00:00Z). */
+function isIsoTime(v: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v));
 }
 
 /** Model ids are short tokens like "gemini-3.5-flash" or "models/x"; anything else is ignored. */
