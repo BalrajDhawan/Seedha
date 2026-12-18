@@ -63,8 +63,8 @@ function plainNumberIsFine(field: string, t: string): boolean {
   if (/\b(amount|price|qty|quantity)\b/.test(field)) return /^[0-9]{1,7}$/.test(t);
   return false;
 }
-const CARD_RUN = /[0-9](?:[ -]?[0-9]){12,18}/g;
-
+/** A run of digit groups joined by single spaces, hyphens, dots or slashes ("4111 1111 1111 1111 08/27"). */
+const DIGIT_GROUPS = /[0-9]+(?:[ .\/-][0-9]+)*/g;
 function luhn(digits: string): boolean {
   let sum = 0;
   for (let i = 0; i < digits.length; i += 1) {
@@ -78,11 +78,22 @@ function luhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-/** True when the text contains a Luhn-valid run of 13–19 digits (spaces / hyphens allowed). */
+/**
+ * True when the text contains a Luhn-valid card number of 13–19 digits. QA2-01 (QA round 2): robust to text and digits
+ * before or after it — every run of consecutive digit groups (separated by spaces, hyphens, dots or slashes) whose
+ * digits add up to 13–19 is checked, so "4111 1111 1111 1111 08/27", "4111.1111.1111.1111" or "ref 12 4111…" are found.
+ * Unseparated digits are checked in full only (13–19 digits). Same rule in Kotlin (SecretGuard.containsCardNumber).
+ */
 export function containsCardNumber(text: string): boolean {
-  for (const m of foldDigits(text).matchAll(CARD_RUN)) {
-    const d = m[0].replace(/[ -]/g, '');
-    if (d.length >= 13 && d.length <= 19 && luhn(d)) return true;
+  for (const m of foldDigits(text).matchAll(DIGIT_GROUPS)) {
+    const groups = m[0].split(/[ .\/-]/);
+    for (let a = 0; a < groups.length; a += 1) {
+      let d = '';
+      for (let b = a; b < groups.length && d.length < 19; b += 1) {
+        d += groups[b];
+        if (d.length >= 13 && d.length <= 19 && luhn(d)) return true;
+      }
+    }
   }
   return false;
 }
@@ -114,7 +125,7 @@ const CVV_TEXT =
  * digits, also next to "IFSC". QA fix round 3 (review MUST-3): any such run is refused unless a phone word sits
  * directly before it; references and 10-digit numbers starting 6–9 are refused too (false refusals are fine).
  */
-const ACCOUNT_BEFORE = /(\b(account|acct|acc|a ?\/ ?c|ac (no|num|number)|khata|ifsc)\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])/g;
+const ACCOUNT_BEFORE = /(\b(account|acct|acc|a ?\/ ?c|ac (no|num|number)|khata|ifsc|bank( (no|num|number|account|a ?\/ ?c))?|sbi|hdfc|icici|axis|kotak|pnb|bob|canara|union bank|idfc|yes bank|indusind|federal|boi|iob|uco|bank of baroda|bank of india|central bank)\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])/g;
 const ACCOUNT_AFTER = /(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\b(account (number|no)|acct|a ?\/ ?c|ac no|ifsc)\b|खाता)/g;
 /** QA fix round 3 (review MUST-3): the only exception — a phone word directly before the number ("Account manager phone 9876543210"). */
 const IFSC_IN_TEXT = /(^|[^a-z0-9])[a-z]{4}0[a-z0-9]{6}(?![a-z0-9])/;
@@ -151,9 +162,13 @@ const looksLikeAccount = (run: string, gap: string) => {
 };
 
 /** QA1-02: a CVV, a bank account number or a password written out in [text]. */
-export function containsBankOrPassword(text: string): 'cvv' | 'account' | 'password' | null {
+/** QA2-04: an MPIN / TPIN / UPI PIN / ATM PIN value written out ("MPIN 482913", "my mpin is 4821"). */
+const PIN_TEXT = /\b(m-?pin|t-?pin|upi pin|atm pin|login pin|app pin|transaction pin|txn pin)\b[^0-9]{0,12}[0-9]([ -]?[0-9]){3,5}(?![0-9])/;
+
+export function containsBankOrPassword(text: string): 'cvv' | 'account' | 'password' | 'pin' | null {
   const f0 = foldLabel(foldDigits(text));
   if (CVV_TEXT.test(f0)) return 'cvv';
+  if (PIN_TEXT.test(f0)) return 'pin';
   // Pre-GO polish: an IFSC code inside a sentence is a bank detail; it is replaced by the word "ifsc" before digit
   // runs are matched, so its own digits cannot merge with the account number.
   if (IFSC_IN_TEXT.test(f0)) return 'account';
@@ -197,5 +212,6 @@ export function typingRefusal(fieldLabel: string, text: string): string | null {
   if (secret === 'cvv') return 'That contains a card security code (CVV). Card details are never typed.';
   if (secret === 'account') return 'That contains a bank account number. Bank details are never typed.';
   if (secret === 'password') return 'That contains a password. Passwords are never typed by the assistant.';
+  if (secret === 'pin') return 'That contains a PIN. PINs are never typed by the assistant.';
   return null;
 }

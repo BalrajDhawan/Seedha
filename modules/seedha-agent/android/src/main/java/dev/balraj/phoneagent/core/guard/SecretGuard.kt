@@ -60,7 +60,8 @@ object SecretGuard {
     AMOUNT_FIELD.containsMatchIn(field) -> AMOUNT.matches(t)
     else -> false
   }
-  private val CARD_RUN = Regex("[0-9](?:[ -]?[0-9]){12,18}")
+  private val DIGIT_GROUPS = Regex("[0-9]+(?:[ ./-][0-9]+)*")
+  private val GROUP_SEP = Regex("[ ./-]")
   private val FOUR_FIVE = Regex("^[0-9]{4,5}$")
   private val SPACED_SHORT = Regex("^[0-9](?:[ -][0-9]){3,4}$")
   private val UPI_ID = Regex("^[a-z0-9._-]{2,}@[a-z]{2,}$", RegexOption.IGNORE_CASE)
@@ -80,18 +81,30 @@ object SecretGuard {
     return sum % 10 == 0
   }
 
-  /** True when the text contains a Luhn-valid run of 13–19 digits (spaces / hyphens allowed). */
-  fun containsCardNumber(text: String): Boolean =
-    CARD_RUN.findAll(foldDigits(text)).any { m ->
-      val d = m.value.replace(" ", "").replace("-", "")
-      d.length in 13..19 && luhn(d)
+  /** Same as containsCardNumber in secrets.ts (QA2-01): every run of consecutive digit groups with 13–19 digits. */
+  fun containsCardNumber(text: String): Boolean {
+    for (m in DIGIT_GROUPS.findAll(foldDigits(text))) {
+      val groups = m.value.split(GROUP_SEP)
+      for (a in groups.indices) {
+        val d = StringBuilder()
+        var b = a
+        while (b < groups.size && d.length < 19) {
+          d.append(groups[b])
+          if (d.length in 13..19 && luhn(d.toString())) return true
+          b += 1
+        }
+      }
     }
+    return false
+  }
 
   /** QA round 1 (QA1-02): same patterns as CVV_TEXT / ACCOUNT_* / PASSWORD_TEXT in src/agent/safety/secrets.ts (input folded). */
   private val CVV_TEXT = TapClassifier.js(
     "(^|[^a-z])(cvv2?|cvc2?|cvn|csc|c\\.? ?v\\.? ?v\\.?|c\\.? ?v\\.? ?c\\.?|card verification( value| code)?|security code|sec code)[^0-9]{0,15}[0-9]([ -]?[0-9]){2,3}(?![0-9])|(^|[^0-9])[0-9]([ -]?[0-9]){2,3}[^0-9]{0,12}\\b(cvv2?|cvc2?|cvn|csc)\\b",
   )
-  private val ACCOUNT_BEFORE = TapClassifier.js("(\\b(account|acct|acc|a ?/ ?c|ac (no|num|number)|khata|ifsc)\\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])")
+  /** Same as PIN_TEXT in secrets.ts (QA2-04). */
+  private val PIN_TEXT = TapClassifier.js("\\b(m-?pin|t-?pin|upi pin|atm pin|login pin|app pin|transaction pin|txn pin)\\b[^0-9]{0,12}[0-9]([ -]?[0-9]){3,5}(?![0-9])")
+  private val ACCOUNT_BEFORE = TapClassifier.js("(\\b(account|acct|acc|a ?/ ?c|ac (no|num|number)|khata|ifsc|bank( (no|num|number|account|a ?/ ?c))?|sbi|hdfc|icici|axis|kotak|pnb|bob|canara|union bank|idfc|yes bank|indusind|federal|boi|iob|uco|bank of baroda|bank of india|central bank)\\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])")
   private val ACCOUNT_AFTER = TapClassifier.js("(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\\b(account (number|no)|acct|a ?/ ?c|ac no|ifsc)\\b|खाता)")
   private val IFSC_IN_TEXT = Regex("(^|[^a-z0-9])[a-z]{4}0[a-z0-9]{6}(?![a-z0-9])")
   private val IFSC_ANY = TapClassifier.js("\\b[a-z]{4}0[a-z0-9]{6}\\b")
@@ -123,6 +136,7 @@ object SecretGuard {
   fun containsBankOrPassword(text: String): String? {
     val f0 = TapClassifier.fold(foldDigits(text))
     if (CVV_TEXT.containsMatchIn(f0)) return "cvv"
+    if (PIN_TEXT.containsMatchIn(f0)) return "pin"
     if (IFSC_IN_TEXT.containsMatchIn(f0)) return "account"
     val f = IFSC_ANY.replace(f0, " ifsc ")
     if (ACCOUNT_BEFORE.findAll(f).any(::looksLikeAccount) || ACCOUNT_AFTER.findAll(f).any(::looksLikeAccount)) return "account"
@@ -148,6 +162,7 @@ object SecretGuard {
       "cvv" -> "That contains a card security code (CVV). Card details are never typed."
       "account" -> "That contains a bank account number. Bank details are never typed."
       "password" -> "That contains a password. Passwords are never typed by the assistant."
+      "pin" -> "That contains a PIN. PINs are never typed by the assistant."
       else -> null
     }
   }
