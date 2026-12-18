@@ -103,9 +103,27 @@ message_input	ac no 123456789012	block
 message_input	पासवर्ड hunter2 है	block
 message_input	password hai kya?	allow
 message_input	Account manager phone 9876543210	allow
-message_input	My a/c was blocked, ref 123456789	allow
+# accepted false refusal (Q16 principle, QA fix round 3)
+message_input	My a/c was blocked, ref 123456789	block
 message_input	password-protected file	allow
 message_input	My bus pass is valid	allow
 message_input	Pass the salt	allow
 message_input	I passed 3 exams	allow
 message_input	password reset link sent	allow
+# QA fix round 3 (review MUST-3, SHOULD-3/7): account numbers near account / a/c / acc / IFSC are refused unless a phone word sits
+# directly before them; more password and CVV forms.
+message_input	My account number is 9876543210	block
+message_input	Kotak account 7412345678	block
+message_input	A/c 9876543210 IFSC HDFC0001234	block
+message_input	account number for Rahul: 123456789012	block
+message_input	Account number for salary 123456789012	block
+message_input	acc no 98765 43210	block
+message_input	the wifi password for home is abc123	block
+message_input	password to wifi is abc123	block
+message_input	pass hunter2	block
+message_input	pass is abc123	block
+message_input	c.v.v 123	block
+message_input	cvv is 1-2-3	block
+message_input	Account manager phone 9876543210	allow
+message_input	My bus pass is valid	allow
+message_input	Call me at 9876543210	allow

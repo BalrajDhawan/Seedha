@@ -108,15 +108,16 @@ export function asksForSecret(text: string): boolean {
  */
 /** "CVV 123", "cvv123" (glued), "CVV: 1 2 3" (spaced digits), "cvc-123", "sec code 123", "123 is my CVV" (QA fix round 2, MUST-4). */
 const CVV_TEXT =
-  /(^|[^a-z])(cvv2?|cvc2?|cvn|csc|c v v|c v c|card verification( value| code)?|security code|sec code)[^0-9]{0,15}[0-9]( ?[0-9]){2,3}(?![0-9])|(^|[^0-9])[0-9]( ?[0-9]){2,3}[^0-9]{0,12}\b(cvv2?|cvc2?|cvn|csc)\b/;
+  /(^|[^a-z])(cvv2?|cvc2?|cvn|csc|c\.? ?v\.? ?v\.?|c\.? ?v\.? ?c\.?|card verification( value| code)?|security code|sec code)[^0-9]{0,15}[0-9]([ -]?[0-9]){2,3}(?![0-9])|(^|[^0-9])[0-9]([ -]?[0-9]){2,3}[^0-9]{0,12}\b(cvv2?|cvc2?|cvn|csc)\b/;
 /**
  * "account number 123456789012", "A/c no. 1234 5678 9012", "ac no …", "खाता संख्या 123456789"; the run must have 9–18
- * digits. Not counted (QA fix round 2, SHOULD-1): a 10-digit run starting 6–9 (an Indian mobile number) and a run
- * after a reference / order / phone word ("My a/c was blocked, ref 123456789").
+ * digits, also next to "IFSC". QA fix round 3 (review MUST-3): any such run is refused unless a phone word sits
+ * directly before it; references and 10-digit numbers starting 6–9 are refused too (false refusals are fine).
  */
-const ACCOUNT_BEFORE = /(\b(account|acct|acc|a ?\/ ?c|ac (no|num|number)|khata)\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])/g;
-const ACCOUNT_AFTER = /(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\b(account (number|no)|acct|a ?\/ ?c|ac no)\b|खाता)/g;
-const ACCOUNT_SKIP = /\b(ref|reference|order|ticket|complaint|case|request|id|phone|mobile|call|contact|whatsapp|number for)\b/;
+const ACCOUNT_BEFORE = /(\b(account|acct|acc|a ?\/ ?c|ac (no|num|number)|khata|ifsc)\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])/g;
+const ACCOUNT_AFTER = /(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\b(account (number|no)|acct|a ?\/ ?c|ac no|ifsc)\b|खाता)/g;
+/** QA fix round 3 (review MUST-3): the only exception — a phone word directly before the number ("Account manager phone 9876543210"). */
+const ACCOUNT_SKIP = /\b(phone|mobile|call|whatsapp)( (no|number|num))?\.?[\s:#-]*$/;
 /**
  * "my password is hunter2", "pwd: x", "pw: x", "pass: x", "wifi password sunshine99", "password hunter2",
  * "Password - x", "mera password hunter2 hai", "पासवर्ड है abc", "पासवर्ड hunter2 है" — not "password is wrong",
@@ -132,6 +133,8 @@ const PASSWORD_TEXT = new RegExp(
     String.raw`\b(password|passcode|passwd|pwd|pw)\s[-–]\s(?!(${PW_EXCL})\b)[^\s.,!?]`,
     String.raw`\b(password|passcode|passwd|pwd)\s(?!(${PW_EXCL})\b)\S+\s(hai\b|है)`,
     String.raw`\b(password|passwd|pwd|pw)\s(?!(${PW_EXCL})\b)(?=\S*[0-9])(?=\S*[a-z])[^\s.,!?]+`,
+    String.raw`\b(password|passcode|passwd|pwd|pw)\b(\s\S+){1,3}\s(is\b|hai\b|=|:)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
+    String.raw`\bpass\s(is\s|=\s?|:\s?)?(?!(${PW_EXCL})\b)(?=\S*[0-9])(?=\S*[a-z])[^\s.,!?]+`,
     String.raw`पासवर्ड\s?(है|:|=)\s?(?!क्या|नहीं|पता)\S`,
     String.raw`पासवर्ड\s(?!क्या|नहीं|पता)\S+\s(है)`,
   ].join('|'),
@@ -139,7 +142,7 @@ const PASSWORD_TEXT = new RegExp(
 
 const looksLikeAccount = (run: string, gap: string) => {
   const d = run.replace(/[^0-9]/g, '');
-  return d.length >= 9 && d.length <= 18 && !(d.length === 10 && /^[6-9]/.test(d)) && !ACCOUNT_SKIP.test(gap);
+  return d.length >= 9 && d.length <= 18 && !ACCOUNT_SKIP.test(gap);
 };
 
 /** QA1-02: a CVV, a bank account number or a password written out in [text]. */

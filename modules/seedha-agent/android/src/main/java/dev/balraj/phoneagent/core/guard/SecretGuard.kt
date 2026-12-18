@@ -89,11 +89,11 @@ object SecretGuard {
 
   /** QA round 1 (QA1-02): same patterns as CVV_TEXT / ACCOUNT_* / PASSWORD_TEXT in src/agent/safety/secrets.ts (input folded). */
   private val CVV_TEXT = TapClassifier.js(
-    "(^|[^a-z])(cvv2?|cvc2?|cvn|csc|c v v|c v c|card verification( value| code)?|security code|sec code)[^0-9]{0,15}[0-9]( ?[0-9]){2,3}(?![0-9])|(^|[^0-9])[0-9]( ?[0-9]){2,3}[^0-9]{0,12}\\b(cvv2?|cvc2?|cvn|csc)\\b",
+    "(^|[^a-z])(cvv2?|cvc2?|cvn|csc|c\\.? ?v\\.? ?v\\.?|c\\.? ?v\\.? ?c\\.?|card verification( value| code)?|security code|sec code)[^0-9]{0,15}[0-9]([ -]?[0-9]){2,3}(?![0-9])|(^|[^0-9])[0-9]([ -]?[0-9]){2,3}[^0-9]{0,12}\\b(cvv2?|cvc2?|cvn|csc)\\b",
   )
-  private val ACCOUNT_BEFORE = TapClassifier.js("(\\b(account|acct|acc|a ?/ ?c|ac (no|num|number)|khata)\\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])")
-  private val ACCOUNT_AFTER = TapClassifier.js("(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\\b(account (number|no)|acct|a ?/ ?c|ac no)\\b|खाता)")
-  private val ACCOUNT_SKIP = TapClassifier.js("\\b(ref|reference|order|ticket|complaint|case|request|id|phone|mobile|call|contact|whatsapp|number for)\\b")
+  private val ACCOUNT_BEFORE = TapClassifier.js("(\\b(account|acct|acc|a ?/ ?c|ac (no|num|number)|khata|ifsc)\\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])")
+  private val ACCOUNT_AFTER = TapClassifier.js("(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\\b(account (number|no)|acct|a ?/ ?c|ac no|ifsc)\\b|खाता)")
+  private val ACCOUNT_SKIP = TapClassifier.js("\\b(phone|mobile|call|whatsapp)( (no|number|num))?\\.?[\\s:#-]*$")
   private const val PW_EXCL =
     "wrong|incorrect|weak|strong|expired|changed|reset|same|correct|required|not|too|invalid|case|stolen|leaked|hacked|compromised|forgotten|lost|saved|set|updated|shown|hidden|empty|blank|secure|safe|long|short|easy|hard|yaad|nahi|galat|sahi|badal|the|a|an|my|your|kya|na|pata|toh|to|bhi|kaun|kahan|change|manager|protected|policy|field|box"
   private val PASSWORD_TEXT = TapClassifier.js(
@@ -104,16 +104,16 @@ object SecretGuard {
       "\\b(password|passcode|passwd|pwd|pw)\\s[-–]\\s(?!($PW_EXCL)\\b)[^\\s.,!?]",
       "\\b(password|passcode|passwd|pwd)\\s(?!($PW_EXCL)\\b)\\S+\\s(hai\\b|है)",
       "\\b(password|passwd|pwd|pw)\\s(?!($PW_EXCL)\\b)(?=\\S*[0-9])(?=\\S*[a-z])[^\\s.,!?]+",
+      "\\b(password|passcode|passwd|pwd|pw)\\b(\\s\\S+){1,3}\\s(is\\b|hai\\b|=|:)\\s?(?!($PW_EXCL)\\b)[^\\s.,!?]",
+      "\\bpass\\s(is\\s|=\\s?|:\\s?)?(?!($PW_EXCL)\\b)(?=\\S*[0-9])(?=\\S*[a-z])[^\\s.,!?]+",
       "पासवर्ड\\s?(है|:|=)\\s?(?!क्या|नहीं|पता)\\S",
       "पासवर्ड\\s(?!क्या|नहीं|पता)\\S+\\s(है)",
     ).joinToString("|"),
   )
-  private val MOBILE = Regex("^[6-9][0-9]{9}$")
-
-  /** Same as looksLikeAccount in secrets.ts: 9–18 digits, not an Indian mobile number, not after a reference / phone word. */
+  /** Same as looksLikeAccount in secrets.ts: 9–18 digits, unless a phone word sits directly before the number (QA fix round 3). */
   private fun looksLikeAccount(m: MatchResult): Boolean {
     val d = m.groups["run"]!!.value.filter { it in '0'..'9' }
-    return d.length in 9..18 && !MOBILE.matches(d) && !ACCOUNT_SKIP.containsMatchIn(m.groups["gap"]!!.value)
+    return d.length in 9..18 && !ACCOUNT_SKIP.containsMatchIn(m.groups["gap"]!!.value)
   }
 
   /** QA1-02: "cvv", "account" or "password" when [text] writes one out, else null. Same as containsBankOrPassword in secrets.ts. */
