@@ -16,17 +16,29 @@ object SecretGuard {
    * Same as foldDigits in secrets.ts (QA3-04): every Unicode decimal digit becomes 0–9 and every invisible format
    * character (Cf) is removed, before every secret check.
    */
-  fun foldDigits(s: String): String = buildString(s.length) {
-    var i = 0
-    while (i < s.length) {
-      val cp = s.codePointAt(i)
-      val type = Character.getType(cp)
-      when {
-        type == Character.FORMAT.toInt() -> Unit
-        type == Character.DECIMAL_DIGIT_NUMBER.toInt() -> append(('0' + Character.digit(cp, 10)))
-        else -> appendCodePoint(cp)
+  /** Same as BLANK_FILLERS in secrets.ts (fix round 5): blank-looking default-ignorable fillers. */
+  private fun isBlankFiller(cp: Int) =
+    cp == 0x034F || cp == 0x115F || cp == 0x1160 || cp == 0x17B4 || cp == 0x17B5 || cp in 0x180B..0x180F || cp == 0x2800 ||
+      cp == 0x3164 || cp in 0xFE00..0xFE0F || cp == 0xFFA0
+
+  fun foldDigits(s: String): String {
+    // Fix round 5 (review MUST-1): NFKC first, then spaces / dashes / invisible characters / digits, code point by code
+    // point with Unicode categories (Java's regex \s is ASCII-only, so no regex classes here).
+    val n = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC)
+    return buildString(n.length) {
+      var i = 0
+      while (i < n.length) {
+        val cp = n.codePointAt(i)
+        val type = Character.getType(cp)
+        when {
+          type == Character.FORMAT.toInt() || isBlankFiller(cp) -> Unit
+          type == Character.SPACE_SEPARATOR.toInt() || type == Character.LINE_SEPARATOR.toInt() || type == Character.PARAGRAPH_SEPARATOR.toInt() -> append(' ')
+          type == Character.DASH_PUNCTUATION.toInt() || cp == 0x2212 -> append('-')
+          type == Character.DECIMAL_DIGIT_NUMBER.toInt() -> append(('0' + Character.digit(cp, 10)))
+          else -> appendCodePoint(cp)
+        }
+        i += Character.charCount(cp)
       }
-      i += Character.charCount(cp)
     }
   }
 
@@ -75,8 +87,9 @@ object SecretGuard {
     AMOUNT_FIELD.containsMatchIn(field) -> AMOUNT.matches(t)
     else -> false
   }
-  private val DIGIT_GROUPS = Regex("[0-9]+(?:[\\s./_,-]+[0-9]+)*")
-  private val GROUP_SEP = Regex("[\\s./_,-]+")
+  /** Same as DIGIT_GROUPS in secrets.ts (fix round 5): groups joined by 1–3 characters that are not letters or digits. */
+  private val DIGIT_GROUPS = Regex("[0-9]+(?:[^\\p{L}\\p{N}]{1,3}[0-9]+)*")
+  private val GROUP_SEP = Regex("[^\\p{L}\\p{N}]+")
   /** Same as CARD_WORD in secrets.ts (QA fix round 4). */
   private val CARD_WORD = TapClassifier.js("\\b(card|cards|cc|credit|debit|visa|master ?card|rupay|amex|maestro)\\b|कार्ड")
   private val FOUR_FIVE = Regex("^[0-9]{4,5}$")

@@ -182,3 +182,21 @@ message_input	cvv １２３	block
 message_input	MPIN ４\u200b８２１	block
 message_input	account number １２３４５６７８９０１２	block
 message_input	４８２９１３	block
+# Fix round 5 (review MUST-1): Unicode spaces, dashes, dots / bullets / bars and blank fillers between card groups — both layers.
+message_input	\uFF14\uFF11\uFF11\uFF11\u3000\uFF11\uFF11\uFF11\uFF11\u3000\uFF11\uFF11\uFF11\uFF11\u3000\uFF11\uFF11\uFF11\uFF11	block
+message_input	4111\u00A01111\u00A01111\u00A01111 08/27	block
+message_input	4111\u20091111\u20091111\u20091111	block
+message_input	card 4111\u202F1111\u202F1111\u202F1111	block
+message_input	4111\u20131111\u20131111\u20131111	block
+message_input	4111\u20111111\u20111111\u20111111	block
+message_input	\uFF14\uFF11\uFF11\uFF11\uFF0D\uFF11\uFF11\uFF11\uFF11\uFF0D\uFF11\uFF11\uFF11\uFF11\uFF0D\uFF11\uFF11\uFF11\uFF11	block
+message_input	4111\u00B71111\u00B71111\u00B71111	block
+message_input	4111\u20221111\u20221111\u20221111	block
+message_input	4111|1111|1111|1111	block
+message_input	4111 | 1111 | 1111 | 1111	block
+message_input	4111\u034F1111\u034F1111\u034F1111	block
+message_input	4111\u115F1111\u115F1111\u115F1111	block
+message_input	4111\u28001111\u28001111\u28001111	block
+message_input	4111\u31641111\u31641111\u31641111	block
+message_input	4111\u22121111\u22121111\u22121111	block
+message_input	Meet at 10\u202F30 near gate 4	allow

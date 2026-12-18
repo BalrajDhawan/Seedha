@@ -28,8 +28,18 @@ function digitValue(cp: number): number {
  * invisible format character (category Cf: zero-width space / joiners, LRM / RLM, BOM, isolates …) is removed, so
  * "４１１１ …" and "4111\u200b1111…" are seen as the card they are. Same rule in Kotlin (SecretGuard.foldDigits).
  */
+/** Default-ignorable fillers that look blank (QA fix round 5): CGJ, Hangul fillers, braille blank, Khmer / Mongolian / variation selectors. */
+export const BLANK_FILLERS = /[\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180F\u2800\u3164\uFE00-\uFE0F\uFFA0]/gu;
 export function foldDigits(s: string): string {
-  return s.replace(/\p{Cf}/gu, '').replace(/\p{Nd}/gu, (d) => {
+  // QA fix round 5 (review MUST-1): NFKC (full-width forms → ASCII), every Unicode space → " ", every dash / minus → "-",
+  // invisible format characters and blank-looking fillers removed — then every decimal digit → 0–9.
+  return s
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(BLANK_FILLERS, '')
+    .replace(/\p{Z}/gu, ' ')
+    .replace(/[\p{Pd}\u2212]/gu, '-')
+    .replace(/\p{Nd}/gu, (d) => {
     const cp = d.codePointAt(0)!;
     return cp >= 48 && cp <= 57 ? d : String(digitValue(cp));
   });
@@ -79,7 +89,8 @@ function plainNumberIsFine(field: string, t: string): boolean {
   return false;
 }
 /** A run of digit groups joined by single spaces, hyphens, dots or slashes ("4111 1111 1111 1111 08/27"). */
-const DIGIT_GROUPS = /[0-9]+(?:[\s.\/_,-]+[0-9]+)*/g;
+/** QA fix round 5: groups are joined by any 1–3 characters that are neither letters nor digits ("4111·1111", "4111 | 1111"). */
+const DIGIT_GROUPS = /[0-9]+(?:[^\p{L}\p{N}]{1,3}[0-9]+)*/gu;
 /** QA fix round 4: with a card word nearby, every 13–19 digit window of a longer run is checked too. */
 const CARD_WORD = /\b(card|cards|cc|credit|debit|visa|master ?card|rupay|amex|maestro)\b|कार्ड/;
 function luhn(digits: string): boolean {
@@ -105,7 +116,7 @@ export function containsCardNumber(text: string): boolean {
   const folded = foldDigits(text);
   const cardWord = CARD_WORD.test(foldLabel(folded));
   for (const m of folded.matchAll(DIGIT_GROUPS)) {
-    const groups = m[0].split(/[\s.\/_,-]+/);
+    const groups = m[0].split(/[^\p{L}\p{N}]+/u);
     if (cardWord) {
       const all = groups.join('');
       for (let a = 0; a + 13 <= all.length; a += 1) for (let len = 13; len <= 19 && a + len <= all.length; len += 1) if (luhn(all.slice(a, a + len))) return true;
