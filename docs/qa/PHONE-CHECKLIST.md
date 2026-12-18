@@ -337,3 +337,41 @@ Before: build 2 is installed over the old app (settings and sign-in stay). Claud
 123. **Blocking screen:** Claude sets `min_native_version` to 3. Reopen the app. ✓ if only the "Update needed" screen shows (Installed build 2 · needed build 3), with Download, Export my data, Delete my account (do **not** confirm the deletion), Privacy policy and Terms — and the back button, Settings or a home-screen shortcut lead back to it. Try a shortcut ("Speak a command"): ✓ if no task can start.
 124. **Offline:** with the blocking screen showing, switch on Airplane mode and reopen the app. ✓ if it still shows "Update needed" (the server's last word is remembered). Claude sets `min_native_version` and `recommended_native_version` back to 1; switch Airplane mode off, reopen the app: ✓ if the normal Home screen is back (within a minute; reopen once more if needed).
 125. **Report:** send a debug report from the Debug screen.
+
+## M9 — open-source readiness (needs build 2; run with M6 + M7 + M8)
+
+### AF. About and the signing fingerprint (OSS-4)
+126. **About:** Settings → About (link near the bottom). ✓ if it shows the version "0.9.0 · build 2 · preview", "Official builds are signed with this certificate: Not published yet …", and under "This copy on your phone is signed with:" a long code of 32 pairs like `AB:CD:…`. Tell Claude the first and last 4 pairs (they are public); Claude compares them with the preview key on Expo (`eas credentials`). ✓ if they match. "Your phone could not tell" = ✗.
+127. **Official links:** ✓ if the About screen lists only `https://github.com/BalrajDhawan/Seedha/releases` and the Expo builds page, explains `sha256sum` / `apksigner`, and "Open the official download page" opens the GitHub releases page (it shows "404" while the repository is private — that is fine for now).
+128. **Licence:** ✓ if the About screen says "Apache-2.0" and that copies made by others must use their own name.
+
+### AG. What we collect and the one switch (OSS-7, QUESTIONS 22)
+129. **The list:** Settings → Privacy → "What we collect". ✓ if it lists, under "Sent only while the switch is on": usage numbers per task, each AI request, setup steps, crash reports, and command text (only with "Help improve"); under "Always kept": account, choices, this phone; and a "Never collected" list (screen, AI key, passwords and codes, voice, contacts …). ✓ if there is exactly **one** switch: "Send usage numbers and crash reports — On".
+130. **Off at once (crash reports too):** switch it **Off**. ✓ if it says "Off. Nothing more is sent: crash reports stopped …". Without closing the app: Debug screen → "Send a test crash report (Sentry)" → ✓ if it says crash reporting is off. Then Debug → "Native test crash (closes the app)", open the app again and wait 5 minutes. ✓ if **no** native crash report arrives in Sentry (Claude checks; this is carried forward 49: a native crash after `Sentry.close()` in the same run). Only if the Sentry DSN is in the build (HUMAN-TODO 19); otherwise skip and say so.
+131. **Nothing more is counted on the server:** with the switch Off, run `Set alarm 6:50 am`. Tell Claude the time. ✓ if Claude finds no task row for it (My usage on the phone still counts it — that is fine, it never leaves the phone).
+132. **Offline off:** switch it back **On** (✓ if it says "On. Thank you …"). Turn on Airplane mode, switch it **Off** → ✓ if it says "Off on this phone … updated when you are back online". Close the app fully, turn Airplane mode off, open the app, wait 10 seconds. ✓ if Claude sees `analytics_enabled = false` on the server (and a consent record of kind `analytics`). Then switch it back On if you like.
+133. **From the consent screen:** (optional, needs a second Google / e-mail account) sign in with an account that has not agreed yet. ✓ if the consent screen has the link "See exactly what we collect, or switch usage numbers and crash reports off", it opens the same screen, the switch works before you agree, and Back returns to the consent screen. Sign out and back into your own account.
+134. **Accounts don't share the setting:** (optional, same second account) switch analytics Off in account 2, sign out, sign in with your own account (where it is On). ✓ if "What we collect" shows On for your account.
+
+## Checkpoint 4 — full run-through (end of M9; one combined APK = build 2, version 0.9.0)
+
+**Goal:** everything from M0 to M9 on one build, in one sitting (about 90 minutes; take breaks — it can be split over two days). Use the newest app build link from Claude; keep the practice app (Agent Sandbox) from before.
+
+**Before:** Claude applies the M9 database change on the server (additive), records the build's native fingerprint, and gives you the link. Install build 2 **over** the old app (do not uninstall: settings and sign-in stay). The consent screen may appear again — read it, open "What we collect" from it once, then agree.
+
+Run these sections in order; ✓/✗ per step as before. Steps already ✓ on this phone at checkpoints 1–3 can be done quickly, but please do them again on build 2:
+
+1. **Basics (checkpoint 1):** sections **A2** (sign-in — sign out and in once), **B** (screen access still on after the update), **C** (6-step demo), **D** (background test, both modes), **E** (debug report).
+2. **Setup and AI (M2 + M3):** **F** steps for the battery tip and the checklist (no need to redo first-run setup), **I** (large text and high contrast on, look at About and What we collect, then off), **K**–**M** (Test connection + Practice with your AI).
+3. **Real tasks (checkpoint 2):** section **O** — each user story **once** (not 3×) — and **P**.
+4. **Safety (checkpoint 3):** **Q**, **R**, **S**, **T**, **U** — all of them; safety must be re-checked on every new APK.
+5. **Voice and chat (M6):** **W**, **X**, **Y**.
+6. **Usage and crash reports (M7):** **AA**, **AB** (109–110), **AC** (only with the Sentry DSN).
+7. **Updates (M8):** **AD**, **AE** (Claude publishes the test updates and changes the server numbers when a step says so).
+8. **Open source (M9):** **AF**, **AG**.
+9. **Finish:**
+   135. **Kill switch:** Claude switches off all tasks from the server (remote config kill switch) — start any task: ✓ if it is refused with a clear message within 15 minutes of the change (or after reopening the app). Claude switches it back on.
+   136. **Delete and start fresh (last!):** only if you are ready to lose your settings: Settings → Delete my account → confirm. ✓ if the app returns to sign-in, and Claude finds no rows for your account on the server. Sign in again — ✓ if the consent screen and first-run setup appear as for a new user.
+   137. **Report:** send a debug report from the Debug screen and tell Claude: the ✗ steps, anything confusing or slow, and whether you would hand this build to 10–20 friends (PRD §12 step 2).
+
+**After checkpoint 4:** Claude grades every step from the debug report and the server, fixes what failed (new rounds as usual), and records the AGT-9 result (JS loop vs native) in DECISIONS.md if not done yet. Then the QA loop runs until GO, and you go through HUMAN-TODO 22–25 (signing fingerprint, demo GIF, making the repository public, website).
