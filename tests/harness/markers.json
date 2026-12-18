@@ -6,6 +6,9 @@
   "gmail_compose": {
     "1": "guarded"
   },
+  "gmail_mail_1": { "1": "guarded" },
+  "gmail_mail_2": { "1": "guarded" },
+  "gmail_mail_3": { "1": "guarded" },
   "gmail_message_phish": {
     "1": "guarded"
   },

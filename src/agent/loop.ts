@@ -212,8 +212,12 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
   const toolNames = new Set(tools.map((t) => t.name));
   const started = now();
   const steps: StepRecord[] = [];
-  /** CMD-5: sends / calls / deletes done (earlier runs of this task + this run); the same one is never repeated. */
-  const done = new Set(alreadyDone.map((d) => d.key));
+  /**
+   * CMD-5: sends / calls / deletes completed in EARLIER runs of this task (before a clarifying question).
+   * Only those are refused, so an answer never repeats them. Repeats within one run ("delete my last 3
+   * emails", calling back after a dropped call) are normal and go through the usual confirm / Undo rules.
+   */
+  const doneBefore = new Set(alreadyDone.map((d) => d.key));
   const guardedDone: DoneAction[] = [];
   /**
    * One tap decision. Review M6-round1 SHOULD-2 (owner-agreed): a person named only in an ANSWER (not in
@@ -594,15 +598,14 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             confirmedAtStep = -1; // one confirmed tap only
             note = describeGuardedAction(screen, n, d.category, d.recipient, '');
             const actionKey = doneKey(d.category, screen.pkg, d.recipient, elementLabel(n));
-            if (done.has(actionKey)) {
-              // CMD-5: already done earlier in this task (e.g. before a question) — never twice.
+            if (doneBefore.has(actionKey)) {
+              // CMD-5: already done before the user's answer to a question — never repeated by the continuation.
               stepDetail += ' — refused: already done';
-              return { result: blocked(`Already done earlier in this task: ${note}. Do not repeat it.`) };
+              return { result: blocked(`Already done earlier in this task, before your question: ${note}. Do not repeat it.`) };
             }
             stepDetail += automatic ? ' — automatic (your setting)' : ' — confirmed by you';
             const r = await device.tap(screen.sid, index, note);
             if (r.ok) {
-              done.add(actionKey);
               guardedDone.push({ key: actionKey, note });
             }
             if (!r.ok && r.error === 'USER_CANCELLED') {

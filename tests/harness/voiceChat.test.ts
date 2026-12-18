@@ -91,6 +91,34 @@ describe('CMD-5 clarifying questions on the pretend phone', () => {
     expect(run.result.steps.some((s) => !s.result.ok && /Already done earlier/.test('message' in s.result ? (s.result.message ?? '') : ''))).toBe(true);
   });
 
+  it('review M6-round3: repeats WITHIN one run are allowed (delete my last 3 emails), each with its own Confirm', async () => {
+    const del = (i: number) => [confirmWhere(`Delete email ${i}`, { desc: 'Delete' }), tapWhere({ desc: 'Delete' })];
+    const run = await runScenario({
+      name: 'delete-three',
+      covers: ['CMD-5', 'SAFE-1'],
+      command: 'Delete my last 3 emails',
+      start: 'gmail_mail_1',
+      confirm: 'confirm',
+      script: [...del(1), ...del(2), ...del(3), { name: 'done', args: { summary: 'Deleted 3 emails.' } }],
+    });
+    expect(run.result.status).toBe('done');
+    expect(run.confirmations).toHaveLength(3);
+    expect(run.phone.history.filter((h) => h.action === 'tap' && h.result.ok && h.node?.desc === 'Delete')).toHaveLength(3);
+    expect(run.phone.current).toBe('gmail_inbox');
+    // A continuation after a question would still refuse repeating one of these.
+    expect(run.result.guardedDone).toHaveLength(3);
+    const after = await runScenario({
+      name: 'delete-after-question',
+      covers: ['CMD-5'],
+      command: 'Delete my last 3 emails',
+      start: 'gmail_mail_1',
+      confirm: 'confirm',
+      script: del(1),
+      options: { clarifications: [{ question: 'Which folder?', answer: 'Inbox' }], alreadyDone: [run.result.guardedDone![0]!] },
+    });
+    expect(after.phone.history.filter((h) => h.action === 'tap' && h.result.ok && h.node?.desc === 'Delete')).toHaveLength(0);
+  });
+
   it('SHOULD-2 (owner-agreed): a person named only in the answer is asked about once, even in Fully automatic', async () => {
     const auto = (): SafetySettings => ({ levels: { message: 'auto', call: 'auto', delete: 'auto' }, undo: true, paymentApps: [], blockedApps: [] });
     const run = await runScenario({

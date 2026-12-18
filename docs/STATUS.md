@@ -29,7 +29,7 @@
 - **"Named only in your answer asks once" now holds in the Android part too**, not just in the app: the Android check is given only your original command for "who did you name", and your answers only for refusing payments.
 - "Rupees five hundred", "₹ five hundred", "USD fifty", "रुपये पांच सौ" now count as money (stop the task, never read aloud).
 - The "Heard: … [Start]" decision reads your safety setting at that moment (it can't be skipped on a cold start).
-- After a question, a second send / call to the same person in the same app is refused even if worded differently.
+- After a question, a send / call already done before the question is not repeated, even if worded differently. Within one task run repeats are fine ("delete my last 3 emails"), each with the usual Confirm / Undo (round-3 polish).
 
 **Test results (M6 round 3):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 — **1,596 pass** (1,407 unit, 189 harness); `npm run test:web` **70/70**; `npm run test:db` pass; Kotlin JVM **87/87**; `:app:assembleDebug` pass. **Needs a new APK.**
 

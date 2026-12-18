@@ -289,3 +289,6 @@ Format: date · decision · why · alternatives considered. Never edit old entri
 - **Decision (SHOULD-2):** whether a spoken command needs "Heard: … [Start]" is decided from the safety setting read at that moment, not from a value loaded on focus.
 - **Decision (SHOULD-3):** "never twice after a question" compares `kind | app | whom` (or the element's label when there is no recipient), not the exact description: a second send to the same person in the same app is refused even with other wording (safe side; the user can start a new task).
 
+## 2026-12-18 · M6 round 3 polish (review docs/review/M6-round3.md SHOULD)
+- **Decision:** "never twice" is narrowed to its purpose: only a send / call / delete completed **before a clarifying question** (earlier runs of the same task, `alreadyDone`) is refused in the continuation. Repeats within one run — "delete my last 3 emails", two messages to Mom, calling back after a dropped call — are allowed; each still goes through the normal confirm / Undo rules. Supersedes the round-3 SHOULD-3 wording above where it implied any second send to the same person is refused.
+
