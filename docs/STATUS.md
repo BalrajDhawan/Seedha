@@ -18,6 +18,9 @@
 | M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: CHANGES_REQUESTED (`docs/review/M9-round2.md`, 1 MUST: secret-scan ignore file); round 3: **PASS** (`docs/review/M9-round3.md`). **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
 | Next | Owner: phone checkpoints 1–4 with build 2 (HUMAN-TODO 26) and a debug report; Loop B — QA (`docs/qa/TEST-CASES.md`, QA reports until GO) |
 
+## Fix round 4b (review `docs/review/QA-fix-round4b.md`)
+**In plain words:** the confirmation question no longer guesses what a button is; it quotes it and says why it asks — e.g. "tap “Papa Yesterday Call me” in WhatsApp (it mentions “call”)". Sign-in approval prompts are now recognised whatever their length or layout. Bitget and Exodus count as crypto apps.
+
 ## QA fix round 4 (review `docs/review/QA-fix-round4.md`)
 **In plain words:** sign-in approval screens ("Trying to sign in?", "Was this you?", "New login") now always ask before any button is pressed, in every mode. Opening a WhatsApp chat whose last message mentions a call still asks, but the question now says exactly that ("open the chat “Papa” in WhatsApp (its last message mentions a call)") instead of "call someone" — you can choose a less chatty rule later (QUESTIONS 36). Card numbers are caught with any separators and inside longer numbers when "card" is nearby; Delta Exchange, Kraken and Pi Network count as crypto. Live AI tests could not run: Gemini's free daily quota was used up (39 of 39 runs rate-limited). Please check the ZebPay / Mudrex package names (HUMAN-TODO).
 

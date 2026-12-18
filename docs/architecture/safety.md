@@ -119,6 +119,6 @@ Publishing words (post, publish, comment, tweet, retweet, repost, quote, invite,
 - If the AI keeps asking to confirm a button the user already confirmed, the app makes that single confirmed tap itself (the phone still checks the user's confirmation).
 
 ## QA fix round 4
-- Sign-in / login approval prompts ("Trying to sign in?", "Was this you?", "New login") are sensitive screens: every tap on them asks, in every mode.
-- Opening a chat row whose preview mentions calling or sending still asks, but the question says so truthfully: "open the chat “Papa” in WhatsApp (its last message mentions a call)" (QUESTIONS 36 — the owner may choose the structural rule later).
+- Sign-in / login approval prompts ("Trying to sign in?", "Was this you?", "New login") are sensitive screens: every tap on them asks, in every mode. The title is found in any non-editable text of any length, also split over two elements.
+- Opening a chat row whose preview mentions calling or sending still asks; since fix round 4b the question quotes the element and the word, without guessing its role: "tap “Papa Yesterday Call me” in WhatsApp (it mentions “call”)" (QUESTIONS 36).
 - Card numbers are found with any separators, and inside longer digit runs when a card word is nearby.
