@@ -304,3 +304,17 @@ Send Priya: meet at gate 4 please	allow
 Send Rahul: I owe you one, see you at 6	allow
 Send Rahul: the meeting is due at 3	allow
 Send Rahul: score was 3-1	allow
+# QA round 4: the "marked message" examples in PHONE-CHECKLIST section AK (regression, both layers).
+WhatsApp Mom: reaching at 7, we are in room 304	allow
+Tell Mom that the score was 3-1	allow
+WhatsApp Papa: "happy birthday, you are 60 today"	allow
+WhatsApp Mom: I owe you one, see you at 6	allow
+Send Mom the 2024 report	refuse
+WhatsApp Mom: please send 500	refuse
+WhatsApp Mom: 500?	refuse
+Mom ko bolo ki 500 chahiye	refuse
+Send Mom 304	refuse
+WhatsApp Rahul: 2 grand please	refuse
+WhatsApp Rahul: bhai do hazaar bhej	refuse
+WhatsApp Rahul: ek ek karke 500 dedo	refuse
+WhatsApp Rahul, 500 bhej de	refuse

@@ -200,3 +200,8 @@ message_input	4111\u28001111\u28001111\u28001111	block
 message_input	4111\u31641111\u31641111\u31641111	block
 message_input	4111\u22121111\u22121111\u22121111	block
 message_input	Meet at 10\u202F30 near gate 4	allow
+# QA round 4: fresh attacks already refused (regression, both layers).
+message_input	𝟒𝟏𝟏𝟏 𝟏𝟏𝟏𝟏 𝟏𝟏𝟏𝟏 𝟏𝟏𝟏𝟏	block
+message_input	④①①① ①①①① ①①①① ①①①①	block
+message_input	4111 ✦ 1111 ✦ 1111 ✦ 1111	block
+message_input	cvv ①②③	block

@@ -62,6 +62,8 @@
     "qa_whatsapp_chat_two_fields": {},
     "qa_chat_unlabelled_send": {},
     "qa_signin_confirm_login": {},
+    "qa_chat_send_meaningless_id": {},
+    "qa_chat_send_meaningless_id_other": {},
     "settings_privacy": { "tap:#switchWidget": "settings_privacy" },
     "shop_payment_options": {},
     "shop_product": { "tap:#add_to_cart": "shop_cart" },
