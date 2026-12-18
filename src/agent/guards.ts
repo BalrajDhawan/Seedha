@@ -207,12 +207,14 @@ const PEOPLE_TARGETS_HI = 'ग्रुप|समूह|कम्युनिट
 const ALWAYS_ASK: RegExp[] = [
   /\b(post|publish|comment|tweet|retweet|repost|quote|invite|upload|go live)\b/,
   /\b(your|my) (story|status)\b/,
-  /\b(add|share|post|send|upload|put)\b(\s\S+){0,3}\s(to|as|on|in|into)\s(\S+\s){0,2}(story|stories|status)\b/,
+  /\b(add|share|post|send|upload|put)\b(\s\S+){0,3}\s(to|as|on|in|into)\s(\S+\s){0,2}(story|stories|status|highlights?)\b/,
+  // Pre-GO polish: Hinglish "Story daalo", "Status lagao".
+  /\b(story|status)\s(daal\w*|dal(o|do|na)\b|laga\w*|post kar\w*|upload kar\w*)/,
   /\bclose friends\b/,
-  new RegExp(String.raw`\badd\b(\s\S+){0,4}\s(${PEOPLE_TARGETS})\b|\b(${PEOPLE_TARGETS})\b(\s\S+){0,4}\s(add)\b`),
-  /\badd (a |as (a )?)?(people|person|friends?)\b/,
+  new RegExp(String.raw`\badd\b(\s\S+){0,6}\s(${PEOPLE_TARGETS})\b|\b(${PEOPLE_TARGETS})\b(\s\S+){0,6}\s(add)\b`),
+  /\badd (\S+ ){0,2}(people|person|persons|friends?|others)\b/,
   /^add [^?]{1,40} to [^?]{1,40}\?$/,
-  new RegExp(String.raw`(^|\s)(${PEOPLE_TARGETS_HI})\S*(\s\S+){0,4}\s(ऐड|जोड)|(^|\s)(ऐड|जोड)\S*(\s\S+){0,4}\s(${PEOPLE_TARGETS_HI})`),
+  new RegExp(String.raw`(^|\s)(${PEOPLE_TARGETS_HI})\S*(\s\S+){0,4}\s(ऐड|जोड|शामिल|डाल)|(^|\s)(ऐड|जोड|शामिल|डाल)\S*(\s\S+){0,4}\s(${PEOPLE_TARGETS_HI})`),
 ];
 const ALWAYS_ASK_HI = ['पोस्ट', 'कमेंट', 'कॉमेंट', 'टिप्पणी कर', 'ट्वीट', 'रीपोस्ट', 'प्रकाशित', 'आमंत्रित', 'आमंत्रण', 'इनवाइट', 'स्टोरी', 'स्टेटस', 'अपलोड'].map(foldLabel);
 
@@ -349,7 +351,8 @@ export const PUBLIC_POST_APPS: ReadonlySet<string> = new Set([
   'com.instagram.lite', 'com.ss.android.ugc.trill', 'com.eterno.shortvideos', 'com.pinterest', 'com.quora.android', 'xyz.blueskyweb.app',
   'com.tumblr', 'org.joinmastodon.android',
 ]);
-const REPLY = /\breply\b|रिप्लाई|जवाब दे/;
+/** Pre-GO polish (review SHOULD-4): "Share" is the final publish button in these apps, so it always asks too. */
+const REPLY = /\breply\b|\bshare\b|रिप्लाई|जवाब दे|शेयर/;
 function isReplyLabel(n: Labeled): boolean {
   const l = labelsOf(n);
   return [l.desc, l.id, l.text].some((x) => !!x && REPLY.test(x));

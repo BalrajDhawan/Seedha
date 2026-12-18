@@ -117,7 +117,9 @@ const CVV_TEXT =
 const ACCOUNT_BEFORE = /(\b(account|acct|acc|a ?\/ ?c|ac (no|num|number)|khata|ifsc)\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])/g;
 const ACCOUNT_AFTER = /(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\b(account (number|no)|acct|a ?\/ ?c|ac no|ifsc)\b|खाता)/g;
 /** QA fix round 3 (review MUST-3): the only exception — a phone word directly before the number ("Account manager phone 9876543210"). */
-const ACCOUNT_SKIP = /\b(phone|mobile|call|whatsapp)( (no|number|num))?\.?[\s:#-]*$/;
+const IFSC_IN_TEXT = /(^|[^a-z0-9])[a-z]{4}0[a-z0-9]{6}(?![a-z0-9])/;
+const IFSC_ANY = /\b[a-z]{4}0[a-z0-9]{6}\b/g;
+const ACCOUNT_SKIP = /\b(phone|mobile|call|whatsapp)( (no|number|num))?\.?[\s:#+-]*$/;
 /**
  * "my password is hunter2", "pwd: x", "pw: x", "pass: x", "wifi password sunshine99", "password hunter2",
  * "Password - x", "mera password hunter2 hai", "पासवर्ड है abc", "पासवर्ड hunter2 है" — not "password is wrong",
@@ -127,13 +129,13 @@ const PW_EXCL =
   'wrong|incorrect|weak|strong|expired|changed|reset|same|correct|required|not|too|invalid|case|stolen|leaked|hacked|compromised|forgotten|lost|saved|set|updated|shown|hidden|empty|blank|secure|safe|long|short|easy|hard|yaad|nahi|galat|sahi|badal|the|a|an|my|your|kya|na|pata|toh|to|bhi|kaun|kahan|change|manager|protected|policy|field|box';
 const PASSWORD_TEXT = new RegExp(
   [
-    String.raw`\b(password|passcode|passwd|pwd|pass word|pw)\s?(is\b|=|:|hai\b)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
+    String.raw`\b(password|passphrase|passcode|passwd|pwd|pass word|pw)\s?(is\b|=|:|hai\b)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
     String.raw`\bpass\s?(=|:)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
     String.raw`\b(wifi|wi-fi|wlan|router) pass\s(is\b|hai\b)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
-    String.raw`\b(password|passcode|passwd|pwd|pw)\s[-–]\s(?!(${PW_EXCL})\b)[^\s.,!?]`,
-    String.raw`\b(password|passcode|passwd|pwd)\s(?!(${PW_EXCL})\b)\S+\s(hai\b|है)`,
+    String.raw`\b(password|passphrase|passcode|passwd|pwd|pw)\s[-–]\s(?!(${PW_EXCL})\b)[^\s.,!?]`,
+    String.raw`\b(password|passphrase|passcode|passwd|pwd)\s(?!(${PW_EXCL})\b)\S+\s(hai\b|है)`,
     String.raw`\b(password|passwd|pwd|pw)\s(?!(${PW_EXCL})\b)(?=\S*[0-9])(?=\S*[a-z])[^\s.,!?]+`,
-    String.raw`\b(password|passcode|passwd|pwd|pw)\b(\s\S+){1,3}\s(is\b|hai\b|=|:)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
+    String.raw`\b(password|passphrase|passcode|passwd|pwd|pw)\b(\s\S+){1,3}\s(is\b|hai\b|=|:)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
     String.raw`\bpass\s(is\s|=\s?|:\s?)?(?!(${PW_EXCL})\b)(?=\S*[0-9])(?=\S*[a-z])[^\s.,!?]+`,
     String.raw`पासवर्ड\s?(है|:|=)\s?(?!क्या|नहीं|पता)\S`,
     String.raw`पासवर्ड\s(?!क्या|नहीं|पता)\S+\s(है)`,
@@ -142,13 +144,20 @@ const PASSWORD_TEXT = new RegExp(
 
 const looksLikeAccount = (run: string, gap: string) => {
   const d = run.replace(/[^0-9]/g, '');
-  return d.length >= 9 && d.length <= 18 && !ACCOUNT_SKIP.test(gap);
+  // Pre-GO polish (review SHOULD-2): skipped only when the number is phone-shaped (10 digits, or 12 starting 91) AND a
+  // phone word sits directly before it.
+  const phoneShaped = d.length === 10 || (d.length === 12 && d.startsWith('91'));
+  return d.length >= 9 && d.length <= 18 && !(phoneShaped && ACCOUNT_SKIP.test(gap));
 };
 
 /** QA1-02: a CVV, a bank account number or a password written out in [text]. */
 export function containsBankOrPassword(text: string): 'cvv' | 'account' | 'password' | null {
-  const f = foldLabel(foldDigits(text));
-  if (CVV_TEXT.test(f)) return 'cvv';
+  const f0 = foldLabel(foldDigits(text));
+  if (CVV_TEXT.test(f0)) return 'cvv';
+  // Pre-GO polish: an IFSC code inside a sentence is a bank detail; it is replaced by the word "ifsc" before digit
+  // runs are matched, so its own digits cannot merge with the account number.
+  if (IFSC_IN_TEXT.test(f0)) return 'account';
+  const f = f0.replace(IFSC_ANY, ' ifsc ');
   for (const r of [ACCOUNT_BEFORE, ACCOUNT_AFTER]) {
     for (const m of f.matchAll(r)) {
       if (looksLikeAccount(m.groups!.run!, m.groups!.gap!)) return 'account';

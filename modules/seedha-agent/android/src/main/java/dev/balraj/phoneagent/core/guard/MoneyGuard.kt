@@ -66,6 +66,10 @@ object MoneyGuard {
   )
   private val PAYMENT_APP_NAMES_HI by lazy { listOf("फोनपे", "पेटीएम", "गूगल पे").map(::fold) }
 
+  /** Same as NON_MONEY_UNITS in src/agent/safety/money.ts (pre-GO polish). */
+  private const val NON_MONEY_UNITS =
+    "minutes?|mins?|hours?|hrs?|seconds?|secs?|days?|weeks?|months?|years?|seats?|tickets?|photos?|pics?|pictures?|videos?|files?|docs?|documents?|books?|items?|people|persons?|members?|guests?|kids?|students?|players?|km|kms|kilomet(er|re)s?|met(er|re)s?|kg|kgs|pages?|copies|copy|slides?|tables?|rooms?|beds?|chairs?|plates?|cups?|songs?|points?|marks?|messages?|times?|steps?|nights?|pieces?|pcs|boxes?|bottles?|glasses?|o'?clock|am|pm"
+
   /** Same as COMMAND_WORDS / COMMAND_WORDS_HI in src/agent/safety/money.ts. */
   private val COMMAND_WORDS = listOf(
     "\\b(pay|pays|paying|paid|repay|payment|payments|prepaid|postpaid|upi|vpa|neft|imps|rtgs|ifsc)\\b",
@@ -84,12 +88,12 @@ object MoneyGuard {
     // QA round 1 (QA1-04): requesting / collecting money and topping up.
     "\\b(top[- ]?up|topup|fastag)\\b",
     "\\b(request|requesting|requested|claim|collect|recover)\\s+(my |the |back )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
-    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give|send|transfer)( me)?( back)?)\\s+(my |the )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|tomorrow|tonight|morning|evening|night|please|asap|next|this|by|before|on|in|monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|\\S+day))*[.!]?$",
+    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give|send|transfer)( me| us)?( back)?)\\s+(my |the |rs\\.? ?)?\\d[\\d,.]*(?![\\d,.])\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?($NON_MONEY_UNITS)\\b)",
     "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*)|le lo|lelo|lena|lene|leni)\\b|\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas|vapas) (lo|le|lena)\\b",
     "\\d[\\d,.]*\\s?(k|हजार|लाख)?\\s?(वापस )?(मांग|ले लो|लेलो|लेना|लेने)",
     "\\b($NUM_WORDS)(\\s($NUM_WORDS))*\\s(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*))\\b|($NUM_WORDS_HI)(\\s($NUM_WORDS_HI))*\\s?(वापस )?मांग",
     "\\b(send|transfer|give|pay)\\s+(me\\s+|us\\s+)?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|please|asap))?[.!]?$",
-    "\\brequest (for |of )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(to|from|se)\\b|[.!]?$)|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
+    "\\brequest(ing|ed)? (for |of )?(rs\\.? ?)?\\d[\\d,.]*(?![\\d,.])\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?($NON_MONEY_UNITS)\\b)|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
     "\\badd\\s+(rs\\.?\\s?)?\\d[\\d,.]*\\s?(k)?\\s+(to|in|into)\\s+(my |the )?(\\S+\\s)?(card|wallet|account|balance|fastag|pass)\\b",
     "\\b(re)?load\\s+(my |the )?(\\S+\\s)?(card|wallet|balance|fastag|pass)\\b",
   ).map(::js)

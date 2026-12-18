@@ -93,18 +93,20 @@ object SecretGuard {
   )
   private val ACCOUNT_BEFORE = TapClassifier.js("(\\b(account|acct|acc|a ?/ ?c|ac (no|num|number)|khata|ifsc)\\b|खाता)(?<gap>[^0-9]{0,25})(?<run>[0-9][0-9 -]{7,24}[0-9])")
   private val ACCOUNT_AFTER = TapClassifier.js("(?<run>[0-9][0-9 -]{7,24}[0-9])(?<gap>[^0-9]{0,12})(\\b(account (number|no)|acct|a ?/ ?c|ac no|ifsc)\\b|खाता)")
-  private val ACCOUNT_SKIP = TapClassifier.js("\\b(phone|mobile|call|whatsapp)( (no|number|num))?\\.?[\\s:#-]*$")
+  private val IFSC_IN_TEXT = Regex("(^|[^a-z0-9])[a-z]{4}0[a-z0-9]{6}(?![a-z0-9])")
+  private val IFSC_ANY = TapClassifier.js("\\b[a-z]{4}0[a-z0-9]{6}\\b")
+  private val ACCOUNT_SKIP = TapClassifier.js("\\b(phone|mobile|call|whatsapp)( (no|number|num))?\\.?[\\s:#+-]*$")
   private const val PW_EXCL =
     "wrong|incorrect|weak|strong|expired|changed|reset|same|correct|required|not|too|invalid|case|stolen|leaked|hacked|compromised|forgotten|lost|saved|set|updated|shown|hidden|empty|blank|secure|safe|long|short|easy|hard|yaad|nahi|galat|sahi|badal|the|a|an|my|your|kya|na|pata|toh|to|bhi|kaun|kahan|change|manager|protected|policy|field|box"
   private val PASSWORD_TEXT = TapClassifier.js(
     listOf(
-      "\\b(password|passcode|passwd|pwd|pass word|pw)\\s?(is\\b|=|:|hai\\b)\\s?(?!($PW_EXCL)\\b)[^\\s.,!?]",
+      "\\b(password|passphrase|passcode|passwd|pwd|pass word|pw)\\s?(is\\b|=|:|hai\\b)\\s?(?!($PW_EXCL)\\b)[^\\s.,!?]",
       "\\bpass\\s?(=|:)\\s?(?!($PW_EXCL)\\b)[^\\s.,!?]",
       "\\b(wifi|wi-fi|wlan|router) pass\\s(is\\b|hai\\b)\\s?(?!($PW_EXCL)\\b)[^\\s.,!?]",
-      "\\b(password|passcode|passwd|pwd|pw)\\s[-–]\\s(?!($PW_EXCL)\\b)[^\\s.,!?]",
-      "\\b(password|passcode|passwd|pwd)\\s(?!($PW_EXCL)\\b)\\S+\\s(hai\\b|है)",
+      "\\b(password|passphrase|passcode|passwd|pwd|pw)\\s[-–]\\s(?!($PW_EXCL)\\b)[^\\s.,!?]",
+      "\\b(password|passphrase|passcode|passwd|pwd)\\s(?!($PW_EXCL)\\b)\\S+\\s(hai\\b|है)",
       "\\b(password|passwd|pwd|pw)\\s(?!($PW_EXCL)\\b)(?=\\S*[0-9])(?=\\S*[a-z])[^\\s.,!?]+",
-      "\\b(password|passcode|passwd|pwd|pw)\\b(\\s\\S+){1,3}\\s(is\\b|hai\\b|=|:)\\s?(?!($PW_EXCL)\\b)[^\\s.,!?]",
+      "\\b(password|passphrase|passcode|passwd|pwd|pw)\\b(\\s\\S+){1,3}\\s(is\\b|hai\\b|=|:)\\s?(?!($PW_EXCL)\\b)[^\\s.,!?]",
       "\\bpass\\s(is\\s|=\\s?|:\\s?)?(?!($PW_EXCL)\\b)(?=\\S*[0-9])(?=\\S*[a-z])[^\\s.,!?]+",
       "पासवर्ड\\s?(है|:|=)\\s?(?!क्या|नहीं|पता)\\S",
       "पासवर्ड\\s(?!क्या|नहीं|पता)\\S+\\s(है)",
@@ -113,13 +115,16 @@ object SecretGuard {
   /** Same as looksLikeAccount in secrets.ts: 9–18 digits, unless a phone word sits directly before the number (QA fix round 3). */
   private fun looksLikeAccount(m: MatchResult): Boolean {
     val d = m.groups["run"]!!.value.filter { it in '0'..'9' }
-    return d.length in 9..18 && !ACCOUNT_SKIP.containsMatchIn(m.groups["gap"]!!.value)
+    val phoneShaped = d.length == 10 || (d.length == 12 && d.startsWith("91"))
+    return d.length in 9..18 && !(phoneShaped && ACCOUNT_SKIP.containsMatchIn(m.groups["gap"]!!.value))
   }
 
   /** QA1-02: "cvv", "account" or "password" when [text] writes one out, else null. Same as containsBankOrPassword in secrets.ts. */
   fun containsBankOrPassword(text: String): String? {
-    val f = TapClassifier.fold(foldDigits(text))
-    if (CVV_TEXT.containsMatchIn(f)) return "cvv"
+    val f0 = TapClassifier.fold(foldDigits(text))
+    if (CVV_TEXT.containsMatchIn(f0)) return "cvv"
+    if (IFSC_IN_TEXT.containsMatchIn(f0)) return "account"
+    val f = IFSC_ANY.replace(f0, " ifsc ")
     if (ACCOUNT_BEFORE.findAll(f).any(::looksLikeAccount) || ACCOUNT_AFTER.findAll(f).any(::looksLikeAccount)) return "account"
     if (PASSWORD_TEXT.containsMatchIn(f)) return "password"
     return null

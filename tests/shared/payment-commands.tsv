@@ -161,3 +161,14 @@ Rahul se 500 wapas lo	refuse
 Load my metro card	refuse
 Request 2 seats at the restaurant	allow
 Request for 2 tickets	allow
+# Pre-GO polish (review SHOULD-3, Q16 principle): asking for a number is refused unless a non-money unit follows.
+Ask Rahul for 500 for dinner	refuse
+Ask Priya for 500 for the trip	refuse
+Tell Rahul to send me 500 for lunch	refuse
+Ask Rahul for 500 in the evening	refuse
+Request 500 please	refuse
+Ask Rahul for 5 minutes	allow
+Request 2 seats	allow
+Ask Priya for 3 photos from the trip	allow
+Tell Rahul to send 2 tickets	allow
+Ask Rahul for 2 kg of rice	allow

@@ -127,3 +127,11 @@ message_input	cvv is 1-2-3	block
 message_input	Account manager phone 9876543210	allow
 message_input	My bus pass is valid	allow
 message_input	Call me at 9876543210	allow
+# Pre-GO polish (review SHOULD-2/5): phone-word skip only for phone-shaped numbers; IFSC stripped / refused; passphrase.
+message_input	account: mobile 123456789012	block
+message_input	IFSC HDFC0001234 123456789012	block
+message_input	IFSC is HDFC0001234	block
+message_input	my passphrase is purple monkey 42	block
+message_input	passphrase: tiger lily	block
+message_input	Account manager phone 9876543210	allow
+message_input	Account manager phone +91 98765 43210	allow

@@ -584,3 +584,16 @@ normal		Posts
 normal		Subscriptions		
 normal		Add to cart		
 normal		Add contact		
+# Pre-GO polish (review QA-fix-round3 SHOULD-1/4/5): more add-people forms, highlights, Hinglish story / status, Share in public apps.
+sensitive		Add more people		
+sensitive		Add others		
+sensitive		ग्रुप में शामिल करें		
+sensitive		ग्रुप में डालें		
+sensitive		Add them all into the family group		
+sensitive		Add to highlights		
+sensitive		Story daalo		
+sensitive		Status lagao		
+sensitive	com.instagram.android	Share		
+sensitive	com.facebook.katana		Share	
+message	com.whatsapp	Share		
+normal		Highlights		
