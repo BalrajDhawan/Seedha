@@ -286,4 +286,21 @@ Mummy ko message bhejo ki main 7 baje aaunga	allow
 Send "see you at 5" to Rahul	allow
 Send Mom: room 304	allow
 Send Mom: happy 50th anniversary	allow
-Send Rahul: the 2024 report is ready	allow
+# refused — accepted false refusal (fix round 5d: a year is not set aside; 4 other words)
+Send Rahul: the 2024 report is ready	refuse
+# Fix round 5d (review 5c MUST): inside a marked body, times / ordinals / scores / room-type numbers / unit numbers are set aside;
+# a remaining amount is refused with 4 or fewer other words or a request / money word within two words.
+Message Rahul: 500 by Friday ok	refuse
+Send Rahul: 500 kal tak	refuse
+Send Rahul: 500 by tomorrow	refuse
+Send Rahul: 500?	refuse
+Send Rahul: can you spare 500	refuse
+Send Rahul: 500 mil sakte hain?	refuse
+Send Rahul: thanks, and also 500	refuse
+Send Mom: please call me at 5	allow
+Send Mom: please pick me up at 7	allow
+Send Rahul: room 304, please come	allow
+Send Priya: meet at gate 4 please	allow
+Send Rahul: I owe you one, see you at 6	allow
+Send Rahul: the meeting is due at 3	allow
+Send Rahul: score was 3-1	allow

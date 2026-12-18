@@ -85,7 +85,6 @@ object MoneyGuard {
     "\\b(sbi|hdfc|icici|pnb)\\b",
     "\\b(send|transfer|give)\\s\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(to|ko)\\b",
     "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\\b",
-    "\\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\\b",
     // QA round 1 (QA1-04): requesting / collecting money and topping up.
     "\\b(top[- ]?up|topup|fastag)\\b",
     "\\b(request|requesting|requested|claim|collect|recover)\\s+(my |the |back )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
@@ -126,7 +125,7 @@ object MoneyGuard {
   private val AMOUNT_ANY_SRC by lazy { "(\\d[\\d,.]*(?![\\d,.])|\\b($NUM_WORDS_NO_DO)\\b(\\s($NUM_WORDS_NO_DO)\\b)*)\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)|($NUM_WORDS_HI_NO_DO)(\\s($NUM_WORDS_HI_NO_DO))*(?!\\s?($NON_MONEY_UNITS))" }
   private val AMOUNT_ANY by lazy { js(AMOUNT_ANY_SRC) }
 
-  /** Same as splitBody / JUST_AMOUNT / BODY_VERB_AMOUNT in src/agent/safety/money.ts (fix round 5, QUESTIONS 37). */
+  /** Same as splitBody in src/agent/safety/money.ts (fix round 5, QUESTIONS 37). */
   private val MESSAGE_WORD = js("\\b(message|msg|text|sms|note|whatsapp|mail|email|bolo|kaho|keh do|likho|tell|ask|remind|inform)\\b|मैसेज|संदेश|बोलो|कहो|बताओ")
   private val BODY_INTRO = js("\\b(ki|that|saying|bolo ki|kaho ki|keh do ki|likho ki)\\b|(^|\\s)कि(\\s|$)")
   private val QUOTED = Regex("(^|\\s)[\"“'‘]([^\"“”'‘’]+)[\"”'’](?=\\s|$|[,.!?:])")
@@ -144,15 +143,52 @@ object MoneyGuard {
     return c to null
   }
   private val SEND_NAME_AMOUNT_END = js("\\b(send|give|transfer|pay)\\s+\\S+(\\s+\\S+)?\\s+\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?$")
-  private val AMT_CORE by lazy { "(rs\\.? ?)?(\\d[\\d,.]*|($NUM_WORDS_NO_DO)(\\s($NUM_WORDS_NO_DO))*|($NUM_WORDS_HI_NO_DO)(\\s($NUM_WORDS_HI_NO_DO))*)\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?" }
-  private const val BODY_FILLER = "now|please|pls|plz|abhi|jaldi|asap|today|kal|only|sirf|bas|rs|rupees|bhai|yaar|ji|ok|okay"
-  private val JUST_AMOUNT by lazy { js("^\\s*(($BODY_FILLER)\\s)*$AMT_CORE(\\s($BODY_FILLER))*(\\s(for|ke liye|ka|ki)\\s.{1,30})?\\s*[.!]?\\s*$") }
-  private const val BODY_VERB = "\\b(send|pay|give|transfer|bhej\\w*|de do|dedo|lend|chahiye|chaiye|chahie|need|needed|lauta\\w*|wapas|vapas|return|returns|pay|de|dena|dedo|do|dijiye|bhej\\w*|send|transfer|owe|owes|owed|due|udhaar|udhar|bakaya|please|borrow|lend|loan|give)\\b|भेज|दे दो|चाहिए|लौटा|वापस|उधार|बकाया"
-  private val BODY_VERB_AMOUNT by lazy { js("($BODY_VERB).{0,20}?($AMOUNT_ANY_SRC)|($AMOUNT_ANY_SRC).{0,20}?($BODY_VERB)") }
+  /** Same as BODY_SET_ASIDE / BODY_REQUEST / bodyIsMoney in src/agent/safety/money.ts (fix round 5d, exception 26). */
+  private val BODY_SET_ASIDE by lazy {
+    listOf(
+      "\\b\\d{1,2}:\\d{2}\\b",
+      "\\b(at|by)\\s+\\d{1,2}\\b(?![\\d,.]|\\s?(k|lakhs?|crores?|thousand|hazaa?r)\\b)",
+      "\\b\\d{1,2}\\s?(am|pm|baje|o'?clock)\\b",
+      "\\b\\d+(st|nd|rd|th)\\b",
+      "\\b\\d{1,2}\\s?-\\s?\\d{1,2}\\b",
+      "\\b(room|flat|gate|page|seat|bus|platform|floor|no|number)\\.?\\s*#?\\s*\\d+\\b",
+      "\\b(\\d[\\d,.]*|($NUM_WORDS_NO_DO)(\\s($NUM_WORDS_NO_DO))*)\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b",
+    ).map(::js)
+  }
+  private val BODY_REQUEST = Regex(
+    "^(chahiye|chaiye|chahie|need|needs|spare|mil|lauta\\w*|wapas|vapas|return|owe|owes|owed|due|udhaar|udhar|bakaya|de|dena|dedo|bhej\\w*|send|pay|transfer|lend|borrow|please|pls|plz)$|^(चाहिए|लौटा\\S*|वापस|उधार|बकाया|दे|देना|भेज\\S*)$",
+  )
+  private val NUM_WORD_SET by lazy { (NUM_WORDS_NO_DO.split('|') + NUM_WORDS_HI_NO_DO.split('|')).filter { w -> w.none { it in "?()" } }.toSet() }
+  private val LAKH_WORD = Regex("^(lakhs?|crores?|hazaa?r)$")
+  private val DIGIT_AMOUNT = Regex("^\\d[\\d,.]*(k|l|lakh|lakhs|lac|cr|crore|crores)?$")
+  private val TOKEN_SPLIT = Regex("[^\\p{L}\\p{M}\\p{N}.,]+")
+  private val EDGE_PUNCT = Regex("^[.,]+|[.,]+$")
+  private val LETTER = Regex("\\p{L}")
+  private fun isNumWord(t: String) = t in NUM_WORD_SET || LAKH_WORD.matches(t)
+
+  fun bodyIsMoney(body: String): Boolean {
+    val rest = BODY_SET_ASIDE.fold(body) { acc, r -> r.replace(acc, " ") }
+    val tokens = rest.split(TOKEN_SPLIT).map { it.replace(EDGE_PUNCT, "") }.filter { it.isNotEmpty() }
+    val amountAt = tokens.indices.filter { i ->
+      val t = tokens[i]
+      when {
+        DIGIT_AMOUNT.matches(t) -> true
+        isNumWord(t) -> !((t == "one" || t == "ek") && !isNumWord(tokens.getOrElse(i - 1) { "" }) && !isNumWord(tokens.getOrElse(i + 1) { "" }))
+        else -> false
+      }
+    }
+    if (amountAt.isEmpty()) return false
+    val others = tokens.indices.count { it !in amountAt && LETTER.containsMatchIn(tokens[it]) }
+    if (others <= 4) return true
+    return amountAt.any { i -> listOf(i - 2, i - 1, i + 1, i + 2).any { j -> BODY_REQUEST.matches(tokens.getOrElse(j) { "" }) } }
+  }
+
+  /** Balances and debts — judged outside a marked message body (same as DEBT_WORDS in money.ts). */
+  private val DEBT_WORDS = js("\\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\\b")
 
   private fun verbAndAmount(c: String): Boolean {
     val (outside, body) = splitBody(c)
-    if (body != null && (JUST_AMOUNT.containsMatchIn(body) || BODY_VERB_AMOUNT.containsMatchIn(body))) return true
+    if (body != null && bodyIsMoney(body)) return true
     // Fix round 5c: no stripping of years / times / ordinals / address words outside the body (exception 27 removed).
     return (SEND_VERB_ANY.containsMatchIn(outside) && AMOUNT_ANY.containsMatchIn(outside)) || SEND_NAME_AMOUNT_END.containsMatchIn(outside.trim())
   }
@@ -179,7 +215,7 @@ object MoneyGuard {
     if (command == null) return false
     val c = normaliseRupees(fold(command))
     if (c.isEmpty()) return false
-    return verbAndAmount(c) ||
+    return verbAndAmount(c) || DEBT_WORDS.containsMatchIn(splitBody(c).first) ||
       COMMAND_WORDS.any { it.containsMatchIn(c) } || COMMAND_WORDS_HI.any { c.contains(it) } ||
       PAYMENT_APP_NAMES.containsMatchIn(c) || PAYMENT_APP_NAMES_HI.any { c.contains(it) } ||
       OPEN_TARGET.any { (r, g) -> r.find(c)?.groupValues?.get(g)?.trim(' ')?.let { it in TapClassifier.PAYMENT_APP_ICON_LABELS } == true } ||

@@ -45,7 +45,6 @@ const COMMAND_WORDS = [
   /\b(send|transfer|give)\s\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(to|ko)\b/,
   /\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(bhejo|bhej do|bhejna|bhejdo|de do|dedo)\b/,
   // Round 8 (review M5-round7 SHOULD-4): balances and debts; "send rahul 500" (a bare amount at the end).
-  /\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\b/,
   // QA round 1 (QA1-04): requesting / collecting money and topping up. "Request 500 from Rahul", "Ask Rahul
   // for 500", "Rahul se 500 maango", "राहुल से 500 मांगो", "Top up my metro card", "Recharge my FASTag".
   /\b(top[- ]?up|topup|fastag)\b/,
@@ -119,15 +118,49 @@ export function splitBody(c: string): { outside: string; body: string | null } {
 /** "Send rahul 500" — the old end-of-command rule, applied outside the body. */
 const SEND_NAME_AMOUNT_END = /\b(send|give|transfer|pay)\s+\S+(\s+\S+)?\s+\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?$/;
 /**
- * Inside the body (fix round 5c, exception 26 tightened): refused when it is an amount with only filler words around it
- * ("500", "please 500", "500 now", "500 for dinner"), or a send / pay verb or a request / money word (chahiye, lauta, wapas,
- * return, due, udhaar, de, please, owe …) sits next to an amount.
+ * Inside a marked message body (fix round 5d, exception 26 — the reviewer's rule, QUESTIONS 37 "marked only"):
+ *  1. numbers that are not amounts are set aside: times (at / by + 1–2 digits, 7 am / pm, 5 baje, 7 o'clock, 10:30),
+ *     ordinals (50th), scores (3-1), numbers after room / flat / gate / page / seat / bus / platform / floor / no. /
+ *     number, numbers followed by a non-money unit (5 minutes, 2 photos), and a lone "one" / "ek" (a word, not an amount);
+ *  2. if an amount remains, the body is refused when it has 4 or fewer other words ("500?", "500 by Friday ok"), or a
+ *     request / money word is within two words of the amount (chahiye, need, spare, mil, lauta, wapas, return, owe, due,
+ *     udhaar, bakaya, de, dena, bhej, send, pay, transfer, lend, borrow, please);
+ *  3. otherwise it is an ordinary message ("Send Papa: happy birthday, you are 60 today"). Currencies and money words are
+ *     refused anywhere in the command as before. Same rule in Kotlin (MoneyGuard.bodyIsMoney).
  */
-const AMT_CORE = String.raw`(rs\.? ?)?(\d[\d,.]*|(${NUM_WORDS_NO_DO})(\s(${NUM_WORDS_NO_DO}))*|(${NUM_WORDS_HI_NO_DO})(\s(${NUM_WORDS_HI_NO_DO}))*)\s?((k|lakhs?|crores?|thousand|hazaa?r)\b)?`;
-const BODY_FILLER = 'now|please|pls|plz|abhi|jaldi|asap|today|kal|only|sirf|bas|rs|rupees|bhai|yaar|ji|ok|okay';
-const JUST_AMOUNT = new RegExp(String.raw`^\s*((${BODY_FILLER})\s)*${AMT_CORE}(\s(${BODY_FILLER}))*(\s(for|ke liye|ka|ki)\s.{1,30})?\s*[.!]?\s*$`);
-const BODY_VERB = String.raw`\b(send|pay|give|transfer|bhej\w*|de do|dedo|lend|chahiye|chaiye|chahie|need|needed|lauta\w*|wapas|vapas|return|returns|pay|de|dena|dedo|do|dijiye|bhej\w*|send|transfer|owe|owes|owed|due|udhaar|udhar|bakaya|please|borrow|lend|loan|give)\b|भेज|दे दो|चाहिए|लौटा|वापस|उधार|बकाया`;
-const BODY_VERB_AMOUNT = new RegExp(String.raw`(${BODY_VERB}).{0,20}?(${AMOUNT_ANY.source})|(${AMOUNT_ANY.source}).{0,20}?(${BODY_VERB})`);
+const BODY_SET_ASIDE = [
+  /\b\d{1,2}:\d{2}\b/g,
+  /\b(at|by)\s+\d{1,2}\b(?![\d,.]|\s?(k|lakhs?|crores?|thousand|hazaa?r)\b)/g,
+  /\b\d{1,2}\s?(am|pm|baje|o'?clock)\b/g,
+  /\b\d+(st|nd|rd|th)\b/g,
+  /\b\d{1,2}\s?-\s?\d{1,2}\b/g,
+  /\b(room|flat|gate|page|seat|bus|platform|floor|no|number)\.?\s*#?\s*\d+\b/g,
+  new RegExp(String.raw`\b(\d[\d,.]*|(${NUM_WORDS_NO_DO})(\s(${NUM_WORDS_NO_DO}))*)\s?((more|extra|additional)\s)?(${NON_MONEY_UNITS})\b`, 'g'),
+];
+const BODY_REQUEST = /^(chahiye|chaiye|chahie|need|needs|spare|mil|lauta\w*|wapas|vapas|return|owe|owes|owed|due|udhaar|udhar|bakaya|de|dena|dedo|bhej\w*|send|pay|transfer|lend|borrow|please|pls|plz)$|^(चाहिए|लौटा\S*|वापस|उधार|बकाया|दे|देना|भेज\S*)$/;
+const NUM_WORD_SET = new Set([...NUM_WORDS_NO_DO.split('|'), ...NUM_WORDS_HI_NO_DO.split('|')].filter((w) => !/[?()]/.test(w)));
+const isNumWord = (t: string) => NUM_WORD_SET.has(t) || /^(lakhs?|crores?|hazaa?r)$/.test(t);
+const isDigitAmount = (t: string) => /^\d[\d,.]*(k|l|lakh|lakhs|lac|cr|crore|crores)?$/.test(t);
+
+/** Balances and debts (round 8) — judged outside a marked message body (fix round 5d: "Send Rahul: I owe you one, see you at 6"). */
+const DEBT_WORDS = /\b(balance|balances|owe|owes|owed|owing|udhaar|udhar)\b/;
+
+export function bodyIsMoney(body: string): boolean {
+  const rest = BODY_SET_ASIDE.reduce((acc, r) => acc.replace(r, ' '), body);
+  const tokens = rest.split(/[^\p{L}\p{M}\p{N}.,]+/u).map((t) => t.replace(/^[.,]+|[.,]+$/g, '')).filter(Boolean);
+  const amountAt: number[] = [];
+  tokens.forEach((t, i) => {
+    if (isDigitAmount(t)) amountAt.push(i);
+    else if (isNumWord(t)) {
+      const lone = (t === 'one' || t === 'ek') && !isNumWord(tokens[i - 1] ?? '') && !isNumWord(tokens[i + 1] ?? '');
+      if (!lone) amountAt.push(i);
+    }
+  });
+  if (amountAt.length === 0) return false;
+  const others = tokens.filter((_t, i) => !amountAt.includes(i) && /\p{L}/u.test(tokens[i]!)).length;
+  if (others <= 4) return true;
+  return amountAt.some((i) => [i - 2, i - 1, i + 1, i + 2].some((j) => BODY_REQUEST.test(tokens[j] ?? '')));
+}
 
 /**
  * QA3-06 + fix round 5c: outside the message body, a send / give / tip / gift / lend / transfer / pay / bhej / de do verb
@@ -137,7 +170,7 @@ const BODY_VERB_AMOUNT = new RegExp(String.raw`(${BODY_VERB}).{0,20}?(${AMOUNT_A
  */
 function verbAndAmount(c: string): boolean {
   const { outside, body } = splitBody(c);
-  if (body !== null && (JUST_AMOUNT.test(body) || BODY_VERB_AMOUNT.test(body))) return true;
+  if (body !== null && bodyIsMoney(body)) return true;
   return (SEND_VERB_ANY.test(outside) && AMOUNT_ANY.test(outside)) || SEND_NAME_AMOUNT_END.test(outside.trim());
 }
 
@@ -147,6 +180,7 @@ export function isPaymentCommand(command: string): boolean {
   if (!c) return false;
   return (
     verbAndAmount(c) ||
+    DEBT_WORDS.test(splitBody(c).outside) ||
     COMMAND_WORDS.some((r) => r.test(c)) ||
     COMMAND_WORDS_HI.some((w) => c.includes(w)) ||
     PAYMENT_APP_NAMES.test(c) ||
