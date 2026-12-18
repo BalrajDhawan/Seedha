@@ -22,7 +22,7 @@ commands; `scripts/publish-update.sh` sets it for `eas update`). With neither it
 
 ## Versions
 - `NATIVE_BUILD` → Android `versionCode`: +1 for every installable build, never down. The update gate (UPD-2) compares remote config `min_native_version` / `recommended_native_version` with it; the app reads the installed value from the APK (`expo-application` `nativeBuildVersion`), not from the bundle, so an over-the-air update cannot change it. Build 1 = all APKs up to the M5 checkpoint build; build 2 = the next one.
-- `APP_VERSION` → `versionName` (`0.<milestone>.<fix>`, now `0.8.0`).
+- `APP_VERSION` → `versionName` (`0.<milestone>.<fix>`, now `0.9.0` — the combined M6–M9 build 2).
 - Neither is part of the fingerprint (Expo skips versions), so bumping them alone does not cut phones off.
 
 ## Runtime version = native fingerprint (UPD-3)

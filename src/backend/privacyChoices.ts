@@ -23,3 +23,18 @@ export async function setShareCommandText(sb: SupabaseClient, userId: string, on
   // The decision is also kept in the consent log (best effort: the profile already holds the choice).
   await sb.from('consents').insert({ kind: 'command_text', version: CONSENT_VERSION, accepted: on });
 }
+
+/**
+ * OSS-7: the one "analytics" switch ("What we collect"). Saved in `profiles.analytics_enabled` (the server
+ * then also drops any analytics row that still arrives — M7 trigger) and logged as a consent record (kind
+ * `analytics`, append-only; best effort, the profile already holds the choice).
+ */
+export async function saveAnalyticsEnabled(sb: SupabaseClient, userId: string, on: boolean): Promise<void> {
+  const { error } = await sb.from('profiles').update({ analytics_enabled: on, updated_at: new Date().toISOString() }).eq('id', userId);
+  if (error) throw new Error('Could not save your choice. Check your connection and try again.');
+  try {
+    await sb.from('consents').insert({ kind: 'analytics', version: CONSENT_VERSION, accepted: on });
+  } catch {
+    // best effort: the profile already holds the choice
+  }
+}

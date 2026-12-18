@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Do not post** API keys, phone numbers, messages, screenshots with personal data or debug reports here — this page is public.
+        **Security problems** (for example the assistant could be tricked into paying, typing a password or messaging someone you did not name) must be reported privately: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command you gave (remove names and numbers)
+      placeholder: 'e.g. "WhatsApp <name>: I will be late"'
+  - type: input
+    id: version
+    attributes:
+      label: App version and build
+      description: Settings → About (e.g. "0.9.0 · build 2 · preview")
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model and Android version
+      placeholder: e.g. Pixel 8, Android 16
+  - type: dropdown
+    id: ai
+    attributes:
+      label: AI provider
+      options: [Gemini, OpenAI, Claude, ChatGPT plan, not relevant]
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where did you install the app from?
+      description: Only official links are supported (README → Install).
+      options: [Official GitHub release, Official test build link, Built it myself, Somewhere else]
+    validations:
+      required: true

@@ -18,6 +18,8 @@
 | `/activity` | Activity log (M5): every action of the last 50 tasks, on the phone only; clear button | SAFE-6 |
 | `/usage` | My usage (M7): Today / Last 7 days / All time — tasks (done), AI tokens read / written, per AI provider and model, "Estimated AI provider cost" from the remote price table, and a note that this is only what the user's AI provider may charge — the app is free. Counted on the phone (`usage.book.v1`) | USE-2 |
 | `/settings` | **App updates** card (M8: build number · channel · running update id · runtime; status; "Check for updates"; "Restart now to use it" when an update is downloaded and no task runs), Account (email, sign out), Usage (My usage, M7), Phone and display (phone setup, sample commands, text and display), Privacy (export, **"Help improve: share my commands" switch** (M7, off by default; saved in `profiles.share_command_text` + a `command_text` consent record), delete, policy, terms), version line (7 taps → Debug in dev/preview) | ONB-2, ONB-4, PRIV-1..4, USE-2, ANL-1 |
+| `/collect` | **What we collect** (M9): exactly what usage numbers and crash reports contain (`src/analytics/whatWeCollect.ts`), what is always kept, what is never collected; **one switch** "Send usage numbers and crash reports" (off stops crash reports and clears the queue at once). From Settings → Privacy and from the consent screen; reachable before consent, during setup, signed out (information only) and while "Update needed" shows | OSS-7 |
+| `/about` | **About** (M9): version / build / profile, the official signing-certificate fingerprint (`brand.officialSigningCertSha256`, "Not published yet" while null) next to the one this copy is signed with (native `getSigningCertSha256`), Match / Different, official download places, how to check an APK's SHA-256, licence + source link. From Settings | OSS-4 |
 | `/delete-account` | Explains what is deleted, type DELETE, deletes server + phone data | PRIV-1 |
 | `/legal/privacy`, `/legal/terms` | Policy and terms from `docs/legal/*.md` | PRIV-3 |
 | `/debug` | Hidden Debug screen (dev/preview builds only) | M0 tooling |
@@ -26,13 +28,13 @@
 ## Navigation gate (`src/backend/gate.ts`, applied in `src/app/_layout.tsx`)
 | State | Allowed | Otherwise |
 |---|---|---|
-| **Installed build below `min_native_version` (M8, checked first)** | update-needed, legal, debug; delete-account when signed in | → `/update-needed` |
+| **Installed build below `min_native_version` (M8, checked first)** | update-needed, legal, debug, about, collect; delete-account when signed in | → `/update-needed` |
 | Not blocked, on `/update-needed` | — | → `/` |
 | Session still loading | — | loading cover |
-| Signed out | sign-in, auth-callback, settings, debug, legal | → `/sign-in` |
-| Signed in, consent unknown (loading) | consent, legal, settings, debug, delete-account | loading cover |
+| Signed out | sign-in, auth-callback, settings, debug, legal, collect, about | → `/sign-in` |
+| Signed in, consent unknown (loading) | consent, legal, settings, debug, delete-account, collect, about | loading cover |
 | Signed in, consent needed / check failed | same as above | → `/consent` |
-| Signed in + consent given, setup flag loading | permissions, tutorial, display, voice, safety, activity, usage, ai, ai-help, settings, legal, debug, delete-account | loading cover |
+| Signed in + consent given, setup flag loading | permissions, tutorial, display, voice, safety, activity, usage, ai, ai-help, settings, legal, debug, delete-account, collect, about | loading cover |
 | Signed in + consent given, setup not finished | same as above (home is NOT reachable) | → `/permissions` |
 | Signed in + consent given + setup finished | everything | sign-in / consent / auth-callback → `/` |
 
@@ -74,9 +76,10 @@ Settings stays reachable while signed out so the Debug screen (phone checkpoints
 - `privacyChoices.ts` (M7) — load / set "Help improve" (`profiles.share_command_text`; each change also appends a `command_text` consent row).
 
 ## Usage, analytics, crash reports (M7, `src/usage/`, `src/analytics/`, `src/crash/`)
-- The root layout calls `initCrashReporting()` once (Sentry, only with `EXPO_PUBLIC_SENTRY_DSN`) and `startAnalytics()` (sends queued rows at launch, when the app comes to the front and after sign-in).
+- The root layout binds the account's saved switches to the signed-in user (`bindAnalyticsUser`, M9) and calls `syncCrashReporting()` whenever consent or the switches change (Sentry, only with `EXPO_PUBLIC_SENTRY_DSN`, only after consent and while analytics is known to be on) and `startAnalytics()` (sends queued rows at launch, when the app comes to the front and after sign-in).
 - Home wraps each task in `startTaskTracking(...)`: a "running" row now; at the end the phone's usage book (My usage) and the finished task row + one row per AI call. Fire-and-forget: nothing here can delay or fail a task.
 - Setup funnel steps are reported once per account by `usePermissionStates` (each ✓), the checklist screen, `SetupProvider.markDone` and home (an AI is connected).
+- M9 (OSS-7): "What we collect" (`/collect`) has the one analytics switch; off acts on the phone first (`src/analytics/switch.ts`). Builds made with `EXPO_PUBLIC_ANALYTICS=off` send nothing.
 - Details and what is never sent: `analytics.md`.
 
 ## AI connection (M3, `src/ai/`, `src/app/ai.tsx`)

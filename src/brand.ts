@@ -35,6 +35,16 @@ export const brand = {
     { host: 'github.com', path: `/${GITHUB_REPO}/releases` },
     { host: 'expo.dev', path: `/accounts/${EXPO_OWNER}/projects/${SLUG}/builds` },
   ],
+  /**
+   * OSS-4: SHA-256 fingerprint of the certificate OFFICIAL release builds are signed with ("AB:CD:…", as
+   * `apksigner verify --print-certs` prints it). Shown on the About screen and compared with the certificate
+   * of the installed app. null until the owner publishes the release key's fingerprint (HUMAN-TODO 22) — the
+   * About screen then says "not published yet". Never put a made-up value here.
+   */
+  officialSigningCertSha256: null as string | null,
+  /** OSS-1 / OSS-6: where the source code lives and its licence (About screen). */
+  sourceUrl: `https://github.com/${GITHUB_REPO}`,
+  license: 'Apache-2.0',
   /** Privacy / support contact shown in the privacy policy and terms (chosen by the owner for public use). */
   contactEmail: 'balrajdhawan600@gmail.com',
 } as const;

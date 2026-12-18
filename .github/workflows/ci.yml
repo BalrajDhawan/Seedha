@@ -1,0 +1,184 @@
+# OSS-3: checks on every pull request (and on main after a merge).
+#
+# Safe for pull requests from strangers:
+#  - runs on `pull_request` only (never `pull_request_target`), so a PR's code runs WITHOUT secrets and with a
+#    read-only token; no step here needs a secret (live AI tests stay manual: `npm run test:live`);
+#  - every action and Docker image is pinned to a full commit SHA / image digest (Dependabot proposes updates);
+#  - the default token can only read the repository contents.
+# Required checks for the `main` ruleset (docs/GITHUB-SECURITY.md): ci, web, db, native, secrets, dco, codeql.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type-check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests + phone simulator harness (scripted AI, no network)
+        run: npm test -- --ci
+      - name: Legal texts in the app match docs/legal
+        run: npm run legal:build && git diff --exit-code -- src/legal/texts.generated.ts
+      - name: Native fingerprint (information only — does this PR need a new APK?)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          {
+            echo '### Native fingerprint against the target branch'
+            echo '```'
+            node scripts/fingerprint.mjs against "origin/${BASE_REF}" || true
+            echo '```'
+            echo 'DIFFERENT = the PR changes native code and needs a new APK (commit tag [native]); SAME = over-the-air is fine ([ota]).'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    name: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: UI tests on the web build (native module mocked, fake backend; uses the runner's Chrome)
+        run: npm run test:web
+
+  db:
+    name: db
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Migrations + row-level-security tests on a throwaway Supabase Postgres container
+        run: npm run test:db
+
+  native:
+    name: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - run: npm ci
+      - name: Generate the Android project
+        run: npm run prebuild:android
+      - name: Kotlin JVM tests (safety guards, screen compaction, signing fingerprint, …)
+        working-directory: android
+        run: ./gradlew --no-daemon :seedha-agent:testDebugUnitTest
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks (the PR's commits, or the whole history on main)
+        env:
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          IMAGE="ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f" # v8.30.1
+          IGNORE="$RUNNER_TEMP/gitleaksignore"
+          if [ "$IS_PR" = "true" ]; then
+            # A pull request must not be able to hide its own findings (reviews M9-round1 SHOULD-2, round2 MUST-1).
+            # 1. Only the owner may change the list of known harmless findings.
+            if [ "$ASSOCIATION" != "OWNER" ] && [ -n "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- .gitleaksignore)" ]; then
+              echo "::error::.gitleaksignore may only be changed by the maintainer: remove the change and explain the finding in the pull request."
+              exit 1
+            fi
+            # 2. gitleaks ALSO reads .gitleaksignore from the scanned checkout, so the PR's copy is replaced by the
+            #    target branch's copy (or removed when the target branch has none) before scanning.
+            if git show "$BASE_SHA:.gitleaksignore" > "$IGNORE" 2>/dev/null; then cp "$IGNORE" .gitleaksignore; else : > "$IGNORE"; rm -f .gitleaksignore; fi
+            # 3. No gitleaks config from the PR. Note: if main itself ever gets one of these files, this check fails
+            #    every pull request — then pass it explicitly from the base commit with --config instead.
+            for f in .gitleaks.toml .gitleaks.config .gitleaksrc; do
+              if [ -e "$f" ]; then echo "::error::$f is not allowed in pull requests (it could hide findings); the maintainer configures gitleaks."; exit 1; fi
+            done
+            if [ "$ASSOCIATION" != "OWNER" ] && git diff "$BASE_SHA" "$HEAD_SHA" | grep -E '^\+' | grep -q 'gitleaks:allow'; then
+              echo "::error::New 'gitleaks:allow' markers need the maintainer: remove them and explain the value in the pull request."
+              exit 1
+            fi
+            docker run --rm -v "$PWD:/repo" -v "$IGNORE:/gitleaksignore:ro" "$IMAGE" git /repo --no-banner --redact --gitleaks-ignore-path /gitleaksignore --log-opts="$BASE_SHA..$HEAD_SHA"
+          else
+            docker run --rm -v "$PWD:/repo" "$IMAGE" git /repo --no-banner --redact --gitleaks-ignore-path /repo/.gitleaksignore
+          fi
+
+  dco:
+    name: dco
+    # Contributors sign off their commits (OSS-1). Dependabot's PRs are skipped by the PR's (GitHub-verified)
+    # author, never by a commit email, which anyone can fake (review M9-round1 SHOULD-1). In the maintainer's
+    # own PRs only commits authored by an address in .github/dco-exempt-authors (read from the TARGET branch)
+    # are exempt; commits by anyone else in such a PR are still checked (SHOULD-6). DECISIONS M9.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit is signed off (Developer Certificate of Origin)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          # The checker and the exemption list come from the target branch, so a PR cannot weaken them for itself
+          # (the first PR that adds them falls back to its own copy).
+          SCRIPT="$RUNNER_TEMP/check-dco.sh"
+          git show "$BASE_SHA:scripts/check-dco.sh" > "$SCRIPT" 2>/dev/null || cp scripts/check-dco.sh "$SCRIPT"
+          EXEMPT=""
+          if [ "$ASSOCIATION" = "OWNER" ]; then
+            LIST=$(git show "$BASE_SHA:.github/dco-exempt-authors" 2>/dev/null || cat .github/dco-exempt-authors)
+            EXEMPT=$(printf '%s\n' "$LIST" | sed 's/#.*//' | tr -d ' \t\r' | grep -v '^$' | paste -sd, - || true)
+          fi
+          DCO_EXEMPT_EMAILS="$EXEMPT" bash "$SCRIPT" "$BASE_SHA" "$HEAD_SHA"

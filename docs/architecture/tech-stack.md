@@ -60,6 +60,12 @@
 | JUnit 4 | 4.13 | Kotlin JVM tests |
 | supabase/postgres Docker image | 17.12 | Migration + RLS tests (`scripts/test-db.sh`) |
 | rlespinasse/drawio-export Docker image | latest | Diagram PNG export |
+| cross-env | 10.1 (dev) | M9: npm scripts that set variables work on Windows too |
+| GitHub Actions | actions/checkout 7.0.1, setup-node 7.2.0, setup-java 6.3.0, gradle/actions 6.5.0 (all pinned to commit SHAs) | M9 OSS-3: PR checks (`.github/workflows/ci.yml`) — free for public repositories |
+| CodeQL (github/codeql-action) | 4.39.7 | M9 OSS-3: code scanning of TypeScript and workflows |
+| gitleaks Docker image | 8.30.1 (pinned by digest) | M9 OSS-5: secret scan in CI and `npm run scan:secrets` |
+| Dependabot | — | M9 OSS-3: weekly update PRs (npm, Actions), monthly for the sandbox app's Gradle |
+| actionlint Docker image | latest | M9: checks the workflow files (run by hand / by Claude, not in CI) |
 
 ## Sandbox practice app
 Plain Android (Kotlin, platform views, **no libraries**), AGP 9.2.1, compileSdk 36. Built separately from `sandbox-target-app/android`.

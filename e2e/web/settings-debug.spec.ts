@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { APP_VERSION } from '../../app.config';
+
 import { installFakeBackend, signIn } from './fakeBackend';
 
 test.beforeEach(async ({ page }) => {
@@ -16,7 +18,8 @@ test('tapping the version 7 times opens the Debug screen (dev build), even befor
   await page.goto('/');
   await page.getByTestId('sign-in-settings').click();
   const version = page.getByTestId('version');
-  await expect(version).toContainText('Version 0.1.0 (development)');
+  // The version comes from app.config.ts (APP_VERSION), never hard-coded here, so a version bump can't break this test.
+  await expect(version).toContainText(`Version ${APP_VERSION} (development)`);
   for (let i = 0; i < 6; i += 1) await version.click();
   await expect(page.getByTestId('debug-hint')).toHaveText('1 more taps for Debug');
   await version.click();

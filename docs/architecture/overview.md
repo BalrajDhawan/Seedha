@@ -8,6 +8,8 @@
 
 **Voice & chat (M6):** the home screen is a chat. Tap or hold the mic to speak (the phone's own speech recognition, English / Hindi, Punjabi where the phone has it); replies are read aloud when you spoke (never codes or money). If a command is unclear the assistant asks one question in the chat and continues with your answer. Quick launch: long-press the app icon, a home-screen shortcut, an optional "Ask" notification, or long-press home if you pick the app as digital assistant. See `app.md`.
 
+**Open source (M9):** the code is Apache-2.0 and every pull request is checked automatically on GitHub without secrets (tests, secret scan, CodeQL, sign-off); only the owner can change `main`. Official APKs come only from release tags; Settings → About shows the signing fingerprint and how to check a download. Settings → What we collect lists exactly what usage numbers and crash reports contain, with one switch to turn both off. See `open-source.md` and `analytics.md`.
+
 Diagrams: [`../diagrams/architecture.drawio`](../diagrams/architecture.drawio) ([png](../diagrams/architecture.png)), [`../diagrams/agent-loop.drawio`](../diagrams/agent-loop.drawio) ([png](../diagrams/agent-loop.png)), [`../diagrams/onboarding-flow.drawio`](../diagrams/onboarding-flow.drawio) ([png](../diagrams/onboarding-flow.png)) — first-run setup (M2), [`../diagrams/chatgpt-sign-in.drawio`](../diagrams/chatgpt-sign-in.drawio) ([png](../diagrams/chatgpt-sign-in.png)) — Continue with ChatGPT (M3).
 
 **First run (M2):** sign in → consent → phone setup checklist (real ✓/✗ for each permission, re-checked when you come back from Android Settings) → three safe sample commands → home. Tasks cannot start until Accessibility is on; the agent loop itself checks this.

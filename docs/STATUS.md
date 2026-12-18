@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M8 — Updates & release prep: **PASS** in round 2 (`docs/review/M8-round2.md`); ready for the owner to merge |
+| Current milestone | M9 — Open-source readiness: **PASS** in round 3 (`docs/review/M9-round3.md`); ready for the owner to merge. All milestones M0–M9 have now passed review |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -15,7 +15,43 @@
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
 | M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
 | M8 | Round 1: CHANGES_REQUESTED (`docs/review/M8-round1.md`, 2 MUST); round 2: **PASS** (`docs/review/M8-round2.md`). Built (section "M8" below): over-the-air updates (beta / production), critical updates never mid-task, "Update needed" screen + banner, fingerprint runtime + check script, RELEASE.md. **Needs a new APK** (expo-updates; build number 2) — the combined M6 + M7 + M8 build at the next phone checkpoint |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 + M7 (in progress); owner merges M8, then the M8 migration goes on the hosted project; then M9 — Open-source readiness (phone checkpoint 4); M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
+| M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: CHANGES_REQUESTED (`docs/review/M9-round2.md`, 1 MUST: secret-scan ignore file); round 3: **PASS** (`docs/review/M9-round3.md`). **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
+| Next | Owner merges M9; then the M9 migration (additive) goes on the hosted project; Notion sync for M6–M9; phone checkpoints 1–3 (M5 APK, owner) and phone checkpoint 4 with one combined APK (M6–M9, build 2 — owner's call when to build); then Loop B — QA (`docs/qa/TEST-CASES.md`, QA reports until GO) |
+
+## M9 — Open-source readiness (round 1)
+**Plan (round 1):** OSS-1 (`LICENSE`, `NOTICE`, `TRADEMARK.md`, DCO in `CONTRIBUTING.md` + `scripts/check-dco.sh` in CI), OSS-2 (`.github/CODEOWNERS`, `docs/GITHUB-SECURITY.md`), OSS-3 (`.github/workflows/ci.yml`, `codeql.yml`, `.github/dependabot.yml`, gitleaks step; actions pinned to commit SHAs), OSS-4 (About screen `src/app/about.tsx` with the signing certificate fingerprint read from the phone + the published one in `src/brand.ts`, native `getSigningCertSha256`, `docs/RELEASE.md`, draft `release-verify.yml` with `fingerprint:check --strict`), OSS-5 (secret scan, `.gitleaksignore`, self-hosting guide), OSS-6 (README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ROADMAP, issue / PR templates), OSS-7 ("What we collect" screen `src/app/collect.tsx` with one analytics switch that also stops crash reports; saved setting tied to the account — carried forward 47; consent log kind `analytics` migration). Cheap carried-forward items: 4 / 14 (`cross-env`), 50, 51, 52. Phone checkpoint 4 section in PHONE-CHECKLIST.
+
+**In plain words — what works now (tested in the cloud):**
+- **Licence and name:** the code is under the Apache-2.0 licence (`LICENSE`, `NOTICE`); `TRADEMARK.md` keeps the name and logo for you — copies must use their own name and icon.
+- **Checks on every pull request (GitHub):** type-check, lint, all tests (unit, pretend phone, browser screens, database, Kotlin), a secret scan, a "signed off" check for outside contributors, and CodeQL — without any keys, with a read-only token, every add-on pinned to an exact version. Dependabot proposes updates weekly. These run the first time on the M9 pull request.
+- **"What we collect" (Settings → Privacy, and a link on the consent screen):** shows exactly what usage numbers and crash reports contain, what is always kept, and what is never collected, with **one switch**. Switching it off stops crash reports at once, deletes usage numbers still waiting on the phone, and tells the server; without internet it stays off on the phone and the server is told later. The setting now belongs to one account (another account on the same phone never inherits "on" — carried forward 47). Each change is logged in your consent records.
+- **About (Settings → About):** version and build, the official signing fingerprint ("Not published yet" until you decide the release key — HUMAN-TODO 22), the fingerprint this copy is really signed with, "Match" / "Different", the two official download places, how to check an APK before installing, licence and source link.
+- **Community files:** a new README (what it is, safety promises incl. payments paused, install only from official links, self-hosting, contributing), CONTRIBUTING (incl. signing off commits), CODE_OF_CONDUCT, SECURITY (private reports), ROADMAP, bug / idea forms, pull-request checklist, CODEOWNERS (you).
+- **No secrets in the repository:** gitleaks scanned all 215 commits and the working tree — clean (one fake test value marked). Self-hosting guide: `docs/SELF-HOSTING.md`; builds can leave analytics out entirely (`EXPO_PUBLIC_ANALYTICS=off`).
+- **Releases:** official builds only from tags; a hand-started "release-verify" check on GitHub runs the tests on the tag and compares the native fingerprint — it never builds or signs (the key stays with Expo or on your laptop). RELEASE.md updated.
+- **Phone checkpoint 4** is written (PHONE-CHECKLIST: new M9 steps 126–134, then "Checkpoint 4 — full run-through" 135–137 reusing the earlier sections) — for one combined build 2 (version 0.9.0). Not built (your call).
+- Cheap carried-forward items done: 4 / 14 (npm scripts work on Windows via `cross-env`), 47, 50 (a test fails if `eas.json` gains a field the fingerprint can't see), 51, 52.
+
+**What does not work yet / not tested:** the GitHub checks have not run on GitHub yet (first run on the M9 pull request — if one fails only there, it is fixed in round 2); repository settings, making the repository public, the signing fingerprint value, the demo GIF and the landing page are your steps (HUMAN-TODO 22–25). The About screen's certificate reading and "Sentry stops after switching off in the same run" (carried forward 49) are only proven on a phone (checkpoint 4, steps 126 and 130). The M9 database change (consent kind `analytics`) is not on the hosted server yet — until then the switch still works, only its consent-log row is skipped.
+
+**Needs a new APK:** yes — the native certificate reader and version 0.9.0 (`[native]`); the rest is JS. Older APKs show "could not tell" on the About screen.
+
+**For you (owner):** QUESTIONS 25 / 26 answered on your behalf (see round 2; confirm the licence when going public); HUMAN-TODO 22 (signing fingerprint), 23 (demo GIF), 24 (before going public: settings checklist), 25 (website + Site URL).
+
+**Carried forward, still open:** 49 (phone proof, checkpoint 4 step 130); 8, 11, 30, 36 (phone checks); 9, 10, 13, 32–35, 37, 39, 42–44, 46 (non-blocking reviewer suggestions from M1–M6, unchanged); 12, 16, 27, 31, 38, 41, 45 (owner confirmations).
+
+**Round 2 (review `docs/review/M9-round1.md`, 2 MUST) — in plain words:**
+- **MUST-1 fixed:** if you switch analytics off while offline, the app now also writes the consent record ("analytics: off") when it reaches the server later — as the privacy policy and phone step 132 promise. Tested in the browser (offline off → back online → profile off + consent record) and in a unit test.
+- **MUST-2 fixed:** the roadmap no longer promises "no paid plan". It now says the app is free in the current plan and any later paid option is your decision, outside the roadmap (PRD Phase 4–5).
+- QUESTIONS 25 / 26 answered by the session watcher on your behalf: `NOTICE` now says "Copyright 2026 Balraj Dhawan"; Apache-2.0 stays, but you confirm the licence when going public (HUMAN-TODO 24 step 8); your own commits skip the sign-off check, everyone else's are checked.
+- Also: the sign-off check can no longer be skipped by pretending to be a bot, and in your own pull requests only Claude's commits (and your email once you add it to `.github/dco-exempt-authors`, HUMAN-TODO 24 step 7) are skipped; the secret scan uses the main branch's ignore list so a pull request cannot hide its own secret; "What we collect" and the privacy policy now also list the phone's platform and "when the app was last opened"; README says the Undo countdown can be switched off; the consent version deliberately stays the same (only an opt-out was added — DECISIONS).
+
+**Round 3 (review `docs/review/M9-round2.md`, 1 MUST) — in plain words:** the secret scan could still be fooled by a pull request that added its own "ignore this" entry (gitleaks also reads that file from the checked-out code). Now the scan replaces it with the main branch's copy first, and a contributor's pull request that changes the list fails. Reproduced the trick with the pinned gitleaks image (leak hidden before, reported now). Your GitHub commit addresses are on the sign-off exempt list.
+**Test results (M9 round 3):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 with `GEMINI_API_KEY` set (1,788 pass); actionlint clean; `scan:secrets` (tree + history) clean; secrets step simulated: owner PR with a fake token + PR-added ignore entry → leak reported (exit 1); contributor PR changing `.gitleaksignore` → fails.
+
+**Test results (M9 round 2):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 with `GEMINI_API_KEY` set — **1,788 pass** (1,567 unit, 221 harness); `npm run test:web` **86/86**; `npm run test:db` pass; Kotlin JVM **89/89**; actionlint clean; `scan:secrets` (tree + history) clean; DCO script tried with a fake bot author (fails), the exempt list (skips only listed authors) and a signed commit (passes); the secrets step simulated locally (owner PR passes, a contributor PR adding `gitleaks:allow` fails).
+
+**Test results (M9 round 1):** `npx tsc --noEmit` / lint pass; `npm test` exit 0 with `GEMINI_API_KEY` set — **1,787 pass** (1,566 unit, 221 harness; new `tests/unit/openSource.test.ts` 23); `npm run test:web` **86/86** (new `collect.spec.ts` 4, `about.spec.ts` 2); `npm run test:db` pass (six SQL files incl. new `m9_analytics_consent.sql`); Kotlin JVM **89/89** (new `SigningCertTest` 2); `:app:assembleDebug` **pass**; actionlint clean on all three workflows; gitleaks clean (history + tree).
 
 ## M8 round 2 — review fixes (plain words)
 - **Download link can only point to official places (MUST-1):** the "Download the new version" button now accepts a link from the server only if it goes to this project's GitHub releases or its Expo build pages, written in plain characters. Any other link (a look-alike site, hidden characters, tricks with `%` or `..`) is ignored and the button shows the GitHub releases page. QUESTIONS 23 answered by you: exactly these two places.
@@ -442,7 +478,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 1. ~~Synchronise `StopSignal.request()`~~ — done (M1).
 2. ~~Strip control characters from `cls`/`id` in screen text~~ — done (M4).
 3. ~~Narrow "every TypeError = network error"~~ — done (M3).
-4. Windows-friendly npm scripts (`cross-env`) — optional, before M9.
+4. ~~Windows-friendly npm scripts (`cross-env`)~~ — done (M9; `test:db` / `check:functions` stay bash, CONTRIBUTING says so).
 5. ~~Make the harness "STOP during AI call" test really wait for cancellation~~ — done (M4).
 6. ~~Fix the comment on `AgentForegroundService.running`~~ — done (M1).
 7. ~~M5: merge remote `blocked_apps` / `payment_apps` with a built-in minimum the server cannot remove~~ — done (M5: `lists.ts` + `SafetyLists.kt`).
@@ -452,7 +488,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 11. M2: the Android permission probes have no automated test; report PHONE-CHECKLIST P1 (restricted-settings card never ✓ on a fresh install) at the next phone checkpoint (M2 round 2 SHOULD-2).
 12. QUESTIONS 5 (voice-first off by default) was answered by the session watcher on the owner's behalf — kept off by default in M6 (the switch now really listens); owner to confirm.
 13. M3: `scrubSecrets` also blanks harmless header values (e.g. `application/json`); scrub only credential headers (M3 round 2 SHOULD-1).
-14. M3: `test:live` uses POSIX env syntax (Windows) — fold into item 4 (`cross-env`) (M3 round 2 SHOULD-2).
+14. ~~M3: `test:live` uses POSIX env syntax~~ — done (M9, `cross-env`).
 15. ~~M3: note the 16-connection loopback limit in `docs/architecture/native-module.md`~~ — done (M4).
 16. QUESTIONS 6–8 (ChatGPT off, Gemini flash-lite default, practice in test builds only) were answered by the session watcher on the owner's behalf — owner to confirm personally.
 17. The M3 migration was edited in place because it is not on the hosted DB yet; any later change needs a new migration file.
@@ -485,13 +521,16 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 44. M5 round 8 review SHOULD-3: attacker-only characters/formats still pass both layers (variation selectors, CGJ, Hangul fillers, full-width "Ｒｓ", math/Myanmar digits, "Total — 500", "₹-500"). Fix: NFKC + strip default-ignorable characters in both layers.
 45. M6: QUESTIONS 18–20 answered by the session watcher on the owner's behalf (round 2) — owner may change them at the M6 phone check.
 46. M6 review round 3b (non-blocking): after a clarifying question, actions without a recipient are matched by button label, so a *different* delete in the same app (e.g. another email) is also refused. Errs on the safe side; add a phone-checklist note if it comes up.
-47. M7 round 3 review SHOULD-1: the saved analytics setting has no user id; if the account changes without a sign-out, the old account's "on" applies until the profile loads (consent is still required). Fix with the M9 switch.
+47. ~~M7 round 3 review SHOULD-1~~ — done (M9: `analytics.flags.v2` carries the account id, `src/analytics/flags.ts`). Was: the saved analytics setting has no user id; if the account changes without a sign-out, the old account's "on" applies until the profile loads (consent is still required). Fix with the M9 switch.
 48. ~~M7 round 3 review SHOULD-2: `sentryOptions` default "always allowed"~~ — done (M8: the check is required).
-49. M7 round 3 review SHOULD-3 / M9: check on a phone that a native crash after `Sentry.close()` in the same run is not reported. Also: no production Sentry DSN until phone step 114 shows a clean native report (round 2 condition).
-50. M8 round 2 review SHOULD-1: `eas.json` is not part of the fingerprint (Expo default); fields such as `prebuildCommand`, `gradleCommand` or `buildType` could change the APK without changing the hash. None exist today. Add a RELEASE.md row or a test that fails if one appears.
-51. M8 round 2 review SHOULD-2: the fingerprint counts only files an install/build hook names directly, not files those scripts load in turn — say so in the `fingerprint.config.js` comment.
-52. M8 round 2 review SHOULD-3: unsent text in the command box holds a critical restart until the app is reopened (by design) — mention it in RELEASE.md.
-53. M8: apply migration `20261220000000_m8_updates.sql` (adds `update_download_url`, `critical_updates`; non-destructive) to the hosted project after the M8 merge.
+49. M7 round 3 review SHOULD-3 / M9: check on a phone that a native crash after `Sentry.close()` in the same run is not reported (M9: the switch is built; PHONE-CHECKLIST step 130). Also: no production Sentry DSN until phone step 114 shows a clean native report (round 2 condition).
+50. ~~M8 round 2 review SHOULD-1~~ — done (M9: unit test + RELEASE.md row). Was: `eas.json` is not part of the fingerprint (Expo default); fields such as `prebuildCommand`, `gradleCommand` or `buildType` could change the APK without changing the hash. None exist today. Add a RELEASE.md row or a test that fails if one appears.
+51. ~~M8 round 2 review SHOULD-2~~ — done (M9: comment in `fingerprint.config.js`). Was: the fingerprint counts only files an install/build hook names directly, not files those scripts load in turn — say so in the `fingerprint.config.js` comment.
+52. ~~M8 round 2 review SHOULD-3~~ — done (M9: RELEASE.md section 4). Was: unsent text in the command box holds a critical restart until the app is reopened (by design) — mention it in RELEASE.md.
+53. ~~M8: apply migration `20261220000000_m8_updates.sql` to the hosted project~~ — done after the M8 merge (PR #10): history row added; remote-config serves `update_download_url` null, `critical_updates` null/null, min/recommended native version 1/1.
+54. M9 round 3 review SHOULD-1: the secrets job compares the PR with main's current tip (`ci.yml:134,144`, `git diff "$BASE_SHA" "$HEAD_SHA"`); a contributor PR can fail falsely if main changed the ignore list or markers after they branched. Fails safe; use the branch point (`"$BASE_SHA...$HEAD_SHA"`).
+55. M9 round 3 review SHOULD-2: document that an ignore entry the owner adds in his own PR only takes effect after merging; for a false positive inside his own PR, use an inline `gitleaks:allow` marker.
+56. M9: apply migration `20261221000000_m9_analytics_consent.sql` (additive) to the hosted project after the M9 merge; until then the analytics switch works but its consent-log row is skipped.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**

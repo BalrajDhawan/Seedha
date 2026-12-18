@@ -11,6 +11,9 @@
  * `postinstall`, `prepare`, `prepublish` and `eas-build-*` before prebuild and Gradle, so they can change native
  * code. Their text — and any repository file they name (e.g. `node scripts/patch.js`) — is added back below as
  * an extra fingerprint source. Adding or changing such a hook is a [native] change.
+ * Limit (review M8-round2 SHOULD-2): only files a hook names DIRECTLY on its command line count. Files those
+ * scripts load in turn (require / import / read) are NOT followed — name each such file in the hook command,
+ * or tag a change to it [native] by hand.
  *
  * Still part of the fingerprint (= needs a new APK, commit tag [native]): native code (modules/seedha-agent),
  * native packages and their versions, config plugins (incl. src/brand.ts, which app.config.ts reads), the app

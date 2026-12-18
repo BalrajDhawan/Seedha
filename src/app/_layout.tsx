@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { AiConnectionProvider } from '../ai/AiConnectionProvider';
-import { analyticsKnownOn, loadSavedFlags, onAnalyticsFlagsChange, startAnalytics } from '../analytics/client';
+import { analyticsKnownOn, bindAnalyticsUser, onAnalyticsFlagsChange, startAnalytics } from '../analytics/client';
 import { brand } from '../brand';
 import { AuthProvider, useAuth } from '../backend/AuthProvider';
 import { decideRoute } from '../backend/gate';
@@ -60,12 +60,14 @@ function Gate() {
   const redirect = 'redirect' in decision ? decision.redirect : null;
   // ANL-3 (QUESTIONS 22, owner-agreed): crash reporting runs only after the user accepted the current consent
   // (which names crash reports), only while the account's analytics setting is known to be on (saved on the
-  // phone or read from the server), and only with a Sentry DSN in the build. Switching analytics off stops it.
+  // phone for THIS account or read from the server), and only with a Sentry DSN in the build. Switching analytics
+  // off ("What we collect", OSS-7) stops it at once; another account's saved setting never applies (item 47).
   const [flagsVersion, setFlagsVersion] = useState(0);
+  const userId = session?.user.id ?? null;
+  useEffect(() => onAnalyticsFlagsChange(() => setFlagsVersion((v) => v + 1)), []);
   useEffect(() => {
-    void loadSavedFlags().then(() => setFlagsVersion((v) => v + 1));
-    return onAnalyticsFlagsChange(() => setFlagsVersion((v) => v + 1));
-  }, []);
+    void bindAnalyticsUser(userId).then(() => setFlagsVersion((v) => v + 1));
+  }, [userId]);
   useEffect(() => {
     syncCrashReporting({ consentGiven: consent === 'given', analyticsOn: analyticsKnownOn });
   }, [consent, flagsVersion]);
@@ -100,6 +102,8 @@ function Gate() {
         <Stack.Screen name="debug" options={{ title: 'Debug' }} />
         <Stack.Screen name="voice" options={{ title: 'Voice and quick launch' }} />
         <Stack.Screen name="usage" options={{ title: 'My usage' }} />
+        <Stack.Screen name="collect" options={{ title: 'What we collect' }} />
+        <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="ask" options={{ headerShown: false }} />
         <Stack.Screen name="update-needed" options={{ title: 'Update needed', headerBackVisible: false }} />
       </Stack>

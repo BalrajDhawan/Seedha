@@ -34,7 +34,7 @@ const EAS_PROJECT_ID: string | undefined = 'f8827085-6e06-4898-9bca-ac4c2eee5026
  * Build 1 = every APK up to the M5 phone-checkpoint build (c5c31fd8). Build 2 = the next build (M6–M8).
  */
 export const NATIVE_BUILD = 2;
-export const APP_VERSION = '0.8.0';
+export const APP_VERSION = '0.9.0';
 
 /** UPD-1: Expo's update server for this project (EAS Update). */
 const UPDATES_URL = EAS_PROJECT_ID ? `https://u.expo.dev/${EAS_PROJECT_ID}` : undefined;
