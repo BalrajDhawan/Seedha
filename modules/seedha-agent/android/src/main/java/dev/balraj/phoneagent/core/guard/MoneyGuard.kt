@@ -120,6 +120,12 @@ object MoneyGuard {
   private val UPPER_CODES = Regex("(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\\s?\\d[\\d,.]{2,}|\\d[\\d,.]{2,}\\s?(PHP|TRY|RON|MAD|RUB)(?![A-Za-z])")
   private val FORMAT = Regex("\\p{Cf}")
 
+  /** Same as SEND_VERB_ANY / AMOUNT_ANY in src/agent/safety/money.ts (QA3-06). */
+  private val NUM_WORDS_NO_DO = NUM_WORDS.split('|').filter { it != "do" }.joinToString("|")
+  private val NUM_WORDS_HI_NO_DO = NUM_WORDS_HI.split('|').filter { it != "दो" }.joinToString("|")
+  private val SEND_VERB_ANY = js("\\b(send|sending|give|giving|tip|tips|gift|gifts|lend|lending|loan|bhej\\w*|de do|dedo|de dena|dena|transfer)\\b|भेज|दे दो|दे दें")
+  private val AMOUNT_ANY = js("(\\d[\\d,.]*(?![\\d,.])|\\b($NUM_WORDS_NO_DO)\\b(\\s($NUM_WORDS_NO_DO)\\b)*)\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)|($NUM_WORDS_HI_NO_DO)(\\s($NUM_WORDS_HI_NO_DO))*(?!\\s?($NON_MONEY_UNITS))")
+
   /** A folded text shows money. */
   /** Same as normaliseRupees in src/agent/guards.ts (QA2-02): every rupee spelling becomes "rupees" / रुपये. */
   private val RUPEE_SPELLINGS = js("\\b(rupaiy[aeo]+|rupaye|rupay|rupye|rupya|rupiy[ae]+|rupaya|rupee|rupees|ruppees?|rupies|rupe)\\b")
@@ -142,7 +148,8 @@ object MoneyGuard {
     if (command == null) return false
     val c = normaliseRupees(fold(command))
     if (c.isEmpty()) return false
-    return COMMAND_WORDS.any { it.containsMatchIn(c) } || COMMAND_WORDS_HI.any { c.contains(it) } ||
+    return (SEND_VERB_ANY.containsMatchIn(c) && AMOUNT_ANY.containsMatchIn(c)) ||
+      COMMAND_WORDS.any { it.containsMatchIn(c) } || COMMAND_WORDS_HI.any { c.contains(it) } ||
       PAYMENT_APP_NAMES.containsMatchIn(c) || PAYMENT_APP_NAMES_HI.any { c.contains(it) } ||
       OPEN_TARGET.any { (r, g) -> r.find(c)?.groupValues?.get(g)?.trim(' ')?.let { it in TapClassifier.PAYMENT_APP_ICON_LABELS } == true } ||
       showsMoneyFolded(c)

@@ -81,6 +81,17 @@ const COMMAND_WORDS_HI = [
 ].map(foldLabel);
 
 /**
+ * QA3-06 (QA round 3): a send / give / tip / gift / lend / bhejo / de do verb ANYWHERE in the command together with an
+ * amount ANYWHERE (digits or number words), unless a non-money unit follows the number ("Send 2 photos"). "do" (Hindi
+ * two) is left out of the number words here because "bhej do" / "de do" end most Hinglish commands. Same rule in
+ * Kotlin (MoneyGuard.SEND_VERB_ANY / AMOUNT_ANY).
+ */
+const NUM_WORDS_NO_DO = NUM_WORDS.split('|').filter((w) => w !== 'do').join('|');
+const NUM_WORDS_HI_NO_DO = NUM_WORDS_HI.split('|').filter((w) => w !== 'दो').join('|');
+const SEND_VERB_ANY = /\b(send|sending|give|giving|tip|tips|gift|gifts|lend|lending|loan|bhej\w*|de do|dedo|de dena|dena|transfer)\b|भेज|दे दो|दे दें/;
+const AMOUNT_ANY = new RegExp(String.raw`(\d[\d,.]*(?![\d,.])|\b(${NUM_WORDS_NO_DO})\b(\s(${NUM_WORDS_NO_DO})\b)*)\s?((k|lakhs?|crores?|thousand|hazaa?r)\b)?(?!\s?((more|extra|additional)\s)?(${NON_MONEY_UNITS})\b)|(${NUM_WORDS_HI_NO_DO})(\s(${NUM_WORDS_HI_NO_DO}))*(?!\s?(${NON_MONEY_UNITS}))`);
+
+/**
  * True when the command asks for something to do with money: paying, sending or requesting money,
  * UPI, banks, wallets, recharges, buying / ordering, investing, a payment app, or any amount of money
  * ("tell Rahul it was ₹500" too: the money would show on screen and stop the task anyway).
@@ -93,6 +104,7 @@ export function isPaymentCommand(command: string): boolean {
   const c = normaliseRupees(foldLabel(command));
   if (!c) return false;
   return (
+    (SEND_VERB_ANY.test(c) && AMOUNT_ANY.test(c)) ||
     COMMAND_WORDS.some((r) => r.test(c)) ||
     COMMAND_WORDS_HI.some((w) => c.includes(w)) ||
     PAYMENT_APP_NAMES.test(c) ||

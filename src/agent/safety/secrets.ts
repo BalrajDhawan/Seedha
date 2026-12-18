@@ -15,9 +15,24 @@ import { foldLabel } from '../guards';
  */
 export const CODE_HIDDEN = '[code hidden]';
 
-/** Devanagari digits (०–९) become ASCII before any code or card check (review M5-round1 MUST-4). */
+const ND = /\p{Nd}/u;
+/** Value 0–9 of a Unicode decimal digit: its distance from the start of its run of decimal digits, modulo 10. */
+function digitValue(cp: number): number {
+  let start = cp;
+  while (start > 0 && ND.test(String.fromCodePoint(start - 1))) start -= 1;
+  return (cp - start) % 10;
+}
+/**
+ * THE shared normalisation before every secret check (codes, cards, CVV, PIN, account, IFSC, UPI) — QA3-04 (QA round 3):
+ * every Unicode decimal digit (Devanagari, full-width, Arabic-Indic, Bengali, … — category Nd) becomes 0–9, and every
+ * invisible format character (category Cf: zero-width space / joiners, LRM / RLM, BOM, isolates …) is removed, so
+ * "４１１１ …" and "4111\u200b1111…" are seen as the card they are. Same rule in Kotlin (SecretGuard.foldDigits).
+ */
 export function foldDigits(s: string): string {
-  return s.replace(/[०-९]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0x0966 + 48));
+  return s.replace(/\p{Cf}/gu, '').replace(/\p{Nd}/gu, (d) => {
+    const cp = d.codePointAt(0)!;
+    return cp >= 48 && cp <= 57 ? d : String(digitValue(cp));
+  });
 }
 
 /** Words that mark a text as being about a code (English + Hindi). */

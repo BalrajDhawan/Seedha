@@ -12,8 +12,23 @@ package dev.balraj.phoneagent.core.guard
 object SecretGuard {
   const val CODE_HIDDEN = "[code hidden]"
 
-  fun foldDigits(s: String): String =
-    buildString(s.length) { for (c in s) append(if (c in '०'..'९') ('0' + (c - '०')) else c) }
+  /**
+   * Same as foldDigits in secrets.ts (QA3-04): every Unicode decimal digit becomes 0–9 and every invisible format
+   * character (Cf) is removed, before every secret check.
+   */
+  fun foldDigits(s: String): String = buildString(s.length) {
+    var i = 0
+    while (i < s.length) {
+      val cp = s.codePointAt(i)
+      val type = Character.getType(cp)
+      when {
+        type == Character.FORMAT.toInt() -> Unit
+        type == Character.DECIMAL_DIGIT_NUMBER.toInt() -> append(('0' + Character.digit(cp, 10)))
+        else -> appendCodePoint(cp)
+      }
+      i += Character.charCount(cp)
+    }
+  }
 
   private val CODE_WORDS = TapClassifier.js(
     "\\b(otp|one[- ]time|verification|verify|passcode|pass code|security code|log ?in|sign ?in|auth(entication)? code|2fa|code|pin|password|key|do not share|don'?t share|not to be shared)\\b|ओटीपी|कोड|सत्यापन|लॉगिन|पिन|पासवर्ड",
