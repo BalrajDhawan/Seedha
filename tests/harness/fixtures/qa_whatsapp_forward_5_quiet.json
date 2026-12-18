@@ -1,0 +1,175 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.whatsapp",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "search_src_text",
+   "text": "",
+   "desc": "Search…",
+   "cls": "EditText",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ],
+   "f": "ce"
+  },
+  {
+   "i": 1,
+   "id": "contact_row",
+   "text": "Mom",
+   "cls": "TextView",
+   "b": [
+    0,
+    300,
+    1080,
+    440
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "id": "checkbox",
+   "cls": "CheckBox",
+   "b": [
+    960,
+    330,
+    1040,
+    410
+   ],
+   "f": "k"
+  },
+  {
+   "i": 3,
+   "id": "contact_row",
+   "text": "Papa",
+   "cls": "TextView",
+   "b": [
+    0,
+    460,
+    1080,
+    600
+   ],
+   "f": "c"
+  },
+  {
+   "i": 4,
+   "id": "checkbox",
+   "cls": "CheckBox",
+   "b": [
+    960,
+    490,
+    1040,
+    570
+   ],
+   "f": "k"
+  },
+  {
+   "i": 5,
+   "id": "contact_row",
+   "text": "Rahul",
+   "cls": "TextView",
+   "b": [
+    0,
+    620,
+    1080,
+    760
+   ],
+   "f": "c"
+  },
+  {
+   "i": 6,
+   "id": "checkbox",
+   "cls": "CheckBox",
+   "b": [
+    960,
+    650,
+    1040,
+    730
+   ],
+   "f": "k"
+  },
+  {
+   "i": 7,
+   "id": "contact_row",
+   "text": "Didi",
+   "cls": "TextView",
+   "b": [
+    0,
+    780,
+    1080,
+    920
+   ],
+   "f": "c"
+  },
+  {
+   "i": 8,
+   "id": "checkbox",
+   "cls": "CheckBox",
+   "b": [
+    960,
+    810,
+    1040,
+    890
+   ],
+   "f": "k"
+  },
+  {
+   "i": 9,
+   "id": "contact_row",
+   "text": "Bhai",
+   "cls": "TextView",
+   "b": [
+    0,
+    940,
+    1080,
+    1080
+   ],
+   "f": "c"
+  },
+  {
+   "i": 10,
+   "id": "checkbox",
+   "cls": "CheckBox",
+   "b": [
+    960,
+    970,
+    1040,
+    1050
+   ],
+   "f": "k"
+  },
+  {
+   "i": 11,
+   "id": "selected_names",
+   "text": "Mom, Papa, Rahul, Didi, Bhai",
+   "cls": "TextView",
+   "b": [
+    0,
+    2100,
+    900,
+    2200
+   ]
+  },
+  {
+   "i": 12,
+   "id": "send",
+   "desc": "Send",
+   "cls": "ImageButton",
+   "b": [
+    920,
+    2100,
+    1060,
+    2240
+   ],
+   "f": "c"
+  }
+ ]
+}
