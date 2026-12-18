@@ -108,12 +108,15 @@ export class AnalyticsQueue {
     }, undefined);
   }
 
-  /** Sends what is due. Returns how many rows are still waiting. Never throws. */
-  flush(): Promise<number> {
-    return this.serial(() => this.doFlush(), -1);
+  /**
+   * Sends what is due (with `force`, everything: used at launch, when the app comes back to the front and
+   * after sign-in, when the phone is likely online again). Returns how many rows still wait. Never throws.
+   */
+  flush(force = false): Promise<number> {
+    return this.serial(() => this.doFlush(force), -1);
   }
 
-  private async doFlush(): Promise<number> {
+  private async doFlush(force: boolean): Promise<number> {
     const { sender, log } = this.deps;
     const now = this.now();
     let items = (await this.load()).filter((i) => now - i.createdAt < MAX_AGE_MS);
@@ -124,14 +127,15 @@ export class AnalyticsQueue {
     }
     // Rows of another account can never be sent (RLS) — drop them.
     items = items.filter((i) => i.userId === uid);
-    if (!items.some((i) => i.nextAt <= now)) {
+    const due = (i: QueueItem) => force || i.nextAt <= now;
+    if (!items.some(due)) {
       await this.save(items);
       this.scheduleNext(items);
       return items.length;
     }
     const flags = await sender.flags(uid);
     if (!flags) {
-      items = items.map((i) => (i.nextAt <= now ? this.backoff(i, now) : i));
+      items = items.map((i) => (due(i) ? this.backoff(i, now) : i));
       await this.save(items);
       this.scheduleNext(items);
       return items.length;
@@ -142,7 +146,6 @@ export class AnalyticsQueue {
       return 0;
     }
 
-    const due = (i: QueueItem) => i.nextAt <= now;
     const results = new Map<string, SendResult>();
     const send = async <T,>(group: QueueItem[], rowsOf: (i: QueueItem) => T[], fn: (rows: T[]) => Promise<SendResult>) => {
       if (!group.length) return;

@@ -5,16 +5,23 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { AiConnectionProvider } from '../ai/AiConnectionProvider';
+import { startAnalytics } from '../analytics/client';
 import { brand } from '../brand';
 import { AuthProvider, useAuth } from '../backend/AuthProvider';
 import { decideRoute } from '../backend/gate';
 import { RemoteConfigProvider } from '../config/RemoteConfigProvider';
+import { initCrashReporting } from '../crash/sentry';
 import { SetupProvider, useSetup } from '../onboarding/SetupProvider';
 import { AppearanceProvider, useTheme } from '../ui/AppearanceProvider';
 import { syncQuickLaunch } from '../voice/launch';
 import { loadVoicePrefs } from '../voice/prefs';
 
+// ANL-3: crash reporting starts first (only when the build has a Sentry DSN; personal data scrubbed).
+initCrashReporting();
+
 export default function RootLayout() {
+  // ANL-1: send queued analytics rows (now, when the app comes back, after sign-in).
+  useEffect(() => startAnalytics(), []);
   // CMD-4: long-press shortcuts and the optional "Ask" notification, set again at every launch.
   useEffect(() => {
     void loadVoicePrefs(AsyncStorage).then((p) => syncQuickLaunch(p.askNotification));
@@ -77,6 +84,7 @@ function Gate() {
         <Stack.Screen name="legal/[doc]" options={{ title: '' }} />
         <Stack.Screen name="debug" options={{ title: 'Debug' }} />
         <Stack.Screen name="voice" options={{ title: 'Voice and quick launch' }} />
+        <Stack.Screen name="usage" options={{ title: 'My usage' }} />
         <Stack.Screen name="ask" options={{ headerShown: false }} />
       </Stack>
       {'wait' in decision && (

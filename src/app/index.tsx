@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useAiConnection } from '../ai/AiConnectionProvider';
 import { PROVIDERS } from '../ai/catalog';
 import { isAiPracticeVisible, runPractice } from '../ai/practice';
+import { startTaskTracking, trackSetupStep } from '../analytics/client';
 import { brand } from '../brand';
 import { chatTurns, pendingQuestion, planRun, statusIcon, statusWord } from '../chat/thread';
 import { runSandboxDemo } from '../agent/demo';
@@ -81,6 +82,10 @@ export default function Home() {
     }, []),
   );
   const aiLabel = ai.settings.provider ? PROVIDERS[ai.settings.provider].label : null;
+  // ANL-2 setup funnel: an AI is connected (sent once per account).
+  useEffect(() => {
+    if (ai.settings.provider) trackSetupStep('ai_connected');
+  }, [ai.settings.provider]);
   const question = pendingQuestion(history, clock, dismissed);
 
   // A sample command picked on the tutorial screen (kept in memory by the app, never a link parameter).
@@ -119,6 +124,8 @@ export default function Home() {
       setResult(null);
       setStatus('Starting…');
       await ensureNotificationPermission();
+      // USE-1 / ANL-1: counts only (never screen contents); never affects the task.
+      const tracker = startTaskTracking({ command: plan.command, provider: active.provider.id, model: active.model });
       try {
         const r = await runTask({
           command: plan.command,
@@ -135,6 +142,7 @@ export default function Home() {
           // CMD-5: the chat comes to the front so the question can be answered.
           onQuestion: () => nativeAgent.showApp(askUri(false)),
         });
+        tracker.finish(r);
         setResult(r);
         setStatus('');
         setHistory(await addToHistory(AsyncStorage, text, r, Date.now(), {

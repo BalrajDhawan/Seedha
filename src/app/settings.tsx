@@ -1,8 +1,10 @@
 import { Link, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { setAnalyticsFlags } from '../analytics/client';
 import { useAuth } from '../backend/AuthProvider';
+import { loadPrivacyChoices, setShareCommandText } from '../backend/privacyChoices';
 import { exportFileName, exportMyData, summarizeExport } from '../backend/account';
 import { shareExport } from '../backend/shareExport';
 import { getSupabase } from '../backend/supabase';
@@ -23,6 +25,38 @@ export default function Settings() {
   const [hint, setHint] = useState('');
   const [exportMsg, setExportMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  /** ANL-1 "Help improve" (null = not loaded / no backend). */
+  const [share, setShare] = useState<boolean | null>(null);
+  const [shareMsg, setShareMsg] = useState('');
+  const userId = session?.user.id;
+
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!sb || !userId) return;
+    let alive = true;
+    loadPrivacyChoices(sb, userId).then(
+      (c) => alive && setShare(c.shareCommandText),
+      () => alive && setShareMsg('Could not load the "Help improve" choice.'),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  const onToggleShare = async () => {
+    const sb = getSupabase();
+    if (!sb || !userId || share === null) return;
+    const next = !share;
+    setShareMsg('');
+    try {
+      await setShareCommandText(sb, userId, next);
+      setShare(next);
+      setAnalyticsFlags({ shareCommandText: next });
+      setShareMsg(next ? 'Thank you. Your commands are shared from now on (numbers and addresses removed).' : 'Off. Commands shared earlier were deleted.');
+    } catch (e) {
+      setShareMsg((e as Error).message);
+    }
+  };
 
   const onVersionPress = () => {
     if (!buildInfo.debugTools) return;
@@ -73,6 +107,13 @@ export default function Settings() {
       </View>
 
       <View style={ui.card}>
+        <Text style={ui.h2}>Usage</Text>
+        <Link href="/usage" style={ui.link} testID="go-usage">
+          My usage (tasks, AI tokens, rough AI cost)
+        </Link>
+      </View>
+
+      <View style={ui.card}>
         <Text style={ui.h2}>Safety</Text>
         <Link href="/safety" style={ui.link} testID="go-safety">
           Safety: ask first or fully automatic, payment and blocked apps
@@ -106,6 +147,34 @@ export default function Settings() {
             {!!exportMsg && (
               <Text style={ui.body} testID="export-result">
                 {exportMsg}
+              </Text>
+            )}
+            {share !== null && (
+              <Pressable
+                onPress={() => void onToggleShare()}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: share }}
+                aria-checked={share}
+                accessibilityLabel="Help improve: share my commands"
+                testID="share-switch"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+              >
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[ui.body, { fontWeight: '700' }]}>Help improve: share my commands</Text>
+                  <Text style={ui.muted}>
+                    Sends the text of your commands with the usage numbers, so we can see what people ask for. Numbers,
+                    e-mail and payment addresses are removed first. Never your screen. Switching it off deletes what
+                    was shared.
+                  </Text>
+                </View>
+                <Text style={[ui.body, { fontWeight: '700', color: share ? colors.ok : colors.muted }]} testID="share-value">
+                  {share ? 'On' : 'Off'}
+                </Text>
+              </Pressable>
+            )}
+            {!!shareMsg && (
+              <Text style={ui.body} testID="share-msg" accessibilityLiveRegion="polite">
+                {shareMsg}
               </Text>
             )}
             <Button title="Delete my account" secondary onPress={() => router.push('/delete-account')} testID="go-delete" />

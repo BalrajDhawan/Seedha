@@ -43,11 +43,11 @@ export function supabaseSender(sb: SupabaseClient): Sender {
 let queue: AnalyticsQueue | null | undefined;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-function scheduleFlush(delayMs: number) {
+function scheduleFlush(delayMs: number, force = false) {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
-    void queue?.flush();
+    void queue?.flush(force);
   }, delayMs);
 }
 
@@ -79,15 +79,15 @@ export function startAnalytics(): () => void {
       .then((uid) => (uid ? sender.flags(uid) : null))
       .catch(() => null);
   refreshFlags();
-  void q.flush();
+  void q.flush(true);
   const app = AppState.addEventListener('change', (s) => {
-    if (s === 'active') void q.flush();
+    if (s === 'active') void q.flush(true);
   });
   const auth = sb.auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_IN') {
       // Deferred: supabase-js must not be called from inside its own auth callback.
       setTimeout(refreshFlags, 0);
-      scheduleFlush(2_000);
+      scheduleFlush(2_000, true);
     }
     if (event === 'SIGNED_OUT') flagsCache = null;
   });

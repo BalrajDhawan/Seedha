@@ -204,6 +204,18 @@ describe('ANL-1 queue: batched, retried, offline-safe', () => {
     expect(JSON.parse(store.m.get(QUEUE_KEY)!)).toEqual([]);
   });
 
+  it('a forced flush (launch, app back in front, sign-in) tries everything at once', async () => {
+    let online = false;
+    const sender = fakeSender({ sendTasks: async (rows) => (online ? (sender.sent.tasks.push(rows), 'ok') : 'retry') });
+    const q = new AnalyticsQueue({ store: memStore(), sender, now });
+    await q.enqueue({ kind: 'task', userId: UID, row: taskEndRow(meta(), result(), 0) });
+    expect(await q.flush()).toBe(1);
+    online = true;
+    expect(await q.flush()).toBe(1); // waiting for its back-off
+    expect(await q.flush(true)).toBe(0);
+    expect(sender.sent.tasks).toHaveLength(1);
+  });
+
   it('profile cannot be read (offline): nothing sent, retried later', async () => {
     const sender = fakeSender({ flagsValue: null });
     const q = new AnalyticsQueue({ store: memStore(), sender, now });
