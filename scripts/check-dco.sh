@@ -1,22 +1,29 @@
 #!/usr/bin/env bash
 # OSS-1: Developer Certificate of Origin check. Every commit in <base>..<head> (merge commits excluded) must
 # carry a "Signed-off-by: Name <email>" line whose email is the commit author's email (git commit -s adds it).
-# Bot commits (Dependabot, GitHub Actions) are exempt. Used by .github/workflows/ci.yml on pull requests;
-# run it yourself before opening a PR:  npm run check:dco -- origin/main HEAD
+# No commit is exempt by its author email alone (anyone can fake one). Only when CI runs it for the
+# maintainer's own pull request does it pass DCO_EXEMPT_EMAILS (comma-separated, from
+# .github/dco-exempt-authors on the target branch): commits authored by those addresses are skipped, every
+# other commit in that PR is still checked. Dependabot PRs are skipped by the workflow (verified PR author).
+# Run it yourself before opening a PR:  npm run check:dco -- origin/main HEAD
 set -euo pipefail
 base="${1:?usage: check-dco.sh <base-ref> <head-ref>}"
 head="${2:-HEAD}"
 
 fail=0
 count=0
+exempt=0
 while IFS= read -r sha; do
   [ -z "$sha" ] && continue
   count=$((count + 1))
   author_email=$(git log -1 --format='%ae' "$sha")
   subject=$(git log -1 --format='%s' "$sha")
-  case "$author_email" in
-    *'[bot]@users.noreply.github.com') continue ;;
-  esac
+  if [ -n "${DCO_EXEMPT_EMAILS:-}" ]; then
+    lower=$(printf '%s' "$author_email" | tr '[:upper:]' '[:lower:]')
+    case ",$(printf '%s' "$DCO_EXEMPT_EMAILS" | tr '[:upper:]' '[:lower:]')," in
+      *",$lower,"*) exempt=$((exempt + 1)); continue ;;
+    esac
+  fi
   # Trailers only (git interpret-trailers), so a quoted "Signed-off-by" in the message body does not count.
   signoffs=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha")
   if ! printf '%s\n' "$signoffs" | grep -qiF "<$author_email>"; then
@@ -37,4 +44,4 @@ See CONTRIBUTING.md.
 MSG
   exit 1
 fi
-echo "DCO: all $count commit(s) signed off (bots exempt)."
+echo "DCO: $count commit(s) checked, all signed off ($exempt by the maintainer's listed authors skipped)."
