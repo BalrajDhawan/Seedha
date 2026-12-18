@@ -137,6 +137,29 @@ describe('SAFE-1/2 decision helpers', () => {
     // Fix round 4b (review MUST-1): without a recipient, the question quotes the element and the word, neutrally.
     expect(describeGuardedAction(chat, { desc: 'Delete' }, 'delete', null, 'Delete the message')).toBe('tap “Delete” in WhatsApp (it mentions “delete”)');
   });
+  it('fix round 4c: unlabelled elements are described from screen facts; the AI\'s words stay outside the quotes', () => {
+    const privacy = {
+      ...chat,
+      pkg: 'com.whatsapp',
+      nodes: [
+        { i: 0, text: 'Privacy', cls: 'TextView', b: [0, 60, 1080, 160] as [number, number, number, number] },
+        { i: 1, text: 'Two-step verification', cls: 'TextView', b: [40, 600, 800, 700] as [number, number, number, number] },
+        { i: 2, cls: 'Switch', b: [900, 600, 1040, 700] as [number, number, number, number], f: 'c' },
+        { i: 3, cls: 'ImageView', b: [900, 1900, 1040, 2000] as [number, number, number, number], f: 'c' },
+      ],
+    };
+    const q1 = describeGuardedAction(privacy, privacy.nodes[2]!, 'sensitive', null, 'Go back to the main screen');
+    expect(q1).toBe('tap the switch next to “Two-step verification” in WhatsApp (the assistant says: Go back to the main screen)');
+    const q2 = describeGuardedAction(privacy, privacy.nodes[3]!, 'sensitive', null, 'Go back to the main screen');
+    expect(q2).toBe('tap an unlabelled icon on this screen in WhatsApp (the assistant says: Go back to the main screen)');
+    expect(q2).not.toContain('“Go back');
+  });
+  it('fix round 4c: send / call wording only for the element\'s own send / call label', () => {
+    const typed = { ...chat, nodes: chat.nodes.map((n) => (n.id === 'entry' ? { ...n, text: 'hello' } : n)) };
+    expect(describeGuardedAction(typed, { text: 'Share contact' }, 'message', 'Mom', 'x')).toBe('tap “Share contact” in WhatsApp (it mentions “share”)');
+    expect(describeGuardedAction(chat, { text: 'Call me tonight' }, 'call', 'Papa', 'x')).toBe('tap “Call me tonight” in WhatsApp (it mentions “call”)');
+    expect(describeGuardedAction(typed, { id: 'send_button', text: 'Send' }, 'message', 'Mom', 'x')).toBe('send "hello" to Mom on WhatsApp');
+  });
   it.each([
     [{ id: 'menuitem_delete', text: 'Delete for everyone' }, 'delete', '“Delete for everyone”'],
     [{ id: 'menuitem_clear_chat', text: 'Clear this chat' }, 'delete', '“Clear this chat”'],

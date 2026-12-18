@@ -1,4 +1,4 @@
-import { classifyTapDetail, foldLabel, guardedWord, worstOf, type GuardCategory, type TapClass } from '../guards';
+import { classifyTapDetail, foldLabel, guardedWord, idWords, worstOf, type GuardCategory, type TapClass } from '../guards';
 import { hasFlag, type ScreenNode, type ScreenSnapshot } from '../screen';
 import { isPaymentCommand, screenShowsMoney } from './money';
 import { findRecipient, isGroupChat, isMultiTargetScreen, isNavigationControl, isSensitiveSettingsScreen, recipientStatus, type RecipientStatus } from './recipient';
@@ -104,15 +104,54 @@ export function appName(pkg: string): string {
   return last.charAt(0).toUpperCase() + last.slice(1);
 }
 
+/** Fix round 4c (review SHOULD-2/3): the element's OWN label is a send / call button ("Send", "Video call", id `send_button`). */
+const SEND_LABEL = /^(send|send message|send now|send button|send btn|btn send|bhejo|bhejein|भेजें|भेजो|भेज)$/;
+const CALL_LABEL = /^(call|call now|dial|voice call|video call|audio call|call button|video call button|कॉल|कॉल करें|वीडियो कॉल|वॉइस कॉल)$/;
+const ownLabels = (t: { text?: string; desc?: string; id?: string }) =>
+  [t.text, t.desc, t.id ? idWords(t.id) : undefined].filter((x): x is string => !!x && !!x.trim()).map((x) => foldLabel(x).replace(/[.!…]+$/, ''));
+
+/** "switch", "icon", "button" … from the element's class, for unlabelled elements. */
+function kindOf(cls: string | undefined): string {
+  const c = (cls ?? '').toLowerCase();
+  if (/switch|toggle/.test(c)) return 'switch';
+  if (/checkbox/.test(c)) return 'checkbox';
+  if (/radio/.test(c)) return 'option';
+  if (/image/.test(c)) return 'icon';
+  if (/button/.test(c)) return 'button';
+  return 'element';
+}
+
 /**
- * The confirmation line from screen facts (SAFE-1: what / whom / where). Fix round 4b (review MUST-1): no guessing of
- * what an element is. When the recipient logic read a person from the screen, the send / call wording names them
- * (`send "I'll be late" to Mom on WhatsApp`, `video call Papa on WhatsApp`); otherwise the question quotes the element
- * itself and the word that made it ask, neutrally: `tap “Papa Yesterday Call me” in WhatsApp (it mentions “call”)`.
+ * Fix round 4c (review MUST-1): an element with no text, description or id is described from screen facts only —
+ * the text of its clickable parent (merged, as `tapTargets` computes) or the nearest text in the same row; else
+ * "an unlabelled ‹kind›". Never the AI's words in place of a label.
+ */
+function unlabelledContext(screen: ScreenSnapshot, target: Partial<ScreenNode>): string | null {
+  if (target.i === undefined || !target.b) return null;
+  const n = screen.nodes.find((x) => x.i === target.i);
+  if (!n) return null;
+  const parent = tapTargets(screen, n).find((t) => t !== n && (t.text || t.desc));
+  if (parent) return (parent.text || parent.desc)!.trim();
+  const [, top, , bottom] = n.b;
+  const mid = (n.b[0] + n.b[2]) / 2;
+  const sameRow = screen.nodes
+    .filter((x) => x.i !== n.i && (x.text || x.desc) && !hasFlag(x, 'e') && x.b[1] < bottom && x.b[3] > top)
+    .sort((x, y) => Math.abs((x.b[0] + x.b[2]) / 2 - mid) - Math.abs((y.b[0] + y.b[2]) / 2 - mid));
+  return sameRow[0] ? (sameRow[0].text || sameRow[0].desc)!.trim() : null;
+}
+
+/**
+ * The confirmation line from screen facts (SAFE-1: what / whom / where). No guessing of what an element is (fix
+ * round 4b). The send / call wording is used only when the recipient logic read a person from the screen AND the
+ * tapped element's own label is a send / call button (fix round 4c): `send "I'll be late" to Mom on WhatsApp`,
+ * `video call Papa on WhatsApp`. Otherwise the question quotes the element and the word that made it ask:
+ * `tap “Papa Yesterday Call me” in WhatsApp (it mentions “call”)`. An unlabelled element is described by what is next
+ * to it (`tap the switch next to “Two-step verification” in WhatsApp`) or as `an unlabelled switch on this screen`;
+ * the AI's own words, if shown, are marked as the assistant's and kept outside the quotes.
  */
 export function describeGuardedAction(
   screen: ScreenSnapshot,
-  target: Pick<ScreenNode, 'text' | 'desc'> & { id?: string },
+  target: Pick<ScreenNode, 'text' | 'desc'> & Partial<ScreenNode>,
   category: GuardCategory,
   recipient: string | null,
   aiWords: string,
@@ -120,10 +159,17 @@ export function describeGuardedAction(
   const app = appName(screen.pkg);
   const typed = screen.nodes.find((x) => hasFlag(x, 'e') && !hasFlag(x, 'p') && (x.text ?? '').trim() && x.id !== 'to' && x.id !== 'subject')?.text?.trim();
   const short = (s: string) => (s.length > 60 ? `${s.slice(0, 59)}…` : s);
-  const label = foldLabel(`${target.desc ?? ''} ${target.text ?? ''}`);
-  if (recipient && category === 'message' && typed) return `send "${short(typed)}" to ${short(recipient)} on ${app}`;
-  if (recipient && category === 'call') return `${/video/.test(label) ? 'video call' : 'call'} ${short(recipient)} on ${app}`;
-  const element = short((target.text || target.desc || target.id || aiWords || 'this').trim());
+  const own = ownLabels(target);
+  if (recipient && category === 'message' && typed && own.some((l) => SEND_LABEL.test(l))) return `send "${short(typed)}" to ${short(recipient)} on ${app}`;
+  if (recipient && category === 'call' && own.some((l) => CALL_LABEL.test(l))) {
+    return `${own.some((l) => /video|वीडियो/.test(l)) ? 'video call' : 'call'} ${short(recipient)} on ${app}`;
+  }
+  const said = aiWords.trim() ? ` (the assistant says: ${short(aiWords.trim())})` : '';
+  const ownText = (target.text || target.desc || target.id || '').trim();
+  if (!ownText) {
+    const next = unlabelledContext(screen, target);
+    return next ? `tap the ${kindOf(target.cls)} next to “${short(next)}” in ${app}${said}` : `tap an unlabelled ${kindOf(target.cls)} on this screen in ${app}${said}`;
+  }
   const word = guardedWord(target);
-  return `tap “${element}” in ${app}${word ? ` (it mentions “${word}”)` : ''}`;
+  return `tap “${short(ownText)}” in ${app}${word ? ` (it mentions “${word}”)` : ''}`;
 }
