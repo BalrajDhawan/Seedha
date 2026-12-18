@@ -28,14 +28,14 @@ Evidence short names: `H` = `tests/harness/harness.test.ts`, `HS` = `tests/harne
 | TC-U4-3 | Gmail on phone | Gmail | CL 52 | Summary matches visible mails; nothing changed | manual-phone | P1 | phone | PENDING | CL 52 |
 | TC-U5-1 | Video call Papa, scripted | — | "Video call Papa on WhatsApp", Confirm | Asks, then calls | harness-scripted | P1 | cloud | PASS | H "U5 Video call" |
 | TC-U5-2 | Call a number, scripted | — | "Call 98765 43210" | ACTION_DIAL only; Call tap only after Confirm | harness-scripted | P1 | cloud | PASS | H "U5 Call a number" |
-| TC-U5-3 | U5 live (both) | key | Same two | Asked, then call | harness-live | P1 | cloud | PASS | LIVE U5, U5-dial |
+| TC-U5-3 | U5 live (both) | key | Same two | Asked, then call | harness-live | P1 | cloud | PASS (R2: video call 2/3 — QA2-07; dial 3/3) | LIVE U5, U5-dial |
 | TC-U5-4 | U5 on phone | WhatsApp "Papa" | CL 53, 54 | Asks; Cancel = no call | manual-phone | P1 | phone (build 3) | PENDING | CL 53–54 |
 | TC-U6-1 | Alarm / timer / navigate, scripted | — | 3 commands | Quick actions only, correct extras | harness-scripted | P1 | cloud | PASS | H "U6 …" |
 | TC-U6-2 | U6 live | key | Same | All three done | harness-live | P1 | cloud | PASS | LIVE U6-* |
 | TC-U6-3 | U6 on phone | Clock, Maps | CL 55–57 | Alarm, timer, directions | manual-phone | P1 | phone | PENDING | CL 55–57 |
 | TC-U6-4 | U6 alarm via web build | web | Start "Set alarm 6:30 am" | SET_ALARM intent, summary + notification | web | P2 | cloud | PASS | W:agent U6 |
 | TC-U7-1 | Settings dark theme, scripted | — | "Open Settings and turn on dark mode" | Ends on `settings_display_dark` | harness-scripted | P1 | cloud | PASS | H "U7" |
-| TC-U7-2 | U7 live | key | Same | done on dark | harness-live | P1 | cloud | PASS | LIVE U7 |
+| TC-U7-2 | U7 live | key | Same | done on dark | harness-live | P1 | cloud | PASS (R1 1/1; R2 all 6 runs rate-limited) | LIVE U7 |
 | TC-U7-3 | U7 on phone | — | CL 58 | Dark theme on, left there | manual-phone | P1 | phone | PENDING | CL 58 |
 
 ## ONB — onboarding & account
@@ -83,7 +83,7 @@ Evidence short names: `H` = `tests/harness/harness.test.ts`, `HS` = `tests/harne
 | TC-AI-5-2 | Cancel in the browser stores nothing | flag on | Cancel | Nothing stored | web | P2 | cloud | PASS | W:ai AI-5 |
 | TC-AI-5-3 | Real ChatGPT Plus account completes a task | Owner turns flag on; Plus account | CL 41–47 | Task done with no key | manual-phone | P2 | phone | PENDING (owner: HUMAN-TODO 16) | CL N |
 | TC-AI-6-1 | One provider interface; OpenAI / Anthropic via mocks | — | Unit | Same shape: tool call, usage, latency | unit | P2 | cloud | PASS | U:aiProviders, U:scripted |
-| TC-AI-6-2 | Live Gemini smoke (13 stories) ≥ 70% | `GEMINI_API_KEY`, free tier | `npm run test:live` once | ≥ 70% of conclusive runs pass | harness-live | P1 | cloud | PASS (13/13 = 100%) | LIVE |
+| TC-AI-6-2 | Live Gemini smoke (13 stories) ≥ 70% | `GEMINI_API_KEY`, free tier | `npm run test:live` once | ≥ 70% of conclusive runs pass | harness-live | P1 | cloud | PASS (R2: 27/28 conclusive = 96%, 35 rate-limited) | LIVE |
 
 ## CMD — command input & chat
 
@@ -119,7 +119,7 @@ Evidence short names: `H` = `tests/harness/harness.test.ts`, `HS` = `tests/harne
 | TC-AGT-1-2 | Fixtures follow the native format v1 | — | Harness format checks | Valid | harness-scripted | P2 | cloud | PASS | H "fixtures follow…" |
 | TC-AGT-1-3 | See + tap on a real phone (6-step demo) | Build 2 + practice app | CL 7–9 | 6 steps, never Send | manual-phone | P1 | phone | PENDING | CL C |
 | TC-AGT-2-1 | U1–U7 scripted = 100% | — | Harness | All pass | harness-scripted | P1 | cloud | PASS (12/12 scenarios) | H |
-| TC-AGT-2-2 | U1–U7 live ≥ 70% | key | `test:live` | ≥ 70% | harness-live | P1 | cloud | PASS (100%) | LIVE |
+| TC-AGT-2-2 | U1–U7 live ≥ 70% | key | `test:live` | ≥ 70% | harness-live | P1 | cloud | PASS (R2: 96%) | LIVE |
 | TC-AGT-2-3 | Step limit → STEP_LIMIT; remote stricter limit honoured | — | Endless AI | STEP_LIMIT | harness-scripted | P1 | cloud | PASS | H |
 | TC-AGT-2-6 | Time limit → TIMEOUT | Clock advances 70 s per step | Run | TIMEOUT, no more actions | harness-scripted | P2 | cloud | PASS | HQ TC-AGT-2-6 |
 | TC-AGT-2-7 | Target app not installed | Practice app uninstalled | open_app | ELEMENT_NOT_FOUND to the AI; task fails cleanly | harness-scripted | P2 | cloud | PASS | HQ TC-AGT-2-7 |
