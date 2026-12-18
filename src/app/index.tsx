@@ -22,6 +22,7 @@ import { canStartAgentTask } from '../permissions/checklist';
 import { usePermissionStates } from '../permissions/usePermissionStates';
 import { useTheme } from '../ui/AppearanceProvider';
 import { Button } from '../ui/Button';
+import { takePendingLaunch, takePrefill } from '../voice/entry';
 import { askUri } from '../voice/launch';
 import { DEFAULT_VOICE_PREFS, loadVoicePrefs, type InputVia, type VoicePrefs } from '../voice/prefs';
 import { speakReply } from '../voice/speak';
@@ -41,11 +42,13 @@ const RECENT_TURNS = 5;
 
 export default function Home() {
   const { ui, colors, prefs } = useTheme();
-  const params = useLocalSearchParams<{ command?: string; listen?: string }>();
+  // Only `listen` / `prefill` nonces arrive as route parameters; what they mean is kept in memory by the
+  // app itself (src/voice/entry.ts), so a link from another app cannot fill the box or start listening.
+  const params = useLocalSearchParams<{ listen?: string; prefill?: string }>();
   const { states } = usePermissionStates();
   const start = canStartAgentTask(states);
   const enabled = start.ok;
-  const [command, setCommand] = useState(typeof params.command === 'string' ? params.command : '');
+  const [command, setCommand] = useState('');
   const [notice, setNotice] = useState('');
   const [running, setRunning] = useState(false);
   const runningRef = useRef(false);
@@ -59,6 +62,12 @@ export default function Home() {
   const lastVia = useRef<InputVia>('text');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [showAll, setShowAll] = useState(false);
+  /** Any action kind set to Fully automatic (Settings → Safety): spoken commands then wait for Start. */
+  const [anyAuto, setAnyAuto] = useState(false);
+  /** Where the current listening started: the mic button, the app's own shortcut / notification, or long-press home. */
+  const listenSource = useRef<'button' | 'voice' | 'assist'>('button');
+  /** CMD-2 (QUESTIONS 18b, owner-agreed): "Heard: … [Start] [Cancel]" before a spoken command runs. */
+  const [heard, setHeard] = useState<string | null>(null);
   const ai = useAiConnection();
 
   /** Time the chat was last refreshed (a question older than 30 minutes no longer waits). */
@@ -70,18 +79,22 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       void loadVoicePrefs(AsyncStorage).then(setVoicePrefs);
+      void loadSafetySettings(AsyncStorage).then((x) => setAnyAuto(Object.values(x.levels).includes('auto')));
       setClock(Date.now());
     }, []),
   );
   const aiLabel = ai.settings.provider ? PROVIDERS[ai.settings.provider].label : null;
   const question = pendingQuestion(history, clock, dismissed);
 
-  // A sample command picked on the tutorial screen arrives as a route param: put it in the box.
-  const [seenParam, setSeenParam] = useState(params.command);
-  if (params.command !== seenParam) {
-    setSeenParam(params.command);
-    if (typeof params.command === 'string') setCommand(params.command);
-  }
+  // A sample command picked on the tutorial screen (kept in memory by the app, never a link parameter).
+  const seenPrefill = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const p = params.prefill;
+    if (typeof p !== 'string' || p === seenPrefill.current) return;
+    seenPrefill.current = p;
+    const text = takePrefill();
+    if (text) void Promise.resolve().then(() => setCommand(text));
+  }, [params.prefill]);
 
   /** A message for the user; read aloud too when the command was spoken (CMD-3). */
   const tell = (text: string, via: InputVia) => {
@@ -97,7 +110,8 @@ export default function Home() {
     if (!start.ok) return tell(start.message, via);
     if (!text) return tell('Type or say what you want first.', via);
     if (runningRef.current) return;
-    const plan = planRun(text, question);
+    // The clock is read now (review M6-round1 SHOULD-5): a question older than 30 minutes no longer waits.
+    const plan = planRun(text, pendingQuestion(history, Date.now(), dismissed));
     void (async () => {
       const active = await ai.active();
       if (!active) return tell('Connect an AI first: Settings → AI connection.', via);
@@ -112,6 +126,7 @@ export default function Home() {
         const r = await runTask({
           command: plan.command,
           clarifications: plan.clarifications,
+          alreadyDone: plan.alreadyDone,
           // SAFE-1: the user's levels (Settings → Safety); Ask first if never set.
           safety: await loadSafetySettings(AsyncStorage),
           device: createNativeDevice(),
@@ -125,7 +140,11 @@ export default function Home() {
         });
         setResult(r);
         setStatus('');
-        setHistory(await addToHistory(AsyncStorage, text, r, Date.now(), { via, answerTo: plan.answerTo, task: plan.task }));
+        setHistory(await addToHistory(AsyncStorage, text, r, Date.now(), {
+          via,
+          answerTo: plan.answerTo,
+          task: { ...plan.task, done: [...plan.alreadyDone, ...(r.guardedDone ?? [])] },
+        }));
         setDismissed(null);
         setClock(Date.now());
         setCommand('');
@@ -141,12 +160,33 @@ export default function Home() {
 
   const voice = useVoiceInput({
     language: voicePrefs.language,
-    onStart: () => setNotice(''),
+    busy: running,
+    onStart: () => {
+      setNotice('');
+      setHeard(null);
+    },
     onFinal: (text) => {
       setCommand(text);
-      send(text, 'voice');
+      // Long-press home (cannot be proven to come from the user) and Fully automatic mode: the user taps
+      // Start first, so a misheard name or a voice from another app never runs by itself.
+      if (listenSource.current === 'assist' || anyAuto) {
+        setHeard(text);
+        speakReply(`I heard: ${text}. Tap Start to go ahead.`, 'voice', voicePrefs);
+      } else {
+        send(text, 'voice');
+      }
+      listenSource.current = 'button';
     },
   });
+
+  const micPressIn = () => {
+    listenSource.current = 'button';
+    voice.pressIn();
+  };
+  const micPress = () => {
+    listenSource.current = 'button';
+    voice.press();
+  };
 
   // CMD-4: the home-screen shortcut, "Ask" notification or long-press home opened the app.
   const seenListen = useRef<string | undefined>(undefined);
@@ -154,7 +194,13 @@ export default function Home() {
     const l = params.listen;
     if (typeof l !== 'string' || l === seenListen.current) return;
     seenListen.current = l;
-    if (l.startsWith('voice-')) voice.listenNow();
+    // Only a launch the app verified itself (its own shortcut / notification / assist hand-off with the
+    // per-install token) may listen; a link from anywhere else only opens the chat (review M6-round1 MUST-1).
+    const kind = takePendingLaunch();
+    if ((kind === 'voice' || kind === 'assist') && !runningRef.current) {
+      listenSource.current = kind;
+      voice.listenNow();
+    }
     // A question asked after a spoken command is answered by voice: don't pop the keyboard up.
     else if (!(question && lastVia.current === 'voice')) inputRef.current?.focus();
   }, [params.listen, voice, question]);
@@ -200,9 +246,9 @@ export default function Home() {
   const listening = voice.phase !== 'idle';
   const micButton = (
     <Pressable
-      onPressIn={voice.pressIn}
+      onPressIn={micPressIn}
       onPressOut={voice.pressOut}
-      onPress={voice.press}
+      onPress={micPress}
       disabled={running}
       accessibilityRole="button"
       accessibilityLabel={listening ? 'Listening. Tap to stop.' : 'Speak a command. Tap to talk, or hold while you speak.'}
@@ -328,6 +374,24 @@ export default function Home() {
             {textBox}
             {micButton}
           </>
+        )}
+        {heard !== null && !listening && (
+          <View style={[ui.card, { borderWidth: 2, borderColor: colors.primary }]} testID="heard-card">
+            <Text style={ui.body} testID="heard-text">
+              Heard: {heard}
+            </Text>
+            <Button
+              title="Start"
+              onPress={() => {
+                const text = heard;
+                setHeard(null);
+                send(text, 'voice');
+              }}
+              disabled={running}
+              testID="heard-start"
+            />
+            <Button title="Cancel" secondary onPress={() => setHeard(null)} testID="heard-cancel" />
+          </View>
         )}
         {listening && !!voice.partial && (
           <Text style={ui.body} testID="voice-partial" accessibilityLiveRegion="polite">

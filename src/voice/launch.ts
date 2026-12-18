@@ -3,9 +3,11 @@ import { brand } from '../brand';
 import { nativeAgent } from '../native/agent';
 
 /**
- * CMD-4 quick launch. Every entry point opens the app on ONE deep link, `<scheme>://ask` (the
- * keyboard) or `<scheme>://ask?voice=1` (listening at once); the native side refuses any other link
- * (LaunchLogic.kt). The route `/ask` (src/app/ask.tsx) forwards to home with `listen` set.
+ * CMD-4 quick launch. Every entry point the app builds opens it on ONE deep link: `<scheme>://ask`
+ * (the keyboard) or `<scheme>://ask?voice=1&t=<token>` (listening at once). The token is the native
+ * per-install secret (LaunchToken.kt); the native side only BUILDS such links (LaunchLogic.kt). Links
+ * arriving from other apps or web pages are checked in JS (src/voice/entry.ts, src/app/ask.tsx):
+ * without the token they only open the chat with the keyboard — never listen, never run.
  *  - long-press the app icon: "Speak a command" / "Type a command" (dynamic shortcuts, set at launch);
  *  - "Add to home screen" (Settings → Voice and quick launch): a pinned "Ask <app>" shortcut;
  *  - optional notification "Ask <app>" (off by default; Settings → Voice and quick launch);
@@ -13,7 +15,9 @@ import { nativeAgent } from '../native/agent';
  *    let apps ask for this role, so the settings screen links to the phone's own setting.
  * Labels use the brand name from src/brand.ts — never hard-coded.
  */
-export const askUri = (voice: boolean): string => `${brand.scheme}://ask${voice ? '?voice=1' : ''}`;
+/** The app's own links. A listening link carries the per-install token. */
+export const askUri = (voice: boolean, token: string = nativeAgent.getLaunchToken()): string =>
+  `${brand.scheme}://ask${voice ? `?voice=1&t=${token}` : ''}`;
 
 export const askLabel = (): string => `Ask ${brand.displayName}`;
 

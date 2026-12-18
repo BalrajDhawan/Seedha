@@ -46,6 +46,8 @@ export type PlannedRun = {
   /** The task's first command (what the agent is doing). */
   command: string;
   clarifications: Clarification[];
+  /** Sends / calls / deletes already done in this task before the question (never repeated). */
+  alreadyDone: string[];
   /** Saved with the result so a later answer can continue it. */
   task: { command: string; clarifications: Clarification[] };
   /** Set when the message answers a question. */
@@ -56,13 +58,13 @@ export type PlannedRun = {
 export function planRun(text: string, question: HistoryItem | null): PlannedRun {
   const answer = text.trim();
   if (question) {
-    const prior = question.task ?? { command: question.command, clarifications: [] };
+    const prior: { command: string; clarifications: Clarification[]; done?: string[] } = question.task ?? { command: question.command, clarifications: [] };
     if (prior.clarifications.length < MAX_CLARIFICATIONS) {
       const clarifications = [...prior.clarifications, { question: question.summary, answer }];
-      return { command: prior.command, clarifications, task: { command: prior.command, clarifications }, answerTo: question.id };
+      return { command: prior.command, clarifications, alreadyDone: prior.done ?? [], task: { command: prior.command, clarifications }, answerTo: question.id };
     }
   }
-  return { command: answer, clarifications: [], task: { command: answer, clarifications: [] } };
+  return { command: answer, clarifications: [], alreadyDone: [], task: { command: answer, clarifications: [] } };
 }
 
 export const statusWord = (s: HistoryItem['status']) =>

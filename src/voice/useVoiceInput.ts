@@ -31,7 +31,7 @@ export type VoiceInput = {
   cancel: () => void;
 };
 
-export function useVoiceInput(opts: { language: string; onFinal: (text: string) => void; onStart?: () => void }): VoiceInput {
+export function useVoiceInput(opts: { language: string; onFinal: (text: string) => void; onStart?: () => void; busy?: boolean }): VoiceInput {
   const [state, setStateRaw] = useState<MicState>(MIC_IDLE);
   const stateRef = useRef<MicState>(MIC_IDLE);
   const [partial, setPartial] = useState('');
@@ -110,7 +110,11 @@ export function useVoiceInput(opts: { language: string; onFinal: (text: string) 
   const pressIn = useCallback(() => {
     gesture.current.hadPressIn = true;
     const r = micPressIn(stateRef.current, Date.now());
-    if (r.effect === 'start') return void begin(r.state);
+    if (r.effect === 'start') {
+      // Review M6-round1 SHOULD-7: never listen while a task runs (the answer would be dropped).
+      if (optsRef.current.busy) return;
+      return void begin(r.state);
+    }
     setState(r.state);
     if (r.effect === 'stop') nativeAgent.stopListening();
   }, [begin]);
@@ -129,7 +133,7 @@ export function useVoiceInput(opts: { language: string; onFinal: (text: string) 
     if (handled) return;
     // A whole tap at once: start listening (tap mode), or stop if already listening.
     const s = stateRef.current;
-    if (s.phase === 'idle') return void begin({ phase: 'listening', mode: 'tap', pressedAt: Date.now() - HOLD_MS });
+    if (s.phase === 'idle') return void (optsRef.current.busy ? undefined : begin({ phase: 'listening', mode: 'tap', pressedAt: Date.now() - HOLD_MS }));
     if (s.phase === 'listening') {
       setState({ ...s, phase: 'processing' });
       nativeAgent.stopListening();
@@ -137,7 +141,7 @@ export function useVoiceInput(opts: { language: string; onFinal: (text: string) 
   }, [begin]);
 
   const listenNow = useCallback(() => {
-    if (stateRef.current.phase !== 'idle') return;
+    if (stateRef.current.phase !== 'idle' || optsRef.current.busy) return;
     void begin({ phase: 'listening', mode: 'tap', pressedAt: Date.now() - HOLD_MS });
   }, [begin]);
 

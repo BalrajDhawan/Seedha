@@ -38,6 +38,8 @@ export type RunTaskOptions = {
   command: string;
   /** CMD-5: earlier questions of this task and the user's answers (from the chat). */
   clarifications?: readonly Clarification[];
+  /** CMD-5: sends / calls / deletes already done earlier in this task (never repeated). */
+  alreadyDone?: readonly string[];
   /**
    * CMD-5: called when the task ends with a question (the chat shows it and waits for the answer).
    * The home screen brings the app to the front here, so the user sees the question.
@@ -169,6 +171,7 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
     result = await runAgent({
       command: o.command,
       clarifications: o.clarifications,
+      alreadyDone: o.alreadyDone,
       device: o.device,
       provider: o.ai.provider,
       model: o.ai.model,

@@ -93,7 +93,12 @@ export function containsCardNumber(text: string): boolean {
  */
 export function asksForSecret(text: string): boolean {
   const f = foldLabel(text);
-  return STRICT_PIN.test(f) || SECRET_FIELD.test(f.replace(POSTAL_PIN, ' '));
+  return (
+    STRICT_PIN.test(f) ||
+    SECRET_FIELD.test(f.replace(POSTAL_PIN, ' ')) ||
+    // Review M6-round1 SHOULD-4: "the code", "the 6 digit number from the SMS", "the verification number".
+    /\b(code|codes|secret|passphrase)\b|\b\d+[ -]?digits?\b|\b(number|digits)\b.{0,30}\b(sms|text message|message|sent to you|received|you got)\b|\bverification number\b|कोड/.test(f.replace(POSTAL_PIN, ' '))
+  );
 }
 
 /**

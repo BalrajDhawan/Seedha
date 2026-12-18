@@ -105,5 +105,11 @@ export function textsShowMoney(texts: readonly string[]): boolean {
  * question is never put to the user; the task stops with PAYMENT_TASK_MESSAGE (payments paused).
  */
 export function isMoneyQuestion(question: string): boolean {
-  return isPaymentCommand(question) || /\b(money|cash|amount|amounts|paisa|paise|price|cost|fee|fees|charge|charges)\b|पैसे|रकम|राशि/.test(foldLabel(question));
+  const f = foldLabel(question);
+  return (
+    isPaymentCommand(question) ||
+    /\b(money|cash|amount|amounts|paisa|paise|price|cost|fee|fees|charge|charges)\b|पैसे|रकम|राशि|कितने पैसे|कितना भेज/.test(f) ||
+    // Review M6-round1 SHOULD-4: "Kitna bhejna hai?", "kitne de du?".
+    /\bkitn[aei]\b.{0,20}\b(bhej\w*|de|dena|dun|du|doon|paise|rupay\w*|pay)\b/.test(f)
+  );
 }
