@@ -1,4 +1,5 @@
 import type { PhoneAgentCoreNative } from '../../modules/seedha-agent/src/PhoneAgentCore.types';
+import { beginBusy } from '../agent/busy';
 import { log } from './log';
 
 /**
@@ -84,6 +85,8 @@ export async function runJsLoopTest(
     setTimeoutTicks += 1;
   }, intervalMs);
 
+  // UPD-1: a background test counts as a task — no update restart until it ends.
+  const endBusy = beginBusy();
   mod.clearStop();
   mod.startForeground('Background test (JS loop) running…');
   mod.showPill('JS loop test · starting');
@@ -111,6 +114,7 @@ export async function runJsLoopTest(
       opts.onProgress?.(secs);
     }
   } finally {
+    endBusy();
     clearInterval(timer);
     mod.hidePill();
     mod.stopForeground();
@@ -137,7 +141,13 @@ export function runNativeLoopTest(
   const durationMs = opts.durationMs ?? AGT9_DURATION_MS;
   const intervalMs = opts.intervalMs ?? AGT9_INTERVAL_MS;
   return new Promise((resolve) => {
+    // UPD-1: busy until the native loop reports back (a restart would lose its result event).
+    const endBusy = beginBusy();
+    // If the event never comes (the app was killed and restarted), don't hold updates back for ever.
+    const safety = setTimeout(endBusy, durationMs + 60_000);
     const sub = mod.addListener('onNativeLoopFinished', (e) => {
+      clearTimeout(safety);
+      endBusy();
       sub.remove();
       mod.hidePill();
       const result = JSON.parse(e.result) as LoopTestResult;
