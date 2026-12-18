@@ -1,4 +1,4 @@
-import { scrubBreadcrumb, scrubEvent, scrubText, stripUrl } from '../../src/crash/scrub';
+import { scrubBreadcrumb, scrubEvent, scrubRoute, scrubText, stripUrl } from '../../src/crash/scrub';
 import { sentryDsn, sentryOptions } from '../../src/crash/sentry';
 
 /** ANL-3: crash reports leave the phone without screen text, commands, keys, names, codes or money. */
@@ -18,8 +18,16 @@ describe('scrubText', () => {
     ['Typing for Mom failed: tell Rahul I will be late', 'Typing for … failed: … will be …'],
     ['भेजो मम्मी को', '…'],
     ['Test crash from the Debug screen for Rahul Sharma, code 482913', 'Test crash from the Debug screen for …, code #'],
-    ['AgentError: runAgent failed in a.b.c (AI_NETWORK)', 'AgentError: runAgent failed in a.b.c (AI_NETWORK)'],
-    [`GET https://generativelanguage.googleapis.com/v1beta/models/x:generate?key=${GEMINI_KEY}`, 'GET https://generativelanguage.googleapis.com/v#beta/models/x:generate'],
+    ['AgentError: runAgent failed in a.b.c (AI_NETWORK)', 'AgentError: … failed in … (AI_NETWORK)'],
+    // Review M7-round1 SHOULD-1: CamelCase, dotted, underscore and file-name tokens never pass.
+    ['Failed to send to McKenzie and DeSouza', 'Failed to send to … and …'],
+    ['RahulSharma not found', '… not found'],
+    ['TypeError: rahul.sharma is not a function', 'TypeError: … is not a function'],
+    ['cannot open Rahul_Sharma_resume.pdf for rahul_s and Rahul$Sharma', 'cannot open … for … and …'],
+    ['java.lang.IllegalStateException: bad state', 'java.lang.IllegalStateException: … state'],
+    ['see https://example.com/u/MomPhone/RahulSharma now', '… https://example.com/… …'],
+    ['open https://example.com/reset/abcdefTOKENxyz/confirm', 'open https://example.com/…'],
+    [`GET https://generativelanguage.googleapis.com/v1beta/models/x:generate?key=${GEMINI_KEY}`, 'GET https://generativelanguage.googleapis.com/…'],
     ['Total 1,299.00 INR', '[removed]'],
   ])('%s', (input, out) => {
     expect(scrubText(input)).toBe(out);
@@ -31,9 +39,13 @@ describe('scrubText', () => {
   });
 
   it('URLs keep only scheme, host and path', () => {
-    expect(stripUrl('https://api.openai.com/v1/responses?token=abc#frag')).toBe('https://api.openai.com/v#/responses');
+    expect(stripUrl('https://api.openai.com/v1/responses?token=abc#frag')).toBe('https://api.openai.com/…');
+    expect(stripUrl('https://api.openai.com/')).toBe('https://api.openai.com');
     expect(stripUrl('phoneagent://ask?voice=1&prefill=Call%20Mom')).toBe('phoneagent://ask');
     expect(stripUrl('/usage?x=1')).toBe('/usage');
+    expect(scrubRoute('/legal/privacy')).toBe('/legal/privacy');
+    expect(scrubRoute('/x/Rahul')).toBe('/…');
+    expect(scrubRoute('/ai-help/gemini?x=1')).toBe('/ai-help/gemini');
   });
 });
 
@@ -80,7 +92,7 @@ describe('scrubEvent (Sentry beforeSend)', () => {
   it('removes user, extra data, request bodies / headers / cookies, local variables', () => {
     expect(out.user).toBeUndefined();
     expect(out.extra).toBeUndefined();
-    expect(out.request).toEqual({ url: 'https://x.test/a', method: 'POST' });
+    expect(out.request).toEqual({ url: 'https://x.test/…', method: 'POST' });
     expect(json).not.toContain('vars');
     expect(json).not.toContain('cookies');
   });
@@ -105,7 +117,7 @@ describe('scrubEvent (Sentry beforeSend)', () => {
   it('breadcrumbs: console, touch and input dropped; navigation and HTTP without query strings or bodies', () => {
     expect(out.breadcrumbs).toEqual([
       { category: 'navigation', data: { from: '/', to: '/usage' } },
-      { category: 'fetch', type: 'http', data: { method: 'POST', url: 'https://generativelanguage.googleapis.com/v#beta/m:gen', status_code: 200 } },
+      { category: 'fetch', type: 'http', data: { method: 'POST', url: 'https://generativelanguage.googleapis.com/…', status_code: 200 } },
     ]);
     expect(scrubBreadcrumb({ category: 'console', message: 'x' })).toBeNull();
     expect(scrubBreadcrumb('nonsense')).toBeNull();
@@ -143,5 +155,13 @@ describe('Sentry setup', () => {
     expect(scrubbed.message).toBe('OTP #');
     expect(scrubbed.user).toBeUndefined();
     expect(o.beforeBreadcrumb!({ category: 'console', message: 'Mom' }, {})).toBeNull();
+  });
+
+  it('QUESTIONS 22: nothing is sent while analytics is switched off', () => {
+    let on = false;
+    const o = sentryOptions('https://abc@o1.ingest.sentry.io/1', () => on);
+    expect(o.beforeSend!({ message: 'x' } as never, {} as never)).toBeNull();
+    on = true;
+    expect(o.beforeSend!({ message: 'x' } as never, {} as never)).not.toBeNull();
   });
 });

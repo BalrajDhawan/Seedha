@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { getSupabase } from '../backend/supabase';
-import { sendTestCrash } from '../crash/sentry';
+import { sendNativeTestCrash, sendTestCrash } from '../crash/sentry';
 import { buildInfo } from '../config/build';
 import {
   readSavedNativeResult,
@@ -180,8 +180,16 @@ function DebugInner() {
       <Button
         title="Send a test crash report (Sentry)"
         secondary
-        onPress={() => setMessage(sendTestCrash() ? 'Test crash sent. It should arrive in Sentry without the name or code in it.' : 'Crash reporting is off in this build (no Sentry DSN).')}
+        onPress={() => setMessage(sendTestCrash() ? 'Test crash sent. It should arrive in Sentry without the name or code in it.' : 'Crash reporting is off in this build (no Sentry DSN, or consent not given).')}
         testID="test-crash"
+      />
+      <Button
+        title="Native test crash (closes the app)"
+        secondary
+        onPress={() => {
+          if (!sendNativeTestCrash()) setMessage('Crash reporting is off in this build (no Sentry DSN, or consent not given).');
+        }}
+        testID="native-test-crash"
       />
 
       <Text style={ui.h2}>Live log</Text>

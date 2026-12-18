@@ -75,12 +75,33 @@ export function appPackagesTouched(r: Pick<TaskResult, 'steps' | 'finalPkg'>, ow
 // Kannada, Malayalam, Arabic-Indic, Extended Arabic-Indic, full-width).
 const DIGIT = /[0-9०-९੦-੯૦-૯০-৯௦-௯౦-౯೦-೯൦-൯٠-٩۰-۹０-９]/g;
 const ADDRESS = /[^\s@]+@[^\s@]+/g;
+/** "ravi.k at gmail dot com" — an address spelled out. */
+const SPOKEN_ADDRESS = /[^\s]+\s+at\s+[^\s]+(?:\s+dot\s+[^\s]+)+/gi;
+/**
+ * A command that mentions a secret is never shared, whatever else it says (review M7-round1 SHOULD-3,
+ * same spirit as SAFE-4): passwords, PINs, OTPs / codes, CVV, card / account numbers.
+ */
+const SECRET_WORDS =
+  /\b(pass ?words?|passcodes?|pins?|m-?pin|otps?|one[- ]time|codes?|cvv|cvc|verification|secret|security (?:question|answer)|card number|account number|ifsc|aadhaa?r|pan number)\b|पासवर्ड|पिन|ओटीपी|कोड|सीवीवी/i;
+/** Number words (English, Hinglish, Hindi): turned into # like digits. "do" / "teen" / "char" are left (ordinary words too). */
+const NUMBER_WORD =
+  /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|lakhs|crore|crores|million|billion|ek|paanch|panch|chhe|chhah|saat|aath|nau|das|sau|hazaar|hazar|shunya)\b|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|सौ|हज़ार|हजार|लाख|करोड़|शून्य/gi;
 
-/** "Help improve" command text: numbers → #, e-mail / UPI-style addresses → [address], keys redacted. */
+/**
+ * "Help improve" command text. Names and the words of a message stay (that is what the user agreed to
+ * share — the Settings switch and the privacy policy say so). Removed: numbers in digits or words → #,
+ * e-mail / UPI-style / spelled-out addresses → [address], keys. Never sent at all: payment commands and
+ * commands that mention a secret.
+ */
 export function scrubCommandText(command: string): string | null {
   const c = command.trim();
-  if (!c || isPaymentCommand(c)) return null;
-  const out = redact(c).replace(ADDRESS, '[address]').replace(DIGIT, '#').replace(/#(?:[\s.,:/-]*#)+/g, '#');
+  if (!c || isPaymentCommand(c) || SECRET_WORDS.test(c)) return null;
+  const out = redact(c)
+    .replace(ADDRESS, '[address]')
+    .replace(SPOKEN_ADDRESS, '[address]')
+    .replace(DIGIT, '#')
+    .replace(NUMBER_WORD, '#')
+    .replace(/#(?:[\s.,:/-]*#)+/g, '#');
   return out.slice(0, 1000);
 }
 

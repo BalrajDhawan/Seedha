@@ -1,7 +1,7 @@
 import { sanitizeConfig } from '../../src/config/remoteConfig';
 import { REMOTE_CONFIG_DEFAULTS } from '../../src/config/remoteConfigDefaults';
 import { DEFAULT_PRICE_TABLE, estimateCost, formatEstimate, sanitizePriceTable } from '../../src/usage/prices';
-import { addTask, dayKey, emptyBook, KEEP_DAYS, loadUsage, recordTaskUsage, sumCosts, summarize, USAGE_KEY } from '../../src/usage/store';
+import { addTask, clearUsage, dayKey, emptyBook, KEEP_DAYS, loadUsage, recordTaskUsage, sumCosts, summarize, USAGE_KEY } from '../../src/usage/store';
 import type { AiCallRecord, TaskResult } from '../../src/agent/loop';
 
 /** USE-1 / USE-2: the phone's usage book, the validated price table and the cost estimate. */
@@ -32,6 +32,9 @@ describe('price table (remote config, validated, with defaults)', () => {
       providers: { openai: { default: { input: 0.5, output: 4 }, models: { 'gpt-5.6-terra': { input: 2, output: 8 } } }, mistral: { default: { input: 0.2, output: 0.6 } } },
     });
     expect(t.asOf).toBe('2026-12');
+    expect(DEFAULT_PRICE_TABLE.note).toMatch(/not verified/);
+    expect(sanitizePriceTable({ note: 'Rough estimates, not verified' }).note).toBe('Rough estimates, not verified');
+    expect(sanitizePriceTable({ note: 'x'.repeat(500) }).note).toBe(DEFAULT_PRICE_TABLE.note);
     expect(t.providers.openai!.default).toEqual({ input: 0.5, output: 4 });
     expect(t.providers.openai!.models['gpt-5.6-terra']).toEqual({ input: 2, output: 8 });
     expect(t.providers.gemini!.default).toEqual({ input: 0.1, output: 0.4 });
@@ -144,5 +147,12 @@ describe('usage book (USE-1 totals per task, USE-2 periods)', () => {
     expect(await loadUsage(store)).toEqual(emptyBook());
     const broken = { getItem: async () => null, setItem: async () => Promise.reject(new Error('disk full')) };
     await expect(recordTaskUsage(broken, result('done', []), { provider: 'g', model: 'g' })).resolves.toBeUndefined();
+  });
+
+  it('cleared on sign-out (the next account starts from zero)', async () => {
+    const store = memStore();
+    await recordTaskUsage(store, result('done', []), { provider: 'gemini', model: 'g' }, NOON);
+    await clearUsage(store);
+    expect(await loadUsage(store)).toEqual(emptyBook());
   });
 });

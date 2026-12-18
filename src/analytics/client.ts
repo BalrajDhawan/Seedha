@@ -97,6 +97,11 @@ export function startAnalytics(): () => void {
   };
 }
 
+/** False when the signed-in account has analytics switched off (crash reports honour it too, QUESTIONS 22). */
+export function analyticsAllowed(): boolean {
+  return flagsCache?.analyticsEnabled !== false;
+}
+
 /** Called after the user changes "Help improve" (or analytics) so the next task uses the new choice. */
 export function setAnalyticsFlags(flags: Partial<Flags>): void {
   flagsCache = { analyticsEnabled: true, shareCommandText: false, ...(flagsCache ?? {}), ...flags };

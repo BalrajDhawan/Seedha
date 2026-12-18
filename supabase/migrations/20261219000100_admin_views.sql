@@ -32,7 +32,7 @@ from public.tasks t
 group by t.user_id
 order by tasks_30d desc, tasks_all_time desc;
 
--- Success rate per day: done / finished (running tasks are left out).
+-- Success rate per day: done / finished (running tasks are left out; old ones are counted as never_finished).
 create or replace view admin.success_rate_daily as
 select (t.started_at at time zone 'utc')::date as day,
        count(*) filter (where t.status <> 'running') as finished,
@@ -40,6 +40,8 @@ select (t.started_at at time zone 'utc')::date as day,
        count(*) filter (where t.status = 'failed') as failed,
        count(*) filter (where t.status = 'cancelled') as cancelled,
        count(*) filter (where t.status = 'needs_user') as asked_user,
+       -- Never finished: the app was killed, or analytics was switched off mid-task (the end row is then skipped).
+       count(*) filter (where t.status = 'running' and t.started_at < now() - interval '1 hour') as never_finished,
        round(100.0 * count(*) filter (where t.status = 'done') / nullif(count(*) filter (where t.status <> 'running'), 0), 1) as success_pct
 from public.tasks t
 group by 1

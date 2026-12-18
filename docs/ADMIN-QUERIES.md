@@ -18,7 +18,7 @@ installed. Users who switched analytics off are not counted from then on. All ti
 |---|---|---|
 | `admin.daily_active_users` | How many people used it each day? | `day`, `active_users` (ran ≥ 1 task), `tasks` |
 | `admin.tasks_per_user` | Who uses it a lot, who tried once? | `user_id` (random id, not a name), `tasks_all_time`, `tasks_30d`, `done_all_time`, first / last task time |
-| `admin.success_rate_daily` | Does it work? | `day`, `finished`, `done`, `failed`, `cancelled`, `asked_user`, `success_pct` (done ÷ finished) |
+| `admin.success_rate_daily` | Does it work? | `day`, `finished`, `done`, `failed`, `cancelled`, `asked_user`, `never_finished` (still "running" after an hour), `success_pct` (done ÷ finished) |
 | `admin.tokens_daily` | How much AI is used (and roughly what users pay their AI provider)? | `day`, `provider`, `model`, `ai_calls`, `input_tokens`, `output_tokens`, `avg_latency_ms` |
 | `admin.top_failing_apps_30d` | Which apps does the agent struggle with? | `app_package` (e.g. `com.whatsapp`), `failed_tasks`, `tasks`, `failed_pct`, `top_reason` |
 | `admin.failure_categories_30d` | Why do tasks fail? | `failure_category` (see below), `tasks` |
@@ -35,6 +35,8 @@ phones that don't need it, and "finished setup" includes people who pressed "Ski
 `AI_RATE_LIMIT` (AI busy), `AI_NETWORK` (no internet), `STEP_LIMIT` / `TIMEOUT` (gave up), `BLOCKED_APP`
 (password, payment or switched-off app), `BLOCKED_ACTION` (payments paused, money on screen, kill switch),
 `USER_CANCELLED` (STOP / Cancel), `ELEMENT_NOT_FOUND`, `UNKNOWN`.
+
+**Tasks that stay "running":** a task first writes a "running" row and replaces it when it ends. If the app is killed mid-task, or the person switches analytics off before the task ends (the server then skips the end row), the row stays "running" for ever. The views leave running rows out of success rates and count old ones as `never_finished`; DAU and tasks-per-user still count them as tasks started.
 
 ## What is (and is not) in there
 - Per task: start / end time, outcome, failure category, steps, duration, tokens, AI provider and model, the

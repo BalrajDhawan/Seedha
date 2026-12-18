@@ -7,7 +7,7 @@
 |---|---|---|
 | Type-check | `npx tsc --noEmit` | — |
 | Lint | `npm run lint` (ESLint, 0 warnings allowed) | — |
-| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M7 round 1: 1,481 unit + 208 harness, incl. the shared tables; M6: `tests/unit/voiceChat.test.ts`, `tests/harness/voiceChat.test.ts`; M7: `tests/unit/{usage,analytics,crash}.test.ts`, `tests/harness/usage.test.ts`) |
+| Unit + harness | `npm test` (Jest projects `unit` and `harness`) | see STATUS for the current count (M7 round 2: 1,500 unit + 208 harness, incl. the shared tables; M6: `tests/unit/voiceChat.test.ts`, `tests/harness/voiceChat.test.ts`; M7: `tests/unit/{usage,analytics,crash}.test.ts`, `tests/harness/usage.test.ts`) |
 | Live AI (opt-in) | `npm run test:live` (needs `GEMINI_API_KEY`; see below) | 3 + 14 (13 stories incl. the two CMD-5 steps + pass-rate check) |
 | Web UI | `npm run test:web` (exports the web build, serves it, runs Playwright with system Chrome) | 75 (M6: `e2e/web/voice.spec.ts` 10; M7: `e2e/web/usage.spec.ts` 5) |
 | Kotlin (JVM) | `cd android && ./gradlew :seedha-agent:testDebugUnitTest` (after `npm run prebuild:android`) | 87 (M6: `VoiceLaunchLogicTest` 6, `SafetyGuardsTest` grant renewal + answer-only names (`TaskWords`); M5: `GuardCorpusTest` 8 over every shared table incl. `money-screen.tsv`, `payment-commands.tsv` and `tap-decisions.tsv`, `SafetyGuardsTest` 18) |

@@ -59,6 +59,9 @@ Crash reports are built but **off** until the app is built with a Sentry address
 5. The next build includes it. Test: the phone checklist M7 section has a crash test step.
 6. Later (optional): readable stack traces of release builds need source-map upload — a `SENTRY_AUTH_TOKEN` secret in EAS and the Sentry Expo plugin; ask Claude when you want it.
 
+### 20. Check the AI token prices for "My usage" (M7, QUESTIONS 21) — when convenient
+The cost estimate uses rough, unverified prices (Gemini 0.10 / 0.40, OpenAI 0.25 / 2.00, Claude 1.00 / 5.00 USD per million tokens in / out). Look up the current list prices on each provider's pricing page for the default models, then either tell Claude the numbers or edit the `price_table` row in Supabase → Table editor → `remote_config` (set `"verified": true` and update `"note"`). No app update needed.
+
 ## Optional
 ### 8. Full local Supabase stack in cloud sessions
 Not needed. `supabase start` could not download some images (blocked host `pkg-containers.githubusercontent.com`, Docker Hub rate limits); tests use a lighter setup. To enable it, add `pkg-containers.githubusercontent.com` to the allowed domains.

@@ -54,9 +54,10 @@ create trigger setup_events_analytics_off before insert on public.setup_events
 -- Rough list prices of the AI providers (USD per 1 million tokens), only for the My usage screen's
 -- estimate of what the user's OWN AI provider may charge them. Not app pricing: the app is free.
 -- The app ships the same defaults (src/usage/prices.ts). Owner: check against the providers' pricing
--- pages and update here (QUESTIONS 21).
+-- pages and update here (QUESTIONS 21). Marked "verified": false until then.
 update public.remote_config
-set value = '{"currency": "USD", "unit": "per_million_tokens",
+set value = '{"currency": "USD", "unit": "per_million_tokens", "verified": false,
+              "note": "Rough estimates, not verified against the providers'' price pages (QUESTIONS 21).",
               "providers": {"gemini": {"default": {"input": 0.1, "output": 0.4}},
                             "openai": {"default": {"input": 0.25, "output": 2}},
                             "anthropic": {"default": {"input": 1, "output": 5}},

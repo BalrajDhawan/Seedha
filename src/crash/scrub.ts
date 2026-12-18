@@ -1,4 +1,5 @@
 import { textsShowMoney } from '../agent/safety/money';
+import { ERROR_CATEGORIES } from '../agent/errors';
 import { redact } from '../debug/redact';
 
 /**
@@ -46,7 +47,15 @@ const SAFE_WORDS = new Set(
   get post put patch delete head options mail email sms message messages send sent test crash debug`.split(/\s+/).filter(Boolean),
 );
 const TOKEN = /([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*)|([^\u0000-\u007F\s…]+)/g;
-const codeLike = (w: string) => /[_.$]/.test(w) || /^[a-z]+[A-Z]/.test(w) || /^[A-Z][a-z0-9]+[A-Z]/.test(w);
+/**
+ * Tokens kept besides SAFE_WORDS (review M7-round1 SHOULD-1): only error class names ("TypeError",
+ * "java.lang.IllegalStateException", "AgentError") and our own failure categories ("AI_NETWORK").
+ * Any other CamelCase, dotted, underscore or file-name-like token ("RahulSharma", "rahul.sharma",
+ * "Rahul_Sharma_resume.pdf") becomes "…" — the stack trace still says where it broke.
+ */
+const ERROR_TYPE = /^(?:[a-z][a-z0-9]*\.)*[A-Z][A-Za-z0-9]*(?:Error|Exception)$/;
+const CATEGORY = new Set<string>(ERROR_CATEGORIES);
+const codeLike = (w: string) => ERROR_TYPE.test(w) || CATEGORY.has(w);
 
 function keepSafeWords(s: string): string {
   return s
@@ -61,20 +70,36 @@ export function scrubText(input: unknown): string {
   if (textsShowMoney([input])) return '[removed]';
   let s = redact(input).replace(/\bhttps?:\/\/[^\s"']+/g, (u) => stripUrl(u));
   s = s.replace(QUOTED, '[text]').replace(ADDRESS, '[address]').replace(DIGIT, '#').replace(/#(?:[\s.,:/-]*#)+/g, '#');
-  // URLs (already stripped of their query) keep their host and path as they are.
+  // URLs (already reduced to scheme + host) are kept as they are.
   const urls: string[] = [];
   s = s.replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"']*/gi, (u) => `\u0001${urls.push(u) - 1}\u0001`);
   s = keepSafeWords(s).replace(/\u0001(\d+)\u0001/g, (_m, i: string) => urls[Number(i)] ?? '');
   return s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT)}…` : s;
 }
 
-/** Keeps scheme + host + path of a URL; drops the query string and fragment (keys, emails, codes). */
+/**
+ * Keeps only the scheme and host of a URL; any path becomes "/…" (path segments can hold names, ids or
+ * tokens — review M7-round1 SHOULD-1). The query string and fragment always go.
+ */
 export function stripUrl(url: unknown): string {
   if (typeof url !== 'string') return '';
   const m = /^([a-z][a-z0-9+.-]*:\/\/[^/?#\s]*)([^?#\s]*)/i.exec(url);
-  if (!m) return url.split(/[?#]/)[0] ?? '';
-  // Path segments with digits can be ids or codes.
-  return `${m[1]}${(m[2] ?? '').replace(DIGIT, '#')}`;
+  if (!m) return scrubRoute(url);
+  const path = m[2] ?? '';
+  return `${m[1]}${path && path !== '/' ? '/…' : ''}`;
+}
+
+/** The app's own screen names: a navigation path made only of these is kept, anything else is "/…". */
+const ROUTE_WORDS = new Set(
+  `index settings usage safety activity ai ai-help voice display permissions tutorial consent sign-in auth-callback
+  delete-account legal privacy terms debug ask gemini openai anthropic chatgpt`.split(/\s+/).filter(Boolean),
+);
+export function scrubRoute(path: unknown): string {
+  if (typeof path !== 'string') return '';
+  const p = path.split(/[?#]/)[0] ?? '';
+  if (p === '' || p === '/') return p;
+  const segs = p.replace(/^\//, '').split('/');
+  return segs.every((x) => ROUTE_WORDS.has(x)) ? p : '/…';
 }
 
 const noQuery = (s: string) => s.split(/[?#]/)[0] ?? '';
@@ -101,7 +126,7 @@ export function scrubBreadcrumb<T>(crumb: T): T | null {
       // Only where the call went and how it ended; never bodies or the query string.
       out.data = { method: typeof d.method === 'string' ? d.method : undefined, url: stripUrl(d.url), status_code: d.status_code };
     } else if (category === 'navigation') {
-      out.data = { from: stripUrl(d.from), to: stripUrl(d.to) };
+      out.data = { from: scrubRoute(d.from), to: scrubRoute(d.to) };
     }
   }
   return out as T;
@@ -166,6 +191,6 @@ export function scrubEvent<T>(event: T): T {
   if (isObj(e.tags)) {
     e.tags = Object.fromEntries(Object.entries(e.tags).map(([k, v]) => [k, typeof v === 'string' ? scrubText(v) : v]));
   }
-  if (e.transaction !== undefined) e.transaction = stripUrl(e.transaction);
+  if (e.transaction !== undefined) e.transaction = scrubRoute(e.transaction);
   return e as T;
 }

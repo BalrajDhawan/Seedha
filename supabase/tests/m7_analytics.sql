@@ -136,6 +136,7 @@ select pg_temp.check(not has_schema_privilege('authenticated', 'admin', 'usage')
 -- ---- USE-2 price table seeded, RLS everywhere, cascade
 select pg_temp.check((select (value->'providers'->'gemini'->'default'->>'input')::numeric from public.remote_config where key = 'price_table') = 0.1, 'price table seeded');
 select pg_temp.check((select (value->'providers'->'chatgpt'->>'included_in_plan')::boolean from public.remote_config where key = 'price_table'), 'ChatGPT plan has no per-token price');
+select pg_temp.check((select (value->>'verified')::boolean = false and value->>'note' like 'Rough estimates%' from public.remote_config where key = 'price_table'), 'price table labelled as unverified estimates');
 select pg_temp.check(not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity

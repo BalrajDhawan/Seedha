@@ -132,12 +132,30 @@ describe('"Help improve" command text', () => {
   });
 
   it.each([
-    ['Text 9876543210 that the OTP is 482913', 'Text # that the OTP is #'],
+    ['Text 9876543210 that I am late', 'Text # that I am late'],
+    ['remind me at six thirty to call Ravi', 'remind me at # to call Ravi'],
+    ['ek sau baar bolo', '# baar bolo'],
+    ['mail ravi.k at gmail dot com the notes', 'mail [address] the notes'],
     ['email ravi@example.com the notes', 'email [address] the notes'],
     ['set alarm for ६:३०', 'set alarm for #'],
     ['use key sk-proj-abcdefghijklmnopqrstuv', 'use key [redacted-key]'],
   ])('numbers, addresses and keys removed: %s', (input, out) => {
     expect(scrubCommandText(input)).toBe(out);
+  });
+
+  it.each([
+    'Text Ravi my PIN is four two nine one',
+    'tell Ravi the code is one two three four',
+    'Tell Ravi my password is hunter2abc',
+    'Text 9876543210 that the OTP is 482913',
+    'send my CVV to mom',
+    'मेरा पासवर्ड भेजो',
+  ])('commands that mention a secret are never sent: %s', (c) => {
+    expect(scrubCommandText(c)).toBeNull();
+  });
+
+  it('names and message words stay (what "Help improve" shares, as the policy says)', () => {
+    expect(scrubCommandText('text Ravi I will be late')).toBe('text Ravi I will be late');
   });
 
   it.each(['pay 500 rupees to Rahul', 'send ₹200 to mom on gpay', 'paanch sau rupaye bhejo', 'transfer money to papa'])('payment commands are never sent: %s', (c) => {

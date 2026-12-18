@@ -19,7 +19,8 @@ Requirements: USE-1, USE-2, ANL-1, ANL-2, ANL-3. Data model: [`../diagrams/data-
 ## USE-2 — My usage (`src/usage/`, `src/app/usage.tsx`)
 - `store.ts`: a usage book in AsyncStorage (`usage.book.v1`): per local calendar day → provider → model → counts
   (tasks, done, AI calls, input / output tokens), plus all-time totals. Day buckets older than 400 days are pruned.
-  Only numbers and AI names. Wiped by "Delete my account".
+  Only numbers and AI names. Cleared on sign-out (the next account on the phone starts from zero) and by "Delete
+  my account". "Practice with your AI" runs (dev / preview builds) count here too, but are not sent as analytics.
 - `prices.ts`: the price table from remote config `price_table` (USD per million tokens, per provider default and
   per model; `included_in_plan` for the ChatGPT plan), validated value by value over rough built-in defaults; a
   table in another currency replaces the defaults. `estimateCost` + `formatEstimate` ("about $0.42", "less than
@@ -38,8 +39,10 @@ Requirements: USE-1, USE-2, ANL-1, ANL-2, ANL-3. Data model: [`../diagrams/data-
   codes, money amounts, keys. Proven by `tests/harness/usage.test.ts` (every story's rows vs. every text on the
   screens it visited) and `tests/unit/analytics.test.ts`.
 - **Command text** only when "Help improve" is on (Settings → Privacy; `profiles.share_command_text`, logged as a
-  `command_text` consent): digits → `#`, e-mail / UPI-style addresses → `[address]`, keys redacted, payment
-  commands never. The server strips it without the opt-in too, and deletes stored text on opt-out (M1 triggers).
+  `command_text` consent). Names and the words of a message **are** shared (the switch and the privacy policy say
+  so); removed: digits and number words (English / Hindi) → `#`, e-mail / UPI-style / spelled-out ("at … dot com")
+  addresses → `[address]`, keys. Never sent at all: payment commands and commands that mention a secret
+  (password, PIN, OTP / code, CVV, card / account number…). The server strips it without the opt-in too, and deletes stored text on opt-out (M1 triggers).
 - **Analytics off** (`profiles.analytics_enabled = false`; the switch itself is OSS-7 / M9): the app drops its
   queue, and the server silently skips new rows (BEFORE INSERT trigger) as a backstop.
 - **Failures never affect tasks:** every call is fire-and-forget, every method catches everything; tested with a
@@ -54,19 +57,27 @@ categories, quick actions, setup funnel. The funnel uses `setup_events` (first t
 connected) plus profiles, consents and tasks. No admin UI in the app.
 
 ## ANL-3 — crash reporting (`src/crash/`)
-- `sentry.ts`: `initCrashReporting()` runs once at launch (`src/app/_layout.tsx`) and does nothing unless
+- `sentry.ts`: `initCrashReporting()` runs only once the signed-in user has accepted the current consent (which
+  names crash reports; `src/app/_layout.tsx`, QUESTIONS 22, owner-agreed). Every event is dropped while the
+  account's `analytics_enabled` is false (the same flag M9's switch sets). It does nothing unless
   `EXPO_PUBLIC_SENTRY_DSN` holds a well-formed https DSN (set as an EAS environment variable, never committed).
   The SDK is loaded only then. Options: no default PII, no screenshots, no view hierarchy (both would show screen
   text), no tracing, no failed-request capture, 30 breadcrumbs, environment = build profile, release = version.
 - `scrub.ts` (`beforeSend` / `beforeBreadcrumb`): drops `user`, `extra`, request bodies / headers / cookies,
   local variables, all contexts except app / device / os / runtime (and their name / id / locale fields), console /
-  touch / input breadcrumbs, URL query strings; in every remaining text: quoted text → `[text]`, digits → `#`,
-  addresses → `[address]`, keys redacted, any word that is not on a short list of error-message words or not
-  code-like (`runAgent`, `TypeError`, `AI_NETWORK`) → `…` (so names like "Mom" never pass), and a text that shows
-  money is removed whole. Tests: `tests/unit/crash.test.ts`.
+  touch / input breadcrumbs; URLs keep only scheme + host (path → `/…`, no query), navigation paths only when
+  every segment is one of the app's own route names (else `/…`); in every remaining text: quoted text → `[text]`,
+  digits → `#`, addresses → `[address]`, keys redacted, and every word that is not on a short list of common
+  error-message words, an error class name (`TypeError`, `java.lang.IllegalStateException`) or one of our failure
+  categories (`AI_NETWORK`) → `…` — so CamelCase, dotted, underscore and file-name tokens ("RahulSharma",
+  "rahul.sharma", "Rahul_Sharma_resume.pdf") go too; a text that shows money is removed whole. Limit: a name that
+  is also a common word on the list (e.g. "Will") is kept. Stack frames keep our code's file and function names.
+  Tests: `tests/unit/crash.test.ts` (incl. the review's attack strings).
 - **Native crashes** (Kotlin / Java) are caught by the same SDK (autolinked Android module, `[native]`), but they
   do not pass through the JS scrubber. Our native code never puts screen text into exception messages; as a
-  backstop the Sentry project's server-side data scrubbing must be switched on (HUMAN-TODO 19). Source-map /
+  backstop the Sentry project's server-side data scrubbing must be switched on (HUMAN-TODO 19), and the Debug
+  screen's "Native test crash" lets the owner check a real native report (phone checklist step 114). A native
+  `beforeSend` would need our own native SDK initialisation instead of the React Native SDK's (DECISIONS M7 r2). Source-map /
   ProGuard upload (the Sentry Expo config plugin + `SENTRY_AUTH_TOKEN`) is not set up yet: stack traces of release
   builds are minified until then.
 - Debug reports (M0) are unchanged: dev / preview builds and allow-listed accounts only.

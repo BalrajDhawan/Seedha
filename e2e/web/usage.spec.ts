@@ -92,6 +92,7 @@ test.describe('M7 usage and analytics on the web build', () => {
     const note = page.getByTestId('usage-estimate-note');
     await expect(note).toContainText('what your AI provider (for example Google or OpenAI) may charge you');
     await expect(note).toContainText('is free and never charges you anything');
+    await expect(page.getByTestId('usage-price-note')).toContainText('not verified');
     // No purchase / upgrade anything on the screen.
     await expect(page.getByTestId('usage-screen')).not.toContainText(/buy|upgrade|subscribe|purchase|pay now/i);
   });

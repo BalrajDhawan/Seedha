@@ -111,6 +111,11 @@ export default function Usage() {
           tokens, using their list prices{prices.asOf ? ` (as of ${prices.asOf})` : ''}. Your provider&apos;s bill is what counts:
           free tiers, discounts and taxes are not included. The ChatGPT plan has no per-token charge.
         </Text>
+        {!!prices.note && (
+          <Text style={ui.muted} testID="usage-price-note">
+            {prices.note}
+          </Text>
+        )}
         <Text style={[ui.body, { fontWeight: '700' }]}>{brand.displayName} is free and never charges you anything.</Text>
       </View>
     </ScrollView>

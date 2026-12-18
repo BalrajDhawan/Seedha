@@ -17,6 +17,7 @@ import type { RunOptions, TaskResult } from '../agent/loop';
 import { buildInfo } from '../config/build';
 import { getRemoteConfigClient } from '../config/RemoteConfigProvider';
 import { log } from '../debug/log';
+import { recordTaskUsage } from '../usage/store';
 import { createNativeDevice, nativeAgent } from '../native/agent';
 import { ensureNotificationPermission } from '../native/permissions';
 import { canStartAgentTask } from '../permissions/checklist';
@@ -244,6 +245,9 @@ export default function Home() {
       const r = active
         ? await runPractice(device, buildInfo.sandboxPackage, active, opts)
         : await runSandboxDemo(device, buildInfo.sandboxPackage, opts);
+      // USE-1 / USE-2 (review M7-round1 SHOULD-5): "Practice with your AI" spends real tokens, so it counts in
+      // My usage (on the phone only; practice runs are not sent as analytics events).
+      if (active) void recordTaskUsage(AsyncStorage, r, { provider: active.provider.id, model: active.model });
       setResult(r);
       log(`demo finished: ${r.status} ${r.error ?? ''} ${r.summary}`);
     } catch (e) {

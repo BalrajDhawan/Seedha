@@ -3,7 +3,7 @@ import { estimateCost, type CostEstimate, type PriceTable } from './prices';
 
 /**
  * USE-1 / USE-2: the phone's own usage book — tasks and AI tokens per day, per AI provider and model.
- * Kept ONLY on the phone (AsyncStorage; wiped by "Delete my account"), so the My usage screen works
+ * Kept ONLY on the phone (AsyncStorage; cleared on sign-out and by "Delete my account"), so the My usage screen works
  * offline and without the server. Only counts: no commands, no screen contents, no app names.
  * Day buckets are kept for 400 days; the all-time totals are kept forever.
  */
@@ -72,6 +72,12 @@ export function addTask(book: UsageBook, r: Pick<TaskResult, 'status' | 'aiCalls
   const oldest = dayKey(at - KEEP_DAYS * 86_400_000);
   for (const d of Object.keys(next.days)) if (d < oldest) delete next.days[d];
   return next;
+}
+
+/** Forgets the usage book (sign-out; "Delete my account" clears all of AsyncStorage anyway). */
+export async function clearUsage(store: Pick<Store, 'setItem'> & { removeItem?(k: string): Promise<void> }): Promise<void> {
+  if (store.removeItem) await store.removeItem(USAGE_KEY);
+  else await store.setItem(USAGE_KEY, JSON.stringify(emptyBook()));
 }
 
 /** Records a finished task. Never throws: usage counting must never affect a task. */

@@ -52,7 +52,7 @@ export default function Settings() {
       await setShareCommandText(sb, userId, next);
       setShare(next);
       setAnalyticsFlags({ shareCommandText: next });
-      setShareMsg(next ? 'Thank you. Your commands are shared from now on (numbers and addresses removed).' : 'Off. Commands shared earlier were deleted.');
+      setShareMsg(next ? 'Thank you. Your commands are shared from now on (names and message words included; numbers and addresses removed).' : 'Off. Commands shared earlier were deleted.');
     } catch (e) {
       setShareMsg((e as Error).message);
     }
@@ -162,9 +162,10 @@ export default function Settings() {
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={[ui.body, { fontWeight: '700' }]}>Help improve: share my commands</Text>
                   <Text style={ui.muted}>
-                    Sends the text of your commands with the usage numbers, so we can see what people ask for. Numbers,
-                    e-mail and payment addresses are removed first. Never your screen. Switching it off deletes what
-                    was shared.
+                    Sends the text of your commands with the usage numbers, so we can see what people ask for. This
+                    includes names and the words of messages in your commands. Numbers (also spelled out), e-mail and
+                    payment addresses are removed first; commands that mention a password, PIN, code or payment are not
+                    sent at all. Never your screen. Switching it off deletes what was shared.
                   </Text>
                 </View>
                 <Text style={[ui.body, { fontWeight: '700', color: share ? colors.ok : colors.muted }]} testID="share-value">

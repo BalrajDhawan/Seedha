@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M7 — Usage & analytics: **round 1 built** on `m7-usage-analytics`, waiting for review (M6 PASS, merged via PR #8, 047e1ba) |
+| Current milestone | M7 — Usage & analytics: **round 2 built** on `m7-usage-analytics` (round 1: CHANGES_REQUESTED, 1 MUST), waiting for review (M6 PASS, merged via PR #8, 047e1ba) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -13,10 +13,20 @@
 | M4 | Round 1: CHANGES_REQUESTED (`docs/review/M4-round1.md`); round 2: **PASS** (`docs/review/M4-round2.md`); round 3: polish, CHANGES_REQUESTED (payment regression, `docs/review/M4-round3.md`); round 4: fixed, **PASS** (`docs/review/M4-round4.md`). Built (section "M4 — Agent core" below). **Needs a new APK** (new native parts: open link/intent, Confirm/Cancel on the pill, result notification, "switch is on" flag) |
 | M5 | Round 1: CHANGES_REQUESTED (`docs/review/M5-round1.md`, 5 MUST); round 2: CHANGES_REQUESTED (`docs/review/M5-round2.md`, 2 MUST); round 3: CHANGES_REQUESTED (`docs/review/M5-round3.md`, 1 MUST); round 4: CHANGES_REQUESTED (`docs/review/M5-round4.md`, 1 MUST); round 5: CHANGES_REQUESTED (`docs/review/M5-round5.md`, 1 MUST); round 6 (extra, QUESTIONS 15): CHANGES_REQUESTED (`docs/review/M5-round6.md`); **round 7: payments paused by the owner** — the payment exceptions were removed instead of fixed (see "M5 round 7" below); round 7 review: CHANGES_REQUESTED (`docs/review/M5-round7.md`, 2 MUST); **round 8: fixed — final fresh review PASS** (`docs/review/M5-round8.md`). **Needs a new APK** (native safety guard incl. `MoneyGuard`, Undo countdown, grants, withheld screens, code hiding) |
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
-| M7 | Round 1: built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN) — waiting for review. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
+| M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: fixed + 7 SHOULDs, waiting for review. Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN) — waiting for review. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
 | Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 (pending — connection failed); M7 — Usage & analytics; M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
 
 ## M7 — Usage & analytics (round 1)
+**Round 2 (review M7-round1: 1 MUST + 7 SHOULDs), in plain words:**
+- **The privacy texts no longer over-promise:** the policy and the "Help improve" switch now say plainly that, when you switch it on, the names and message words in your commands are shared (numbers and addresses are still removed). The crash-report paragraph says exactly what is cleaned.
+- **Crash reports are cleaned harder:** only common error words, error type names and our own error categories survive; names written as "RahulSharma", "rahul.sharma" or in file names are removed; web addresses keep only the site name. They start only after you agree on the consent screen, and nothing is sent while analytics is off (your answer to QUESTIONS 22). A "Native test crash" button on the Debug screen checks the Android side at the phone test.
+- **"Help improve" never shares** a command that mentions a password, PIN, code, OTP or CVV; spelled-out numbers ("four two nine one", "paanch sau") and spelled-out e-mail addresses are removed too.
+- **My usage** now counts the "Practice with your AI" runs and is cleared when you sign out.
+- **Prices** are labelled "rough estimates, not verified" in the server setting and on the screen (QUESTIONS 21: checking them is your task for later, HUMAN-TODO 20).
+- Admin view: tasks that never finished are counted separately and explained.
+
+**Test results (M7 round 2):** tsc / lint pass; `npm test` exit 0 — **1,708 pass** (1,500 unit, 208 harness); `npm run test:web` **75/75**; `npm run test:db` pass; Kotlin JVM **87/87**; `:app:assembleDebug` pass.
+
 **Plan (developer, round 1):** USE-1 (reuse M5 token counts; one record per AI call), USE-2 (My usage screen from a usage book on the phone; price table from remote config, validated), ANL-1 (task / AI-call rows through an offline queue; "Help improve" switch), ANL-2 (setup-funnel events + owner-only SQL views), ANL-3 (Sentry behind `EXPO_PUBLIC_SENTRY_DSN`, scrubber). Files: `src/usage/`, `src/analytics/`, `src/crash/`, `src/app/usage.tsx`, `src/app/settings.tsx`, `src/agent/loop.ts`, `supabase/migrations/20261219000000_m7_analytics.sql`, `20261219000100_admin_views.sql`, `supabase/admin/`, docs.
 
 **What works now (in plain words):**

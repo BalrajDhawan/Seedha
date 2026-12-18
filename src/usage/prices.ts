@@ -12,16 +12,23 @@
  */
 export type ModelPrice = { input: number; output: number };
 export type ProviderPrices = { default?: ModelPrice; models: Record<string, ModelPrice>; includedInPlan: boolean };
-export type PriceTable = { currency: string; asOf: string | null; providers: Record<string, ProviderPrices> };
+export type PriceTable = {
+  currency: string;
+  asOf: string | null;
+  /** Free-text label from the server, e.g. "Rough estimates, not verified" (QUESTIONS 21). */
+  note: string | null;
+  providers: Record<string, ProviderPrices>;
+};
 
 /**
- * Rough built-in defaults (USD per million tokens) for the default model family of each provider.
+ * Rough built-in defaults (USD per million tokens) — ESTIMATES, not verified (QUESTIONS 21, owner to check later) for the default model family of each provider.
  * They are deliberately round numbers and marked "rough" on screen; the owner keeps the real list
  * prices in remote config (QUESTIONS 21).
  */
 export const DEFAULT_PRICE_TABLE: PriceTable = {
   currency: 'USD',
   asOf: null,
+  note: 'Rough estimates, not verified against the providers\' price pages (QUESTIONS 21).',
   providers: {
     gemini: { default: { input: 0.1, output: 0.4 }, models: {}, includedInPlan: false },
     openai: { default: { input: 0.25, output: 2 }, models: {}, includedInPlan: false },
@@ -47,6 +54,7 @@ export function sanitizePriceTable(raw: unknown, base: PriceTable = DEFAULT_PRIC
   const out: PriceTable = {
     currency: base.currency,
     asOf: base.asOf,
+    note: base.note,
     providers: Object.fromEntries(Object.entries(base.providers).map(([k, p]) => [k, { ...p, models: { ...p.models } }])),
   };
   if (!isObj(raw)) return out;
@@ -55,6 +63,7 @@ export function sanitizePriceTable(raw: unknown, base: PriceTable = DEFAULT_PRIC
     out.currency = raw.currency;
     out.providers = {};
   }
+  if (typeof raw.note === 'string' && raw.note.length <= 200) out.note = raw.note;
   if (typeof raw.as_of === 'string' && /^[0-9A-Za-z -]{1,20}$/.test(raw.as_of)) out.asOf = raw.as_of;
   if (!isObj(raw.providers)) return out;
   for (const [key, v] of Object.entries(raw.providers).slice(0, 50)) {

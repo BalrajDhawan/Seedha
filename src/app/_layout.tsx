@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { AiConnectionProvider } from '../ai/AiConnectionProvider';
-import { startAnalytics } from '../analytics/client';
+import { analyticsAllowed, startAnalytics } from '../analytics/client';
 import { brand } from '../brand';
 import { AuthProvider, useAuth } from '../backend/AuthProvider';
 import { decideRoute } from '../backend/gate';
@@ -15,9 +15,6 @@ import { SetupProvider, useSetup } from '../onboarding/SetupProvider';
 import { AppearanceProvider, useTheme } from '../ui/AppearanceProvider';
 import { syncQuickLaunch } from '../voice/launch';
 import { loadVoicePrefs } from '../voice/prefs';
-
-// ANL-3: crash reporting starts first (only when the build has a Sentry DSN; personal data scrubbed).
-initCrashReporting();
 
 export default function RootLayout() {
   // ANL-1: send queued analytics rows (now, when the app comes back, after sign-in).
@@ -54,6 +51,16 @@ function Gate() {
   const router = useRouter();
   const decision = decideRoute({ ready, signedIn: session !== null, consent, setup: setup.status }, segments[0]);
   const redirect = 'redirect' in decision ? decision.redirect : null;
+  // ANL-3 (QUESTIONS 22, owner-agreed): crash reporting starts only after the user accepted the current consent
+  // (which names crash reports), only with a Sentry DSN in the build, and sends nothing while analytics is off.
+  useEffect(() => {
+    if (consent === 'given') initCrashReporting(analyticsAllowed);
+  }, [consent]);
+  // ANL-3: crash reporting starts only after the user accepted the current consent, which mentions crash
+  // reports (safe default, QUESTIONS 22), and only when the build has a Sentry DSN. Stays on for the session.
+  useEffect(() => {
+    if (consent === 'given') initCrashReporting();
+  }, [consent]);
 
   useEffect(() => {
     if (redirect) router.replace(redirect as never);
