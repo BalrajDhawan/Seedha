@@ -293,10 +293,11 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
       guardedDone,
     });
 
+    // SAFE-4 / CMD-5: an answer that holds a code, card number, UPI ID or IFSC is never passed on. Checked first, so the
+    // user hears the secrets message (an answer full of digits may also look like an amount — fix round 5d).
+    if (clarifications.some((c) => typingRefusal('', c.answer) !== null)) return finish('failed', SECRET_ANSWER_MESSAGE, 'BLOCKED_ACTION');
     // Payments are paused (owner decision, QUESTIONS 16): refuse before any step runs.
     if (isPaymentCommand(command)) return finish('failed', PAYMENT_TASK_MESSAGE, 'BLOCKED_ACTION');
-    // SAFE-4 / CMD-5: an answer that holds a code, card number, UPI ID or IFSC is never passed on.
-    if (clarifications.some((c) => typingRefusal('', c.answer) !== null)) return finish('failed', SECRET_ANSWER_MESSAGE, 'BLOCKED_ACTION');
 
     // ONB-2: no task may start until Accessibility is on. Enforced here, in the loop itself,
     // so every way of starting a task (home screen, demo, later chat/voice) is covered.
