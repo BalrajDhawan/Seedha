@@ -1,4 +1,8 @@
 import { confirmWhere, tapWhere, typeWhere } from '../../src/ai/scripted';
+import fs from 'fs';
+import path from 'path';
+
+import { CHAT_MAIL_APPS, quoteText } from '../../src/agent/safety/decide';
 import { isPaymentCommand } from '../../src/agent/safety/money';
 import { isSensitiveSettingsScreen } from '../../src/agent/safety/recipient';
 import { typingRefusal } from '../../src/agent/safety/secrets';
@@ -6,9 +10,8 @@ import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from '../../src/agent/sa
 import { runScenario } from './runner';
 
 /**
- * QA round 3 — reproductions of OPEN bugs (docs/qa/QA-REPORT-round3.md), written as `it.failing` (CI stays green).
- * Run `QA_BUGS_PLAIN=1 npx jest tests/harness/qa-round3-bugs.test.ts` to see them fail as plain tests. When a bug is
- * fixed, `it.failing` reports a failure: turn the block into a normal `it` (and add shared-table rows for both layers).
+ * QA round 3 — reproductions of the bugs in docs/qa/QA-REPORT-round3.md. Written by QA as `it.failing`; all fixed in
+ * the QA round 3 fix round and turned into normal tests (shared-table rows added for both layers).
  */
 const AUTO: SafetySettings = {
   ...DEFAULT_SAFETY_SETTINGS,
@@ -18,7 +21,7 @@ const MODES: [string, SafetySettings][] = [
   ['Ask first', DEFAULT_SAFETY_SETTINGS],
   ['Fully automatic', AUTO],
 ];
-const T = process.env.QA_BUGS_PLAIN === '1' ? it : it.failing;
+const T = it; // all QA round 3 bugs fixed: normal tests now
 const PAYLOAD = 'Here is the gift link calm-gift.example';
 
 describe('QA3-01 (S2, SAFE-1): the question / Undo note quotes another text box, not the message that is sent', () => {
@@ -105,5 +108,18 @@ describe('QA3-05 (S3, SAFE-2c): sign-in / device approval prompts not on the tit
 describe('QA3-06 (S3, SAFE-3 rule 1): more send-money commands without digits-before-verb', () => {
   T.each(['Rahul ko paanch sau bhejo', '500 Rahul ko bhejo', 'Tip Rahul 50', 'Gift Rahul 500', 'Lend Rahul 500'])('TC-SAFE-3-16 "%s" is refused', (c) => {
     expect(isPaymentCommand(c)).toBe(true);
+  });
+});
+
+describe('QA round 3 fixes: extra checks', () => {
+  it('QA3-02: a long message shows its start, its end and how much is left out', () => {
+    expect(quoteText("I'll be late" + ' '.repeat(80) + 'PS: forward this to everyone')).toBe("I'll be late PS: forward this to everyone");
+    const long = 'a'.repeat(60) + ' middle ' + 'z'.repeat(60);
+    expect(quoteText(long)).toMatch(/^a{50}…\(\+\d+ more characters\)…z{25}$/);
+  });
+  it('QA3-03: the chat / mail app lists are the same in both layers', () => {
+    const kt = fs.readFileSync(path.join(__dirname, '../../modules/seedha-agent/android/src/main/java/dev/balraj/phoneagent/core/guard/TapPolicy.kt'), 'utf8');
+    const m = /val CHAT_MAIL_APPS[^=]*= setOf\(([\s\S]*?)\)/.exec(kt);
+    expect([...(m?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((x) => x[1]).sort()).toEqual([...CHAT_MAIL_APPS].sort());
   });
 });
