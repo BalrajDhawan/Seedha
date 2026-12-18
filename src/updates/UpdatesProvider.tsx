@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { isBusy, onIdle } from '../agent/busy';
 import { buildInfo } from '../config/build';
@@ -27,7 +27,18 @@ export function getUpdateController(): UpdateController {
   return singleton;
 }
 
-export const INSTALLED_NATIVE_BUILD = parseNativeBuild(buildInfo.nativeBuild);
+/**
+ * The installed native build number and the profile the gate should use. On the web build with debug tools
+ * (Playwright), the native mock may pretend a build number (src/native/mock.ts `nativeBuild`) so the UPD-2
+ * screens can be tested; phones always use the real versionCode.
+ */
+export function installedNativeBuild(): { installed: number | null; profile: string } {
+  if (Platform.OS === 'web' && buildInfo.debugTools) {
+    const m = (globalThis as { __PHONE_AGENT_MOCK__?: { nativeBuild?: unknown } }).__PHONE_AGENT_MOCK__?.nativeBuild;
+    if (typeof m === 'number') return { installed: parseNativeBuild(m), profile: 'web-test' };
+  }
+  return { installed: parseNativeBuild(buildInfo.nativeBuild), profile: buildInfo.buildProfile };
+}
 
 type UpdatesContext = {
   update: UpdateState;
@@ -69,10 +80,10 @@ export function UpdatesProvider({ children }: { children: ReactNode }) {
     void AsyncStorage.getItem(BANNER_DISMISSED_KEY).then((v) => setDismissedFor(v === null ? null : Number(v) || null), () => {});
   }, []);
 
-  const gate = useMemo(
-    () => nativeGate(INSTALLED_NATIVE_BUILD, remote.config, { buildProfile: buildInfo.buildProfile }),
-    [remote.config],
-  );
+  const gate = useMemo(() => {
+    const { installed, profile } = installedNativeBuild();
+    return nativeGate(installed, remote.config, { buildProfile: profile });
+  }, [remote.config]);
 
   const value: UpdatesContext = {
     update,

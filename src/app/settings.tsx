@@ -13,7 +13,7 @@ import { useRemoteConfig } from '../config/RemoteConfigProvider';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/AppearanceProvider';
 import { updateInfoLine, updateStatusText } from '../updates/text';
-import { INSTALLED_NATIVE_BUILD, useUpdates } from '../updates/UpdatesProvider';
+import { installedNativeBuild, useUpdates } from '../updates/UpdatesProvider';
 
 export const DEBUG_UNLOCK_TAPS = 7;
 
@@ -195,7 +195,7 @@ export default function Settings() {
       <View style={ui.card} testID="updates-card">
         <Text style={ui.h2}>App updates</Text>
         <Text style={ui.muted} testID="updates-info">
-          {updateInfoLine(update, INSTALLED_NATIVE_BUILD)}
+          {updateInfoLine(update, installedNativeBuild().installed)}
         </Text>
         {update.phase !== 'off' && (
           <>

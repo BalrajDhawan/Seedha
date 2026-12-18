@@ -42,6 +42,8 @@ export type FakeState = {
   analyticsStatus: number;
   /** M7: `price_table` served by remote config (USE-2); left out when undefined. */
   priceTable?: unknown;
+  /** M8: extra remote-config keys (e.g. min_native_version) — change before a reload to serve new values. */
+  remoteExtra?: Record<string, unknown>;
 };
 
 const cors = {
@@ -194,10 +196,12 @@ export async function installFakeBackend(page: Page, init: Partial<FakeState> = 
               limits: { max_steps: 25, max_duration_ms: 180000 },
               feature_flags: { siwc_enabled: state.siwcEnabled },
               ...(state.priceTable === undefined ? {} : { price_table: state.priceTable }),
+              ...state.remoteExtra,
             },
           },
           200,
-          { etag: state.siwcEnabled ? '"e12"' : '"e11"' },
+          // No etag while M8 tests change the served values between reloads.
+          state.remoteExtra ? {} : { etag: state.siwcEnabled ? '"e12"' : '"e11"' },
         );
       default:
         return json({ message: `fake backend: no handler for ${req.method()} ${url.pathname}` }, 404);
