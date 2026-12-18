@@ -172,3 +172,8 @@ Request 2 seats	allow
 Ask Priya for 3 photos from the trip	allow
 Tell Rahul to send 2 tickets	allow
 Ask Rahul for 2 kg of rice	allow
+# Fix round 3b (review SHOULD-3): more / extra / additional before a non-money unit.
+Ask Rahul for 3 more days	allow
+Ask Priya for 2 more photos	allow
+Request 4 extra seats	allow
+Ask Rahul for 500 more	refuse

@@ -134,7 +134,7 @@ const PASSWORD_TEXT = new RegExp(
     String.raw`\b(wifi|wi-fi|wlan|router) pass\s(is\b|hai\b)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
     String.raw`\b(password|passphrase|passcode|passwd|pwd|pw)\s[-–]\s(?!(${PW_EXCL})\b)[^\s.,!?]`,
     String.raw`\b(password|passphrase|passcode|passwd|pwd)\s(?!(${PW_EXCL})\b)\S+\s(hai\b|है)`,
-    String.raw`\b(password|passwd|pwd|pw)\s(?!(${PW_EXCL})\b)(?=\S*[0-9])(?=\S*[a-z])[^\s.,!?]+`,
+    String.raw`\b(password|passphrase|passwd|pwd|pw)\s(?!(${PW_EXCL})\b)(?=\S*[0-9])(?=\S*[a-z])[^\s.,!?]+`,
     String.raw`\b(password|passphrase|passcode|passwd|pwd|pw)\b(\s\S+){1,3}\s(is\b|hai\b|=|:)\s?(?!(${PW_EXCL})\b)[^\s.,!?]`,
     String.raw`\bpass\s(is\s|=\s?|:\s?)?(?!(${PW_EXCL})\b)(?=\S*[0-9])(?=\S*[a-z])[^\s.,!?]+`,
     String.raw`पासवर्ड\s?(है|:|=)\s?(?!क्या|नहीं|पता)\S`,

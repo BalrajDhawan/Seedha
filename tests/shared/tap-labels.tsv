@@ -597,3 +597,6 @@ sensitive	com.instagram.android	Share
 sensitive	com.facebook.katana		Share	
 message	com.whatsapp	Share		
 normal		Highlights		
+# Fix round 3b (review SHOULD-4): Hinglish story / status with pe / par.
+sensitive		Story pe daalo		
+sensitive		Status pe lagao		

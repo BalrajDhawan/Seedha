@@ -88,12 +88,12 @@ object MoneyGuard {
     // QA round 1 (QA1-04): requesting / collecting money and topping up.
     "\\b(top[- ]?up|topup|fastag)\\b",
     "\\b(request|requesting|requested|claim|collect|recover)\\s+(my |the |back )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
-    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give|send|transfer)( me| us)?( back)?)\\s+(my |the |rs\\.? ?)?\\d[\\d,.]*(?![\\d,.])\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?($NON_MONEY_UNITS)\\b)",
+    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give|send|transfer)( me| us)?( back)?)\\s+(my |the |rs\\.? ?)?\\d[\\d,.]*(?![\\d,.])\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)",
     "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*)|le lo|lelo|lena|lene|leni)\\b|\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas|vapas) (lo|le|lena)\\b",
     "\\d[\\d,.]*\\s?(k|हजार|लाख)?\\s?(वापस )?(मांग|ले लो|लेलो|लेना|लेने)",
     "\\b($NUM_WORDS)(\\s($NUM_WORDS))*\\s(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*))\\b|($NUM_WORDS_HI)(\\s($NUM_WORDS_HI))*\\s?(वापस )?मांग",
     "\\b(send|transfer|give|pay)\\s+(me\\s+|us\\s+)?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|please|asap))?[.!]?$",
-    "\\brequest(ing|ed)? (for |of )?(rs\\.? ?)?\\d[\\d,.]*(?![\\d,.])\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?($NON_MONEY_UNITS)\\b)|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
+    "\\brequest(ing|ed)? (for |of )?(rs\\.? ?)?\\d[\\d,.]*(?![\\d,.])\\s?((k|lakhs?|crores?|thousand|hazaa?r)\\b)?(?!\\s?((more|extra|additional)\\s)?($NON_MONEY_UNITS)\\b)|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
     "\\badd\\s+(rs\\.?\\s?)?\\d[\\d,.]*\\s?(k)?\\s+(to|in|into)\\s+(my |the )?(\\S+\\s)?(card|wallet|account|balance|fastag|pass)\\b",
     "\\b(re)?load\\s+(my |the )?(\\S+\\s)?(card|wallet|balance|fastag|pass)\\b",
   ).map(::js)

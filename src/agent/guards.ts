@@ -209,7 +209,7 @@ const ALWAYS_ASK: RegExp[] = [
   /\b(your|my) (story|status)\b/,
   /\b(add|share|post|send|upload|put)\b(\s\S+){0,3}\s(to|as|on|in|into)\s(\S+\s){0,2}(story|stories|status|highlights?)\b/,
   // Pre-GO polish: Hinglish "Story daalo", "Status lagao".
-  /\b(story|status)\s(daal\w*|dal(o|do|na)\b|laga\w*|post kar\w*|upload kar\w*)/,
+  /\b(story|status)\s(pe |par |mein |me |par bhi )?(daal\w*|dal(o|do|na)\b|laga\w*|post kar\w*|upload kar\w*)/,
   /\bclose friends\b/,
   new RegExp(String.raw`\badd\b(\s\S+){0,6}\s(${PEOPLE_TARGETS})\b|\b(${PEOPLE_TARGETS})\b(\s\S+){0,6}\s(add)\b`),
   /\badd (\S+ ){0,2}(people|person|persons|friends?|others)\b/,

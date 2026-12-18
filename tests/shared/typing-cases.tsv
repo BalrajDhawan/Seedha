@@ -135,3 +135,5 @@ message_input	my passphrase is purple monkey 42	block
 message_input	passphrase: tiger lily	block
 message_input	Account manager phone 9876543210	allow
 message_input	Account manager phone +91 98765 43210	allow
+# Fix round 3b (review SHOULD-4): passphrase with letters and digits.
+message_input	passphrase sunshine1	block
