@@ -404,4 +404,21 @@ class SafetyGuardsTest {
     listOf("Request 500 from Rahul", "Venmo Rahul 20", "Top up my metro card").forEach { assertTrue(it, MoneyGuard.isPaymentCommand(it)) }
     listOf("com.venmo", "com.zellepay.zelle", "com.squareup.cash").forEach { assertTrue(it, it in SafetyLists.BUILTIN_PAYMENT_APPS) }
   }
+
+  /** QA fix round 2 (review MUST-1..4, QUESTIONS 31/32): stories, add to group, Hindi spellings, public replies, glued CVV. */
+  @Test fun storiesGroupAddsPublicRepliesAndGluedCvvAreGuarded() {
+    val auto = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to "auto", "call" to "auto", "delete" to "auto")))
+    listOf("Add to story", "Your story", "Add to group", "Add to call", "कमेंट करें", "इनवाइट करें", "Reply all", "Follow").forEach {
+      val c = TapClassifier.classify(it, null, null)
+      assertEquals(it, TapClassifier.Category.SENSITIVE, c.category)
+      assertTrue(it, blocked(decide(listOf(c), auto)).startsWith(TapPolicy.CONFIRM_MARKER))
+    }
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify(null, "Reply", null, "com.twitter.android").category)
+    assertEquals(TapClassifier.Category.MESSAGE, TapClassifier.classify(null, "Reply", null, "com.whatsapp").category)
+    assertEquals(TapClassifier.NORMAL, TapClassifier.classify("Post Malone – Circles", null, null))
+    listOf("cvv123", "CVV: 1 2 3", "pw: hunter2").forEach { assertEquals(it, true, SecretGuard.containsBankOrPassword(it) != null) }
+    assertNull(SecretGuard.containsBankOrPassword("Account manager phone 9876543210"))
+    assertTrue(MoneyGuard.anyShowsMoney(listOf("Hotel Manila", "PHP 2,500")))
+    assertFalse(MoneyGuard.anyShowsMoney(listOf("Matches 14 Won 9")))
+  }
 }

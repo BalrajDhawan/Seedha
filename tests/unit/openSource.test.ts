@@ -220,7 +220,7 @@ describe('OSS-7: "What we collect" lists every column the app sends', () => {
   const listed = new Set(SWITCHABLE.flatMap((i) => i.columns ?? []));
 
   it('task rows, AI-call rows and setup rows', () => {
-    const task = taskEndRow(meta, { status: 'done', summary: '', steps: [], usage: { inputTokens: 1, outputTokens: 1 }, aiCalls: [], durationMs: 1, promptVersion: 'agent-v5' }, 1);
+    const task = taskEndRow(meta, { status: 'done', summary: '', steps: [], usage: { inputTokens: 1, outputTokens: 1 }, aiCalls: [], durationMs: 1, promptVersion: 'agent-v6' }, 1);
     const calls = aiCallRows(meta, [{ provider: 'gemini', model: 'm', inputTokens: 1, outputTokens: 1, latencyMs: 1, at: 1 }], () => 'id');
     for (const col of [...Object.keys(task), ...Object.keys(calls[0]!), 'user_id', 'step', 'created_at']) expect(listed).toContain(col);
   });

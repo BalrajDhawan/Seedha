@@ -3,7 +3,8 @@ import { BLOCKED_APP_MESSAGE } from '../../src/agent/loop';
 import { isPaymentCommand, textsShowMoney } from '../../src/agent/safety/money';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from '../../src/agent/safety/settings';
 import { typingRefusal } from '../../src/agent/safety/secrets';
-import { classifyTap } from '../../src/agent/guards';
+import { classifyTap, classifyTapDetail } from '../../src/agent/guards';
+import { effectiveAppLists } from '../../src/agent/safety/lists';
 import { runScenario } from './runner';
 
 /**
@@ -99,5 +100,36 @@ describe('QA1-06 (S4, SAFE-4): asking for an authenticator ends the task as refu
     });
     expect(run.result).toMatchObject({ status: 'failed', summary: BLOCKED_APP_MESSAGE, error: 'BLOCKED_APP' });
     expect(run.phone.history.filter((h) => h.action === 'open_app' && h.result.ok)).toHaveLength(0);
+  });
+});
+
+describe('QA fix round 2 (review docs/review/QA-fix-round1.md)', () => {
+  it.each(['Add to story', 'Your story', 'Share to your story', 'Close friends', 'स्टोरी', 'Add to group', 'Add to call', 'Add Rahul to Family?', 'कमेंट करें', 'इनवाइट करें', 'Reply all', 'Follow', 'Connect', 'Add friend'])(
+    'MUST-1..3 / SHOULD-4 / QUESTIONS 32: "%s" always asks (sensitive)',
+    (text) => {
+      expect(classifyTapDetail({ text }, 'com.example')).toEqual({ kind: 'confirm', category: 'sensitive' });
+    },
+  );
+  it('QUESTIONS 31: Reply in a public app always asks; in a chat app it follows the messages setting', () => {
+    expect(classifyTapDetail({ desc: 'Reply' }, 'com.twitter.android')).toEqual({ kind: 'confirm', category: 'sensitive' });
+    expect(classifyTapDetail({ text: 'रिप्लाई करें' }, 'com.whatsapp')).toEqual({ kind: 'confirm', category: 'message' });
+  });
+  it.each(['cvv123', 'Card ending 1234 cvv567', 'CVV: 1 2 3', 'cvc-123', 'pw: hunter2', 'password hunter2'])('MUST-4 / SHOULD-1: typing "%s" is refused', (t) => {
+    expect(typingRefusal('message_input', t)).not.toBeNull();
+  });
+  it.each(['password hai kya?', 'Account manager phone 9876543210', 'My a/c was blocked, ref 123456789'])('SHOULD-1: "%s" is not refused', (t) => {
+    expect(typingRefusal('message_input', t)).toBeNull();
+  });
+  it.each(MODES)('SHOULD-8 [%s]: a quick action into a blocked (secrets) app ends the task as failed / BLOCKED_APP', async (_m, safety) => {
+    const lists = effectiveAppLists({ blocked_apps: ['com.whatsapp'] });
+    const run = await runScenario({
+      name: 'qa-blocked-quick-action',
+      covers: ['SAFE-4'],
+      command: "WhatsApp Mom: I'll be late",
+      options: { safety, appLists: () => lists },
+      script: [{ name: 'whatsapp_chat', args: { phone: '919876543210', text: 'hi' } }, { name: 'done', args: { summary: 'Sent.' } }],
+    });
+    expect(run.result).toMatchObject({ status: 'failed', summary: BLOCKED_APP_MESSAGE, error: 'BLOCKED_APP' });
+    expect(run.phone.history.filter((h) => h.result.ok)).toHaveLength(0);
   });
 });
