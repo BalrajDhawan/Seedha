@@ -59,12 +59,24 @@ export type TaskResult = {
   usage: Usage;
   durationMs: number;
   /** CMD-5: the sends / calls / deletes done in this run (for a continuation after a question). */
-  guardedDone?: string[];
+  guardedDone?: DoneAction[];
   /** Version of the system prompt used (src/agent/prompts). */
   promptVersion: string;
   /** App on screen when the task ended (AGT-7: the user is left on the result). */
   finalPkg?: string;
 };
+
+/**
+ * CMD-5: a send / call / delete done in a task. `key` = kind + app + whom (or the element's label when
+ * there is no recipient) — repeats are compared by it, not by the exact wording (review M6-round2
+ * SHOULD-3); `note` = the readable description given to the AI.
+ */
+export type DoneAction = { key: string; note: string };
+
+/** The identity of a guarded action for "never twice": what kind, in which app, to whom (or on what). */
+export function doneKey(category: string, pkg: string, recipient: string | null, label: string): string {
+  return [category, pkg, foldLabel(recipient ?? `@${label}`)].join('|');
+}
 
 /** CMD-5: a question the agent asked (ask_user) and the user's answer, from the chat. */
 export type Clarification = { question: string; answer: string };
@@ -82,7 +94,7 @@ export type RunOptions = {
    * a question), as the confirmation text describes them. They are listed for the AI and a tap that would
    * do the very same thing again is refused.
    */
-  alreadyDone?: readonly string[];
+  alreadyDone?: readonly DoneAction[];
   device: AgentDevice;
   provider: AIProvider;
   model?: string;
@@ -160,7 +172,7 @@ export function userWords(command: string, clarifications: readonly Clarificatio
  * what was already done. The AI's own earlier question may repeat screen text, so it is wrapped as
  * untrusted data (review M6-round1 SHOULD-1); only the command and the user's answers are instructions.
  */
-export function taskMessage(command: string, clarifications: readonly Clarification[] = [], alreadyDone: readonly string[] = []): string {
+export function taskMessage(command: string, clarifications: readonly Clarification[] = [], alreadyDone: readonly DoneAction[] = []): string {
   const lines = [`Task from the user: ${command}`];
   for (const c of clarifications) {
     lines.push(
@@ -168,7 +180,7 @@ export function taskMessage(command: string, clarifications: readonly Clarificat
       `The user answered: ${c.answer}`,
     );
   }
-  if (alreadyDone.length) lines.push(`Already done in this task (do not do again): ${alreadyDone.map((d) => stripControl(d)).join('; ')}`);
+  if (alreadyDone.length) lines.push(`Already done in this task (do not do again): ${alreadyDone.map((d) => stripControl(d.note)).join('; ')}`);
   if (clarifications.length) lines.push('Continue the task using these answers.');
   return lines.join('\n');
 }
@@ -201,8 +213,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
   const started = now();
   const steps: StepRecord[] = [];
   /** CMD-5: sends / calls / deletes done (earlier runs of this task + this run); the same one is never repeated. */
-  const done = new Set(alreadyDone);
-  const guardedDone: string[] = [];
+  const done = new Set(alreadyDone.map((d) => d.key));
+  const guardedDone: DoneAction[] = [];
   /**
    * One tap decision. Review M6-round1 SHOULD-2 (owner-agreed): a person named only in an ANSWER (not in
    * the original command) is asked about once before they are contacted, even in Fully automatic mode.
@@ -581,7 +593,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             }
             confirmedAtStep = -1; // one confirmed tap only
             note = describeGuardedAction(screen, n, d.category, d.recipient, '');
-            if (done.has(note)) {
+            const actionKey = doneKey(d.category, screen.pkg, d.recipient, elementLabel(n));
+            if (done.has(actionKey)) {
               // CMD-5: already done earlier in this task (e.g. before a question) — never twice.
               stepDetail += ' — refused: already done';
               return { result: blocked(`Already done earlier in this task: ${note}. Do not repeat it.`) };
@@ -589,8 +602,8 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
             stepDetail += automatic ? ' — automatic (your setting)' : ' — confirmed by you';
             const r = await device.tap(screen.sid, index, note);
             if (r.ok) {
-              done.add(note);
-              guardedDone.push(note);
+              done.add(actionKey);
+              guardedDone.push({ key: actionKey, note });
             }
             if (!r.ok && r.error === 'USER_CANCELLED') {
               stepDetail += ', then you pressed Undo';

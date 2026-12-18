@@ -4,7 +4,7 @@ import { brand } from '../brand';
 import type { RemoteConfig } from '../config/remoteConfigDefaults';
 import { CONFIRM_TIMEOUT_MS, type ConfirmationRequest, type ConfirmFn } from './confirm';
 import type { AgentDevice } from './device';
-import { runAgent, userWords, type Clarification, type StepRecord, type TaskResult } from './loop';
+import { runAgent, type Clarification, type DoneAction, type StepRecord, type TaskResult } from './loop';
 import { SYSTEM_PROMPT_VERSION } from './prompts/system';
 import { appName } from './safety/decide';
 import { effectiveAppLists, type AppLists } from './safety/lists';
@@ -39,7 +39,7 @@ export type RunTaskOptions = {
   /** CMD-5: earlier questions of this task and the user's answers (from the chat). */
   clarifications?: readonly Clarification[];
   /** CMD-5: sends / calls / deletes already done earlier in this task (never repeated). */
-  alreadyDone?: readonly string[];
+  alreadyDone?: readonly DoneAction[];
   /**
    * CMD-5: called when the task ends with a question (the chat shows it and waits for the answer).
    * The home screen brings the app to the front here, so the user sees the question.
@@ -145,6 +145,11 @@ export function resultTitle(r: TaskResult): string {
   }
 }
 
+/** The user's answers for the native payment check (never the AI's questions); null when there are none. */
+export function nativeAnswers(clarifications: readonly Clarification[] = []): string | null {
+  return clarifications.length ? clarifications.map((c) => c.answer).join('\n') : null;
+}
+
 export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
   const { ui, log = () => {} } = o;
   const cfg = o.config();
@@ -164,8 +169,9 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
     // Inside the try: if Android refuses the foreground service, the task fails cleanly (review SHOULD-9).
     ui.clearStop();
     pushPolicy();
-    // SAFE-2a native recipient check: the user's own words (command + answers), never the AI's questions.
-    ui.setTaskCommand(userWords(o.command, o.clarifications));
+    // Native checks (review M6-round2 MUST-1): the ORIGINAL command for the named-recipient check (a name
+    // given only in an answer still needs a Confirm, QUESTIONS 20); the answers only for the payment refusal.
+    ui.setTaskCommand(o.command, nativeAnswers(o.clarifications));
     ui.startForeground('Working on your task…');
     ui.showPill('Starting…');
     result = await runAgent({
@@ -206,7 +212,7 @@ export async function runTask(o: RunTaskOptions): Promise<TaskResult> {
       promptVersion: SYSTEM_PROMPT_VERSION,
     };
   } finally {
-    ui.setTaskCommand(null);
+    ui.setTaskCommand(null, null);
     ui.hidePill();
     ui.stopForeground();
   }

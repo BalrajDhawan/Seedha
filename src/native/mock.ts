@@ -47,6 +47,8 @@ export type MockControl = {
   policy?: unknown;
   /** Command given to the native recipient check (M5). */
   command?: string | null;
+  /** M6 round 3: the answers given to the native payment check only. */
+  answers?: string | null;
   /** Result notifications posted (AGT-7). */
   notified?: { title: string; text: string }[];
   /**
@@ -147,8 +149,9 @@ export function createMockAgentModule(): PhoneAgentCoreNative {
     setSafetyPolicy: (policy) => {
       control().policy = policy;
     },
-    setTaskCommand: (command) => {
+    setTaskCommand: (command, answers) => {
       control().command = command;
+      control().answers = answers;
     },
     notifyResult: (title, text) => {
       (control().notified ??= []).push({ title, text });

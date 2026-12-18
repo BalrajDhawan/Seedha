@@ -62,8 +62,6 @@ export default function Home() {
   const lastVia = useRef<InputVia>('text');
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [showAll, setShowAll] = useState(false);
-  /** Any action kind set to Fully automatic (Settings → Safety): spoken commands then wait for Start. */
-  const [anyAuto, setAnyAuto] = useState(false);
   /** Where the current listening started: the mic button, the app's own shortcut / notification, or long-press home. */
   const listenSource = useRef<'button' | 'voice' | 'assist'>('button');
   /** CMD-2 (QUESTIONS 18b, owner-agreed): "Heard: … [Start] [Cancel]" before a spoken command runs. */
@@ -79,7 +77,6 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       void loadVoicePrefs(AsyncStorage).then(setVoicePrefs);
-      void loadSafetySettings(AsyncStorage).then((x) => setAnyAuto(Object.values(x.levels).includes('auto')));
       setClock(Date.now());
     }, []),
   );
@@ -167,15 +164,23 @@ export default function Home() {
     },
     onFinal: (text) => {
       setCommand(text);
-      // Long-press home (cannot be proven to come from the user) and Fully automatic mode: the user taps
-      // Start first, so a misheard name or a voice from another app never runs by itself.
-      if (listenSource.current === 'assist' || anyAuto) {
-        setHeard(text);
-        speakReply(`I heard: ${text}. Tap Start to go ahead.`, 'voice', voicePrefs);
-      } else {
-        send(text, 'voice');
-      }
+      const source = listenSource.current;
       listenSource.current = 'button';
+      // Long-press home (cannot be proven to come from the user) and Fully automatic mode: the user taps
+      // Start first, so a misheard name or a voice from another app never runs by itself. The setting is
+      // read now (review M6-round2 SHOULD-2: a cold start may not have loaded it yet); if it cannot be
+      // read, the Heard step is shown (fail safe).
+      void loadSafetySettings(AsyncStorage)
+        .then((x) => Object.values(x.levels).includes('auto'))
+        .catch(() => true)
+        .then((auto) => {
+          if (source === 'assist' || auto) {
+            setHeard(text);
+            speakReply(`I heard: ${text}. Tap Start to go ahead.`, 'voice', voicePrefs);
+          } else {
+            send(text, 'voice');
+          }
+        });
     },
   });
 

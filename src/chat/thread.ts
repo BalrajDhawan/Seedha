@@ -1,5 +1,5 @@
 import type { HistoryItem } from '../agent/history';
-import { MAX_CLARIFICATIONS, type Clarification } from '../agent/loop';
+import { MAX_CLARIFICATIONS, type Clarification, type DoneAction } from '../agent/loop';
 
 /**
  * The chat on the home screen (CMD-1) and clarifying questions (CMD-5). Pure, unit-tested.
@@ -47,7 +47,7 @@ export type PlannedRun = {
   command: string;
   clarifications: Clarification[];
   /** Sends / calls / deletes already done in this task before the question (never repeated). */
-  alreadyDone: string[];
+  alreadyDone: DoneAction[];
   /** Saved with the result so a later answer can continue it. */
   task: { command: string; clarifications: Clarification[] };
   /** Set when the message answers a question. */
@@ -58,10 +58,10 @@ export type PlannedRun = {
 export function planRun(text: string, question: HistoryItem | null): PlannedRun {
   const answer = text.trim();
   if (question) {
-    const prior: { command: string; clarifications: Clarification[]; done?: string[] } = question.task ?? { command: question.command, clarifications: [] };
+    const prior: { command: string; clarifications: Clarification[]; done?: DoneAction[] } = question.task ?? { command: question.command, clarifications: [] };
     if (prior.clarifications.length < MAX_CLARIFICATIONS) {
       const clarifications = [...prior.clarifications, { question: question.summary, answer }];
-      return { command: prior.command, clarifications, alreadyDone: prior.done ?? [], task: { command: prior.command, clarifications }, answerTo: question.id };
+      return { command: prior.command, clarifications, alreadyDone: (prior.done ?? []).filter((d) => !!d && typeof d === 'object' && typeof d.key === 'string' && typeof d.note === 'string'), task: { command: prior.command, clarifications }, answerTo: question.id };
     }
   }
   return { command: answer, clarifications: [], alreadyDone: [], task: { command: answer, clarifications: [] } };

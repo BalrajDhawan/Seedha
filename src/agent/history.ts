@@ -1,5 +1,5 @@
 import { toActivity, type ActivityAction } from './activity';
-import type { Clarification, TaskResult, TaskStatus } from './loop';
+import type { Clarification, DoneAction, TaskResult, TaskStatus } from './loop';
 
 /**
  * Task history shown on the home screen (AGT-7: "posts the summary to the chat") and the
@@ -27,7 +27,7 @@ export type HistoryItem = {
   /** CMD-5: this message answered the question of item [answerTo]; `command` is then the answer. */
   answerTo?: string;
   /** CMD-5: the task this run belongs to — the first command and every question/answer so far. */
-  task?: { command: string; clarifications: Clarification[]; done?: string[] };
+  task?: { command: string; clarifications: Clarification[]; done?: DoneAction[] };
 };
 
 export type HistoryExtra = Pick<HistoryItem, 'via' | 'answerTo' | 'task'>;
@@ -61,7 +61,7 @@ export async function addToHistory(store: Store, command: string, r: TaskResult,
           task: {
             command: extra.task.command.slice(0, 500),
             clarifications: extra.task.clarifications.map((c) => ({ question: c.question.slice(0, 300), answer: c.answer.slice(0, 500) })),
-            ...(extra.task.done?.length ? { done: extra.task.done.slice(0, 20).map((d) => d.slice(0, 300)) } : {}),
+            ...(extra.task.done?.length ? { done: extra.task.done.slice(0, 20).map((d) => ({ key: String(d.key).slice(0, 300), note: String(d.note).slice(0, 300) })) } : {}),
           },
         }
       : {}),
