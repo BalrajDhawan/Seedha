@@ -295,3 +295,8 @@ Install the M6 build over the old one. Settings → Voice and quick launch shows
 99. **Add to home screen:** Settings → Voice and quick launch → Add to home screen → accept your launcher's dialog. ✓ if the new "Ask …" icon opens the chat listening.
 100. **Ask notification:** switch on "Ask … in notifications". ✓ if a quiet notification with Speak / Type appears and both buttons work; switching it off removes it. Note whether it comes back after a phone restart (only after you open the app once — known gap).
 101. **Long-press home (QUESTIONS 19):** tap "Open the phone's assistant setting" → Digital assistant app. ✓/✗: is the app in the list on your phone? If yes, choose it and long-press home (or swipe up from a bottom corner): ✓ if the chat opens listening. Set it back to Google afterwards if you prefer.
+
+### Z. M6 round 2 checks (review fixes)
+102. **Heard step:** Settings → Safety → Messages → Fully automatic. Tap 🎤 and say "WhatsApp Mom: test". ✓ if it shows "Heard: WhatsApp Mom: test" with Start / Cancel and nothing happens until you tap Start. Set Messages back to Ask first: ✓ if a spoken command now runs straight away.
+103. **Links from other apps:** in Chrome on the phone, type `phoneagent://ask?voice=1` in the address bar (or open it from a note). ✓ if the app opens the chat with the keyboard and does **not** start listening or run anything. Your own shortcut ("Speak a command") still starts listening.
+104. **Confirm once:** in Ask first mode run `WhatsApp Mom: I'll be late` (and `Video call Papa on WhatsApp`). ✓ if you are asked **once** and, after Confirm, it sends / calls without asking you a second time.

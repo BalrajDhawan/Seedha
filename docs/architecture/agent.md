@@ -33,7 +33,8 @@ Only the latest screen is sent each step (older screens are not kept in the conv
 
 ## Clarifying questions (CMD-5, M6)
 `ask_user` ends the run with status `needs_user`; the chat shows the question and the user's next message (typed or spoken) is the answer. The task then runs again from the start with `clarifications: [{question, answer}, …]`:
-- The AI's first message becomes `Task from the user: …` + `You asked the user: …` + `The user answered: …` (`taskMessage`).
+- The AI's first message becomes `Task from the user: …` + the earlier question wrapped as `<untrusted_question>` (it may echo screen text; not an instruction) + `The user answered: …` + `Already done in this task (do not do again): …` (`taskMessage`). A send / call / delete identical to one already done (`alreadyDone`, `TaskResult.guardedDone`, stored with the task) is refused.
+- A person named only in an answer (not in the original command) is asked about once before contact, even in Fully automatic (owner-agreed).
 - **Every safety check reads `userWords(command, clarifications)`** — the command plus the user's answers, never the AI's questions: payment refusal, the SAFE-2a named-recipient check (JS `decideTap`) and the native recipient check (`setTaskCommand`). A name that only the AI's question mentions is not "named".
 - An answer holding a code, card number, UPI ID or IFSC (`typingRefusal`) stops the task before any AI call (`SECRET_ANSWER_MESSAGE`).
 - A question that asks for passwords / PINs / codes / card / UPI / bank details (`asksForSecret`) or mentions money (`isMoneyQuestion`) is never shown; the task stops (SAFE-4, payments paused).
@@ -41,7 +42,7 @@ Only the latest screen is sent each step (older screens are not kept in the conv
 - `runTask` calls `onQuestion` (the home screen brings the chat to the front with `showApp`) and the notification title is "I have a question".
 
 ## Confirmation repeats (carried forward 40, M6)
-Right after the user confirms an element (or Fully automatic allows it), another `request_confirmation` for the **same element** — in any wording — is answered `{"confirmed": true, "note": "Already confirmed. Tap index N now; do not ask again."}` without asking the user, as long as no other tool ran in between; after 3 such repeats in a row the task stops. A different element, or the same element after any other action, is asked again. Live runs U5 / U6-maps (M5) had the AI re-asking in new words until a limit.
+Right after the user confirms an element (or Fully automatic allows it), another `request_confirmation` for the **same element** — in any wording — is answered `{"confirmed": true, "note": "Already confirmed. Tap index N now; do not ask again."}` without asking the user, as long as no other tool ran in between **and the phone renews the user's grant** (`device.renewConfirmation` → native `GrantStore.renew`: only an existing, unexpired grant for the identical element and labels on the snapshot just read, carried one more read; never creates one; time limit unchanged; at most 3). If the phone does not renew, the user is asked again (fail closed). After 3 repeats in a row the task stops. A different element, or the same element after any other action, is asked again. The pretend phone (`tests/harness/simulator.ts`) models the native one-read grant, so harness and live results match the phone (review M6-round1 MUST-3).
 
 ## Tools (`src/agent/tools.ts`)
 - **Quick actions (AGT-6), offered first:** `youtube_search`, `instagram_profile`, `whatsapp_chat`, `dial`, `sms_compose`, `email_compose`, `maps_navigate`, `set_alarm`, `set_timer`, `open_app`.
