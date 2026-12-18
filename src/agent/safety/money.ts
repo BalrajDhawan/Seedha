@@ -48,16 +48,16 @@ const COMMAND_WORDS = [
   /\b(top[- ]?up|topup|fastag)\b/,
   /\b(request|requesting|requested|claim|collect|recover)\s+(my |the |back )?\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s+(back\s+)?(from|se)\b/,
   // QA fix round 2 (review SHOULD-3): "Ask Rahul to return my 500 by Friday", "Ask Rahul for 500 by tomorrow".
-  /\b(request|ask|remind|tell)\s+\S+(\s+\S+)?\s+(for|to (pay|return|give)( me)?( back)?)\s+(my |the )?\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\s+(back|now|today|tomorrow|tonight|please|asap|by \S+|before \S+|on \S+))*[.!]?$/,
-  /\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(wapas |vapas )?(maang\w*|mang(o|lo|na|wa\w*)|le lo|lelo|lena|lene|leni)\b/,
+  /\b(request|ask|remind|tell)\s+\S+(\s+\S+)?\s+(for|to (pay|return|give|send|transfer)( me)?( back)?)\s+(my |the )?\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\s+(back|now|today|tomorrow|tonight|morning|evening|night|please|asap|next|this|by|before|on|in|monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|\S+day))*[.!]?$/,
+  /\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(wapas |vapas )?(maang\w*|mang(o|lo|na|wa\w*)|le lo|lelo|lena|lene|leni)\b|\b\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(wapas|vapas) (lo|le|lena)\b/,
   /\d[\d,.]*\s?(k|हजार|लाख)?\s?(वापस )?(मांग|ले लो|लेलो|लेना|लेने)/,
   new RegExp(String.raw`\b(${NUM_WORDS})(\s(${NUM_WORDS}))*\s(wapas |vapas )?(maang\w*|mang(o|lo|na|wa\w*))\b|(${NUM_WORDS_HI})(\s(${NUM_WORDS_HI}))*\s?(वापस )?मांग`),
   // "Message Rahul: please send 500", "Send a request for 500 to Rahul", "Rahul ko 500 ka request bhejo".
   /\b(send|transfer|give|pay)\s+(me\s+|us\s+)?\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\s+(back|now|today|please|asap))?[.!]?$/,
-  /\brequest (for |of )?\d|\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(ka|ki|का|की) request/,
+  /\brequest (for |of )?\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\s+(to|from|se)\b|[.!]?$)|\d[\d,.]*\s?(k|lakhs?|crores?|thousand|hazaa?r)?\s?(ka|ki|का|की) request/,
   // "Add 500 to my metro card", "Reload my transit card".
   /\badd\s+(rs\.?\s?)?\d[\d,.]*\s?(k)?\s+(to|in|into)\s+(my |the )?(\S+\s)?(card|wallet|account|balance|fastag|pass)\b/,
-  /\breload\s+(my |the )?(\S+\s)?(card|wallet|balance|fastag|pass)\b/,
+  /\b(re)?load\s+(my |the )?(\S+\s)?(card|wallet|balance|fastag|pass)\b/,
 ];
 /** "Open BHIM", "launch the HDFC Bank app", "Navi kholo": a payment app's name as the whole target. */
 const OPEN_TARGET = [

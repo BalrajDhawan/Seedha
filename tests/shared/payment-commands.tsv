@@ -153,3 +153,11 @@ Ask Rahul to return 2 books	allow
 Send 2 photos to Mom	allow
 Mummy se maafi maango	allow
 Reload the page	allow
+# QA fix round 3 (review SHOULD-5).
+Ask Rahul to return my 500 by next Friday	refuse
+Ask Rahul for 500 tomorrow morning	refuse
+Tell Rahul to send 500 by tonight	refuse
+Rahul se 500 wapas lo	refuse
+Load my metro card	refuse
+Request 2 seats at the restaurant	allow
+Request for 2 tickets	allow

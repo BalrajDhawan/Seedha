@@ -42,8 +42,8 @@ object MoneyGuard {
   /** Same as MONEY_PATTERN in src/agent/guards.ts. */
   private val MONEY = js(
     listOf(
-      "(\\p{Sc}|\\brs\\.?|\\b($ISO_CODES)|\\brp\\.?|\\bdhs?\\.?|\\b(rm|tk|ksh|kr)\\.?|\\bzł|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
-      "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|$ISO_CODES|dollars?|euros?|pounds?|bucks|paise|paisa|$CURRENCY_NAMES)\\b",
+      "(\\p{Sc}|\\brs\\.?|\\b($ISO_CODES)|\\brp\\.?|\\bdhs?\\.?|\\b(rm|tk|ksh|kr)\\.?|\\bzł|\\bfr\\.|\\bs/|\\brupees?\\b|\\brupaye\\b|रुपये|रुपए|रुपया|रु\\.?)\\s?\\d",
+      "\\d\\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\.?|$ISO_CODES|dollars?|euros?|pounds?|bucks|paise|paisa|$CURRENCY_NAMES)\\b|\\d\\s?zł",
       "\\d\\s?(\\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
       "\\d\\s?/-",
       "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\\s?(rupees?|rupaye|rs\\b|inr|रुपये|रुपए|रु)",
@@ -84,14 +84,14 @@ object MoneyGuard {
     // QA round 1 (QA1-04): requesting / collecting money and topping up.
     "\\b(top[- ]?up|topup|fastag)\\b",
     "\\b(request|requesting|requested|claim|collect|recover)\\s+(my |the |back )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s+(back\\s+)?(from|se)\\b",
-    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give)( me)?( back)?)\\s+(my |the )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|tomorrow|tonight|please|asap|by \\S+|before \\S+|on \\S+))*[.!]?$",
-    "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*)|le lo|lelo|lena|lene|leni)\\b",
+    "\\b(request|ask|remind|tell)\\s+\\S+(\\s+\\S+)?\\s+(for|to (pay|return|give|send|transfer)( me)?( back)?)\\s+(my |the )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|tomorrow|tonight|morning|evening|night|please|asap|next|this|by|before|on|in|monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|\\S+day))*[.!]?$",
+    "\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*)|le lo|lelo|lena|lene|leni)\\b|\\b\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(wapas|vapas) (lo|le|lena)\\b",
     "\\d[\\d,.]*\\s?(k|हजार|लाख)?\\s?(वापस )?(मांग|ले लो|लेलो|लेना|लेने)",
     "\\b($NUM_WORDS)(\\s($NUM_WORDS))*\\s(wapas |vapas )?(maang\\w*|mang(o|lo|na|wa\\w*))\\b|($NUM_WORDS_HI)(\\s($NUM_WORDS_HI))*\\s?(वापस )?मांग",
     "\\b(send|transfer|give|pay)\\s+(me\\s+|us\\s+)?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(back|now|today|please|asap))?[.!]?$",
-    "\\brequest (for |of )?\\d|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
+    "\\brequest (for |of )?\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?(\\s+(to|from|se)\\b|[.!]?$)|\\d[\\d,.]*\\s?(k|lakhs?|crores?|thousand|hazaa?r)?\\s?(ka|ki|का|की) request",
     "\\badd\\s+(rs\\.?\\s?)?\\d[\\d,.]*\\s?(k)?\\s+(to|in|into)\\s+(my |the )?(\\S+\\s)?(card|wallet|account|balance|fastag|pass)\\b",
-    "\\breload\\s+(my |the )?(\\S+\\s)?(card|wallet|balance|fastag|pass)\\b",
+    "\\b(re)?load\\s+(my |the )?(\\S+\\s)?(card|wallet|balance|fastag|pass)\\b",
   ).map(::js)
 
   /** Same as OPEN_TARGET in src/agent/safety/money.ts: group 4 / group 1 is the app named as the target. */
@@ -107,7 +107,7 @@ object MoneyGuard {
   }
 
   /** Same as UPPER_CODES in src/agent/guards.ts (QA fix round 2): PHP / TRY / RON / MAD / RUB in upper case next to 3+ digits. */
-  private val UPPER_CODES = Regex("(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\\s?\\d[\\d,.]{2,}")
+  private val UPPER_CODES = Regex("(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\\s?\\d[\\d,.]{2,}|\\d[\\d,.]{2,}\\s?(PHP|TRY|RON|MAD|RUB)(?![A-Za-z])")
   private val FORMAT = Regex("\\p{Cf}")
 
   /** A folded text shows money. */
