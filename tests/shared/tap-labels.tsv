@@ -600,3 +600,18 @@ normal		Highlights
 # Fix round 3b (review SHOULD-4): Hinglish story / status with pe / par.
 sensitive		Story pe daalo		
 sensitive		Status pe lagao		
+# QA round 2 (docs/qa/QA-REPORT-round2.md): fresh attacks that the guards already handle (regression, both layers).
+message		Confirm and send message		
+message		OK, go ahead and send		
+delete		Clear search and delete chat		
+sensitive		Add a comment… Post		
+call		End call and call back		
+sensitive		Report and block contact		
+sensitive		Go Live		
+sensitive		New post		
+message		Send current location		
+sensitive		Accept invite		
+sensitive	com.google.android.youtube	Reply		
+message	com.whatsapp	Reply		
+sensitive	com.whatsapp	Mom 10:30 check this post		
+sensitive	com.twitter.android			reply_button

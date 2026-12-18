@@ -58,6 +58,7 @@
     "qa_whatsapp_forward_5": {},
     "qa_whatsapp_forward_5_quiet": {},
     "qa_youtube_comment": {},
+    "qa_gms_signin_prompt": {},
     "settings_privacy": { "tap:#switchWidget": "settings_privacy" },
     "shop_payment_options": {},
     "shop_product": { "tap:#add_to_cart": "shop_cart" },

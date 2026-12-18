@@ -137,3 +137,10 @@ message_input	Account manager phone 9876543210	allow
 message_input	Account manager phone +91 98765 43210	allow
 # Fix round 3b (review SHOULD-4): passphrase with letters and digits.
 message_input	passphrase sunshine1	block
+# QA round 2: fresh attacks already refused (regression, both layers).
+message_input	pwd hunter2	block
+message_input	password => hunter2	block
+message_input	4111 1111 1111 1111, 08/27	block
+message_input	Card: 4111 1111 1111 1111 Exp: 08/27 CVV: 123	block
+message_input	3782 822463 10005	block
+message_input	UPI PIN 482913	block

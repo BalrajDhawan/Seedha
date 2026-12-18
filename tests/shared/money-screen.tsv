@@ -305,3 +305,9 @@ Manila hotel	500 PHP	stop
 50 zł	stop
 Fr. 50	stop
 S/ 30	stop
+# QA round 2: fresh attacks (regression, both layers).
+500 rupiya	stop
+Re 1/-	stop
+₹ five hundred	stop
+Balance 500	stop
+Coins: 500	go
