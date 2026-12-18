@@ -4,7 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * ONB-3 consent. Bump CONSENT_VERSION whenever the consent text changes in a way
  * users must re-read; everyone is then asked again.
  */
-export const CONSENT_VERSION = '2026-12-17';
+// 2026-12-19 (M7): "what we store" now names app packages, setup steps and scrubbed crash reports.
+export const CONSENT_VERSION = '2026-12-19';
 export const CONSENT_KIND = 'agent_data';
 
 export type ConsentRow = { kind: string; version: string; accepted: boolean; created_at: string };

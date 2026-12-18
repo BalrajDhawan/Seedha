@@ -1,13 +1,14 @@
 # Privacy policy
 
-DRAFT for owner review (version 2026-12-17). Not legal advice. Must be reviewed before public release.
+DRAFT for owner review (version 2026-12-19). Not legal advice. Must be reviewed before public release.
 
 ## In short
 
 - {{APP_NAME}} is an assistant that operates other apps on your Android phone when you ask it to.
 - While a task you started is running, it reads the text on your screen and sends it to the AI provider **you chose** (for example Google Gemini or OpenAI), using **your own** key or account. In the public app we never see that screen text and never store it. (Test builds used by the developer can send debug reports that include screen text — see below.)
-- Our server stores only your account, your consent choices, and usage numbers (how many tasks, how long, how many AI tokens). It does not store what was on your screen.
-- What you typed as a command is stored **only if you switch on** "Help improve".
+- Our server stores only your account, your consent choices, and usage numbers (how many tasks, how long, how many AI tokens, which setup steps you finished). It does not store what was on your screen.
+- What you typed as a command is stored **only if you switch on** "Help improve" (numbers and addresses are removed first).
+- If the app crashes, a crash report with personal details removed may be sent to our crash-reporting service (Sentry).
 - You can export your data or delete your account at any time from Settings.
 
 ## Who we are
@@ -35,10 +36,18 @@ If you speak a command, your phone's own speech recognition service (chosen by y
 | Account: email address, sign-in method (Google or email code). If you sign in with Google, Google shares your name, email address and profile picture with us | To log you in | Until you delete your account |
 | Consent records: what you agreed to, which version, when | To prove you agreed (required by law) | Until you delete your account |
 | Device: a random install id, phone model, Android version, app version | To support the app on your phone | Until you delete your account |
-| Usage numbers per task: started/finished, success or failure type, number of steps, duration, AI tokens, AI provider and model, which apps were opened | To improve the app and keep costs visible | Until you delete your account |
-| Command text (what you asked) | Only if you switch on "Help improve" | Until you switch it off or delete your account |
+| Usage numbers per task: started/finished, success or failure type, number of steps, duration, AI tokens, AI provider and model, which quick action was used, which apps were opened (their Android package names), app and assistant-instructions version | To improve the app and keep costs visible | Until you delete your account |
+| Per AI request: AI provider, model, number of tokens, how long it took | To show your usage and find slow or failing AI services | Until you delete your account |
+| Setup steps: which phone-setup steps you finished (for example "Accessibility switched on", "AI connected") and when | To see where people get stuck during setup | Until you delete your account |
+| Command text (what you asked), with numbers, e-mail and payment addresses removed | Only if you switch on "Help improve" (Settings → Privacy) | Until you switch it off or delete your account |
 
-We **never** store: screen contents, your AI keys, passwords, one-time codes, or payment details.
+Usage numbers are sent in the background and kept on your phone until they can be sent; they are never needed for a task to work. Each person can only reach their own rows.
+
+**Crash reports.** If the app crashes, it may send a crash report to Sentry (Functional Software, Inc., USA), our crash-reporting service: the type of error, the place in our code where it happened, the app version, your phone model and Android version. Before it leaves your phone, the report is cleaned: anything in quotes, names, numbers (codes, phone numbers, amounts), e-mail and payment addresses, keys, web addresses' query parts, screen contents and your commands are removed, and no screenshot is taken. Sentry keeps crash reports for at most 90 days. (Only in builds where crash reporting is set up.)
+
+**On your phone only:** "My usage" (tasks and AI tokens per day, per AI provider) is counted on your phone and never uploaded as such; it is deleted with "Delete my account".
+
+We **never** store: screen contents, your AI keys, passwords, one-time codes, payment details, the names of people you contact, or your messages.
 
 Test builds (not the public app) can send a debug report that includes recent screen text; this is used only by the developer on their own phone.
 
@@ -47,6 +56,7 @@ Test builds (not the public app) can send a debug report that includes recent sc
 - **India (DPDP Act 2023):** we process personal data on the basis of your consent, given on the consent screen. You may withdraw consent at any time (Settings → Delete my account, or switch off "Help improve").
 - **EU / UK (GDPR):** consent (Art. 6(1)(a)) for the agent and optional command text; performance of our agreement with you (Art. 6(1)(b)) for your account.
 - **United States:** we do not sell or share personal information for advertising.
+- Usage numbers and crash reports: legitimate interest in keeping the app working and its costs visible (GDPR Art. 6(1)(f)), within the consent you give on the consent screen (DPDP).
 
 ## Your rights
 

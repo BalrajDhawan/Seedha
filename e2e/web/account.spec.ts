@@ -96,13 +96,13 @@ test.describe('ONB-3 consent', () => {
     // A new user goes on to phone setup (ONB-2).
     await expect(page.getByTestId('permissions-screen')).toBeVisible();
     expect(state.consents).toHaveLength(1);
-    expect(state.consents[0]).toMatchObject({ kind: 'agent_data', version: '2026-12-17', accepted: true });
+    expect(state.consents[0]).toMatchObject({ kind: 'agent_data', version: '2026-12-19', accepted: true });
     expect(state.consents[0]!.created_at).toBeTruthy();
   });
 
   test('a returning user who already agreed is not asked again', async ({ page }) => {
     await installFakeBackend(page, {
-      consents: [{ kind: 'agent_data', version: '2026-12-17', accepted: true, created_at: '2026-12-17T00:00:00Z' }],
+      consents: [{ kind: 'agent_data', version: '2026-12-19', accepted: true, created_at: '2026-12-19T00:00:00Z' }],
     });
     await page.goto('/');
     await page.getByTestId('email-input').fill('owner@example.com');

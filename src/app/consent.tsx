@@ -48,9 +48,10 @@ export default function Consent() {
         our server.
       </Section>
       <Section title="What we store">
-        Your account, this consent, your phone model, and usage numbers (how many tasks, success or failure, how long,
-        how many AI tokens). <Bold>Not</Bold> your screen contents, <Bold>not</Bold> your AI key, and <Bold>not</Bold>{' '}
-        what you asked — unless you later switch on &quot;Help improve&quot;.
+        Your account, this consent, your phone model, usage numbers (how many tasks, success or failure, how long, how
+        many AI tokens, which apps were opened, which setup steps you finished), and crash reports with personal details
+        removed. <Bold>Not</Bold> your screen contents, <Bold>not</Bold> your AI key, and <Bold>not</Bold> what you asked
+        — unless you later switch on &quot;Help improve&quot;.
       </Section>
       <Section title="What it will never do">
         Type passwords or one-time codes, or complete payments.
