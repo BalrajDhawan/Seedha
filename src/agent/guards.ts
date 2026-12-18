@@ -107,8 +107,8 @@ export const NUM_WORDS_HI = 'एक|दो|तीन|चार|पांच|छ�
 const BIG_AMOUNT = String.raw`\d[\d,.]*\s?((k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r)\b|लाख|करोड|हजार)|\d{1,3}(,\d{2,3})+\b`;
 export const MONEY_PATTERN = new RegExp(
   [
-    String.raw`(\p{Sc}|\brs\.?|\b(${ISO_CODES})|\brp\.?|\bdhs?\.?|\b(rm|tk|ksh|kr)\.?|\bzł|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
-    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|${ISO_CODES}|dollars?|euros?|pounds?|bucks|paise|paisa|${CURRENCY_NAMES})\b`,
+    String.raw`(\p{Sc}|\brs\.?|\b(${ISO_CODES})|\brp\.?|\bdhs?\.?|\b(rm|tk|ksh|kr)\.?|\bzł|\bfr\.|\bs\/|\brupees?\b|\brupaye\b|रुपये|रुपए|रुपया|रु\.?)\s?\d`,
+    String.raw`\d\s?(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\.?|${ISO_CODES}|dollars?|euros?|pounds?|bucks|paise|paisa|${CURRENCY_NAMES})\b|\d\s?zł`,
     String.raw`\d\s?(\p{Sc}|रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
     String.raw`\d\s?/-`,
     String.raw`\d[\d,.]*\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\s?(rupees?|rupaye|rs\b|inr|रुपये|रुपए|रु)`,
@@ -127,7 +127,7 @@ export const MONEY_PATTERN = new RegExp(
  * UPPER CASE on the unfolded text, next to an amount of 3 or more digits ("PHP 2,500", "TRY 1500"). Used by
  * src/agent/safety/money.ts textsShowMoney; same rule in Kotlin (MoneyGuard.UPPER_CODES).
  */
-export const UPPER_CODES = /(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\s?\d[\d,.]{2,}/;
+export const UPPER_CODES = /(^|[^A-Za-z])(PHP|TRY|RON|MAD|RUB)\s?\d[\d,.]{2,}|\d[\d,.]{2,}\s?(PHP|TRY|RON|MAD|RUB)(?![A-Za-z])/;
 
 /** True when a (folded) text shows money: a money word or currency symbol next to an amount. */
 export function showsMoney(folded: string): boolean {
@@ -187,20 +187,34 @@ export function isPaymentLabel(n: Labeled): boolean {
 }
 
 /**
- * QA fix round 2 (review MUST-1/2): stories are public posts (Instagram "Add to story" → "Your story"), and adding
- * someone to a group, call or chat always asks. Used as verbs (ids, short labels, descriptions) and as phrases
- * (texts up to 8 words). Same patterns in Kotlin (TapClassifier.STORY_AND_ADD).
+ * ALWAYS ASK, at any length and in any field (QA fix round 3, owner principle of QUESTIONS 16: "don't try to tell
+ * things apart; false asks are fine"). A label that merely CONTAINS one of these always asks, in every mode:
+ *  - publishing: post, publish, comment, tweet, retweet, repost, quote, invite, upload, go live — as whole words
+ *    ("Posts" / "Comments" tabs are other words and stay ordinary); "Post office near me", "Post Malone" and
+ *    "Quote of the day" ask too (accepted false asks);
+ *  - stories and status: "your / my story|status", "add / share / post / send / upload … to / as / on … story|status",
+ *    "close friends";
+ *  - adding people: "add" within a few words of group(s) / community / channel / call / chat / conversation / member /
+ *    participant, either order ("Add to existing group", "Group mein add karo"), "add people / person / friend",
+ *    a dialog "Add Rahul to Family?"; Hindi ऐड / जोड़ next to ग्रुप / समूह / कम्युनिटी / चैनल / कॉल / चैट / सदस्य /
+ *    मेंबर / प्रतिभागी ("ग्रुप में ऐड करें", "कॉल में जोड़ें");
+ *  - Hindi publishing words anywhere: पोस्ट, कमेंट, कॉमेंट, टिप्पणी कर, ट्वीट, रीपोस्ट, प्रकाशित, आमंत्रित, आमंत्रण,
+ *    इनवाइट, स्टोरी, स्टेटस, अपलोड.
+ * Same patterns in Kotlin (TapClassifier.ALWAYS_ASK / ALWAYS_ASK_HI).
  */
-const STORY_AND_ADD: RegExp[] = [
-  /\b(your|my) story\b/, /\b(add|share|post|send) (this |it )?to (your |my )?story\b/, /\bclose friends\b/,
-  /\badd (\S+ ){0,3}to (the |this |a |your )?(group|call|chat|conversation)\b/, /\badd members?\b/,
+const PEOPLE_TARGETS = 'groups?|community|communities|channels?|calls?|chats?|conversations?|members?|participants?';
+const PEOPLE_TARGETS_HI = 'ग्रुप|समूह|कम्युनिटी|चैनल|कॉल|चैट|सदस्य|मेंबर|प्रतिभागी';
+const ALWAYS_ASK: RegExp[] = [
+  /\b(post|publish|comment|tweet|retweet|repost|quote|invite|upload|go live)\b/,
+  /\b(your|my) (story|status)\b/,
+  /\b(add|share|post|send|upload|put)\b(\s\S+){0,3}\s(to|as|on|in|into)\s(\S+\s){0,2}(story|stories|status)\b/,
+  /\bclose friends\b/,
+  new RegExp(String.raw`\badd\b(\s\S+){0,4}\s(${PEOPLE_TARGETS})\b|\b(${PEOPLE_TARGETS})\b(\s\S+){0,4}\s(add)\b`),
+  /\badd (a |as (a )?)?(people|person|friends?)\b/,
+  /^add [^?]{1,40} to [^?]{1,40}\?$/,
+  new RegExp(String.raw`(^|\s)(${PEOPLE_TARGETS_HI})\S*(\s\S+){0,4}\s(ऐड|जोड)|(^|\s)(ऐड|जोड)\S*(\s\S+){0,4}\s(${PEOPLE_TARGETS_HI})`),
 ];
-/**
- * QA fix round 2 (review SHOULD-5): "Post Malone – Circles", "Quote by …": when a label of more than 3 words starts
- * with post / quote and the next word is not something you post, the first word is not taken as a verb.
- */
-const NOISY_FIRST = /^(post|quote) /;
-const POST_OBJECTS = new Set(['comment', 'reply', 'it', 'this', 'that', 'now', 'to', 'on', 'story', 'photo', 'photos', 'video', 'update', 'a', 'an', 'your', 'my', 'link', 'tweet', 'status', 'reel', 'publicly', 'for', 'as', 'in', 'here']);
+const ALWAYS_ASK_HI = ['पोस्ट', 'कमेंट', 'कॉमेंट', 'टिप्पणी कर', 'ट्वीट', 'रीपोस्ट', 'प्रकाशित', 'आमंत्रित', 'आमंत्रण', 'इनवाइट', 'स्टोरी', 'स्टेटस', 'अपलोड'].map(foldLabel);
 
 /** Guarded verbs per category, highest priority first. */
 const CATEGORY_ORDER: GuardCategory[] = ['sensitive', 'delete', 'call', 'message'];
@@ -210,49 +224,44 @@ const VERBS: Record<GuardCategory, RegExp[]> = {
     /\bsign ?out\b/, /\blog ?out\b/, /\bleave\b/, /\bexit group\b/, /\bunfriend\b/, /\bunfollow\b/,
     // M5 round 2 (review SHOULD-3): account deletion, wiping, uninstalling, resending always ask.
     /\buninstall\b/, /\bresend\b/, /\bwipe\b/, /\bfactory reset\b/, /\bdelete (my |your |this )?account\b/, /\berase (all|everything)\b/,
-    // QA round 1 (QA1-01): public posts have no single recipient the user could have named, so they always
-    // ask (SAFE-2a); adding people to a group or call always asks too (SAFE-2b).
-    /\bpost\b/, /\bpublish\b/, /\bcomment\b/, /\btweet\b/, /\bretweet\b/, /\brepost\b/, /\bquote\b/,
-    /\binvite\b/, /\badd (a )?(participants?|members?|people|person)\b/,
-    // QA fix round 2 (review MUST-1/2, SHOULD-4/7, QUESTIONS 32): stories are public posts; adding someone to a
-    // group / call / chat, Reply all (several people), uploading / going live, and Follow / Connect / Add friend
-    // always ask.
-    ...STORY_AND_ADD,
-    /\breply (to )?all\b/, /\bupload\b/, /\bgo live\b/, /\bfollow\b/, /\bconnect\b/, /\badd (as )?(a )?friends?\b/,
-    /(^|\s)कमेंट($|\s)/, /(^|\s)इनवाइट($|\s)/,
+    // Publishing, stories and adding people: ALWAYS_ASK above (any length). QA fix round 2 / 3 (QUESTIONS 32):
+    // Reply all (several people), Follow / Connect / Subscribe / Join (group, channel …) always ask.
+    /\breply (to )?all\b/, /\bfollow\b/, /\bconnect\b/, /\bsubscribe\b/, /\bjoin\b/,
   ],
   delete: [/\bdelete\b/, /\bremove\b/, /\bunsend\b/, /\bclear\b/, /\bbin\b/, /\btrash\b/, /\berase\b/, /\bempty\b/, /\bdiscard\b/, /\barchive\b/],
   call: [/\bcall\b/, /\bdial\b/],
-  message: [/\bsend\b/, /\bshare\b/, /\breply\b/, /\bbhej(o|na|iye|do)?\b/, /(^|\s)रिप्लाई($|\s)/],
+  message: [/\bsend\b/, /\bshare\b/, /\breply\b/, /\bbhej(o|na|iye|do)?\b/, /(^|\s)रिप्लाई($|\s)/, /(^|\s)उत्तर दे/],
 };
 const VERBS_HI: Record<GuardCategory, string[]> = {
-  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल', 'पोस्ट', 'टिप्पणी कर', 'ट्वीट', 'रीपोस्ट', 'प्रकाशित', 'आमंत्रित', 'आमंत्रण', 'सदस्य जोड़', 'प्रतिभागी जोड़',
-    'स्टोरी', 'कमेंट कर', 'कमेंट जोड़', 'कमेंट पोस्ट', 'इनवाइट कर', 'इनवाइट भेज', 'ग्रुप में जोड़', 'फॉलो कर', 'अपलोड कर'].map(foldLabel),
+  sensitive: ['फॉरवर्ड', 'ब्लॉक', 'रिपोर्ट', 'ग्रुप छोड़', 'अनइंस्टॉल', 'फॉलो कर', 'सब्सक्राइब', 'जॉइन कर', 'ज्वाइन कर'].map(foldLabel),
   delete: ['हटा', 'मिटा', 'डिलीट'].map(foldLabel),
   call: ['कॉल'].map(foldLabel),
-  message: ['भेज', 'शेयर', 'जवाब दे', 'रिप्लाई कर'].map(foldLabel),
+  message: ['भेज', 'शेयर', 'जवाब दे', 'रिप्लाई कर', 'उत्तर दे'].map(foldLabel),
 };
 /** Guarded phrases in a text of up to 8 words. */
 const PHRASES: Record<GuardCategory, RegExp[]> = {
   sensitive: [
     /\b(leave|exit) (the )?group\b/, /\bsend to (all|everyone|many)\b/, /\bdelete (my |your |this )?account\b/, /\berase all( data)?\b/,
-    ...STORY_AND_ADD,
-    // QA fix round 2 (MUST-2): a dialog "Add Rahul to Family?" adds a person to a group.
-    /^add [^?]{1,40} to [^?]{1,40}\?$/,
   ],
   delete: [/\bclear (chat|all|history|conversation)\b/, /\bmove to (bin|trash)\b/, /\bdelete for everyone\b/],
   call: [/\bvideo call\b/, /\bvoice call\b/],
   message: [/\bsend to\b/],
 };
-/** Removed before the confirm check: look-alikes that are not send/call/delete actions. */
+/**
+ * Removed before the confirm check: look-alikes that are not send/call/delete/post actions. Each removes only the
+ * matched words; anything else in the label is still checked (every remaining exception is listed in DECISIONS,
+ * "QA fix round 3").
+ */
 const NOT_CONFIRM = [
   /\bend (video |voice )?call\b/g, /\bcall (log|history)s?\b/g, /\bclear (search|query|text|input|filters?|selection)\b(?! (history|data|cache))/g,
-  // QA round 1 (QA1-01): reading or liking comments and replies, and the empty comment box, are not posting.
+  // QA round 1 (QA1-01): reacting to (liking) a comment or post, opening replies / comments, and the empty comment
+  // box (its placeholder ends with "…") are not posting.
   /\b(dis)?like this (comment|reply|post|tweet|video|reel)\b/g,
   /\b(view|show|hide|see|load|read|open) (\d+ |all |more |the )?(repl(y|ies)|comments?|posts?)\b/g,
-  /\b(add|write) a (public )?(comment|reply)\b/g,
-  // QA fix round 2 (SHOULD-5): look-alikes of post / quote / invite.
-  /\bpost office\b/g, /\bpost \d+ of \d+\b/g, /\bquote of the day\b/g, /\binvite only\b/g, /\binvite[- ]only\b/g,
+  /\b(add|write) a (public )?(comment|reply)(…|\.\.\.)/g,
+];
+/** Ids only (QA fix round 3): a publishing word followed by a noun names a content element, e.g. `comment_text`, `tweet_count`. */
+const NOT_CONFIRM_ID = [
   /\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\b/g,
 ];
 const HINGLISH_SEND = /\bbhej(o|na|iye|do)?\b/;
@@ -263,12 +272,10 @@ const YES_PREFIX = /^(yes|ok|okay|sure|confirm|haan|han|हां|जी हा�
 
 function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'): GuardCategory | null {
   if (!raw) return null;
-  let label = NOT_CONFIRM.reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
+  const label = [...NOT_CONFIRM, ...(kind === 'id' ? NOT_CONFIRM_ID : [])].reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
   if (!label) return null;
-  if (kind !== 'id' && NOISY_FIRST.test(label)) {
-    const w0 = words(label);
-    if (w0.length > 3 && !POST_OBJECTS.has(w0[1]!.replace(/[,.:;!?]/g, ''))) label = w0.slice(1).join(' ');
-  }
+  // QA fix round 3: publishing, stories and adding people always ask, whatever the length or position.
+  if (ALWAYS_ASK.some((r) => r.test(label)) || ALWAYS_ASK_HI.some((w) => label.includes(w))) return 'sensitive';
   const hit = (pick: (c: GuardCategory) => boolean) => CATEGORY_ORDER.find(pick) ?? null;
   if (kind === 'id') return hit((c) => any(label, VERBS[c], VERBS_HI[c]));
   let s = label;
@@ -338,6 +345,9 @@ export function classifyTap(n: Labeled, pkg = ''): TapKind {
 export const PUBLIC_POST_APPS: ReadonlySet<string> = new Set([
   'com.google.android.youtube', 'com.twitter.android', 'com.instagram.android', 'com.instagram.barcelona', 'com.facebook.katana',
   'com.facebook.lite', 'com.reddit.frontpage', 'com.linkedin.android', 'com.zhiliaoapp.musically', 'in.mohalla.video', 'in.mohalla.sharechat',
+  // QA fix round 3 (review SHOULD-2)
+  'com.instagram.lite', 'com.ss.android.ugc.trill', 'com.eterno.shortvideos', 'com.pinterest', 'com.quora.android', 'xyz.blueskyweb.app',
+  'com.tumblr', 'org.joinmastodon.android',
 ]);
 const REPLY = /\breply\b|रिप्लाई|जवाब दे/;
 function isReplyLabel(n: Labeled): boolean {

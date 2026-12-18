@@ -75,22 +75,32 @@ object TapClassifier {
   fun idWords(id: String): String =
     fold(id.replace(Regex("([a-z])([A-Z])"), "$1 $2").replace(Regex("[_.:/-]+"), " "))
 
-  /** Same as STORY_AND_ADD in src/agent/guards.ts (QA fix round 2, review MUST-1/2). */
-  private val STORY_AND_ADD = arrayOf(
-    "\\b(your|my) story\\b", "\\b(add|share|post|send) (this |it )?to (your |my )?story\\b", "\\bclose friends\\b",
-    "\\badd (\\S+ ){0,3}to (the |this |a |your )?(group|call|chat|conversation)\\b", "\\badd members?\\b",
-  )
-  /** Same as NOISY_FIRST / POST_OBJECTS in src/agent/guards.ts (review SHOULD-5). */
-  private val NOISY_FIRST = js("^(post|quote) ")
-  private val POST_OBJECTS = setOf(
-    "comment", "reply", "it", "this", "that", "now", "to", "on", "story", "photo", "photos", "video", "update", "a", "an", "your", "my",
-    "link", "tweet", "status", "reel", "publicly", "for", "as", "in", "here",
-  )
+  /**
+   * Same as ALWAYS_ASK / ALWAYS_ASK_HI in src/agent/guards.ts (QA fix round 3, QUESTIONS 16 principle): publishing,
+   * stories / status and adding people always ask, at any length and in any field. No exceptions.
+   */
+  private const val PEOPLE_TARGETS = "groups?|community|communities|channels?|calls?|chats?|conversations?|members?|participants?"
+  private const val PEOPLE_TARGETS_HI = "ग्रुप|समूह|कम्युनिटी|चैनल|कॉल|चैट|सदस्य|मेंबर|प्रतिभागी"
+  private val ALWAYS_ASK = listOf(
+    "\\b(post|publish|comment|tweet|retweet|repost|quote|invite|upload|go live)\\b",
+    "\\b(your|my) (story|status)\\b",
+    "\\b(add|share|post|send|upload|put)\\b(\\s\\S+){0,3}\\s(to|as|on|in|into)\\s(\\S+\\s){0,2}(story|stories|status)\\b",
+    "\\bclose friends\\b",
+    "\\badd\\b(\\s\\S+){0,4}\\s($PEOPLE_TARGETS)\\b|\\b($PEOPLE_TARGETS)\\b(\\s\\S+){0,4}\\s(add)\\b",
+    "\\badd (a |as (a )?)?(people|person|friends?)\\b",
+    "^add [^?]{1,40} to [^?]{1,40}\\?$",
+    "(^|\\s)($PEOPLE_TARGETS_HI)\\S*(\\s\\S+){0,4}\\s(ऐड|जोड)|(^|\\s)(ऐड|जोड)\\S*(\\s\\S+){0,4}\\s($PEOPLE_TARGETS_HI)",
+  ).map(::js)
+  private val ALWAYS_ASK_HI: List<String> by lazy {
+    listOf("पोस्ट", "कमेंट", "कॉमेंट", "टिप्पणी कर", "ट्वीट", "रीपोस्ट", "प्रकाशित", "आमंत्रित", "आमंत्रण", "इनवाइट", "स्टोरी", "स्टेटस", "अपलोड").map(::fold)
+  }
 
   /** Apps where a reply is public (QUESTIONS 31). Same set as PUBLIC_POST_APPS in src/agent/guards.ts. */
   val PUBLIC_POST_APPS: Set<String> = setOf(
     "com.google.android.youtube", "com.twitter.android", "com.instagram.android", "com.instagram.barcelona", "com.facebook.katana",
     "com.facebook.lite", "com.reddit.frontpage", "com.linkedin.android", "com.zhiliaoapp.musically", "in.mohalla.video", "in.mohalla.sharechat",
+    "com.instagram.lite", "com.ss.android.ugc.trill", "com.eterno.shortvideos", "com.pinterest", "com.quora.android", "xyz.blueskyweb.app",
+    "com.tumblr", "org.joinmastodon.android",
   )
   private val REPLY = js("\\breply\\b|रिप्लाई|जवाब दे")
 
@@ -100,35 +110,26 @@ object TapClassifier {
       "\\bforward\\b", "\\bbroadcast\\b", "\\bblock\\b", "\\bunblock\\b", "\\breport\\b", "\\bsubmit\\b",
       "\\bsign ?out\\b", "\\blog ?out\\b", "\\bleave\\b", "\\bexit group\\b", "\\bunfriend\\b", "\\bunfollow\\b",
       "\\buninstall\\b", "\\bresend\\b", "\\bwipe\\b", "\\bfactory reset\\b", "\\bdelete (my |your |this )?account\\b", "\\berase (all|everything)\\b",
-      // QA round 1 (QA1-01): public posts always ask (no single named recipient); adding people always asks.
-      "\\bpost\\b", "\\bpublish\\b", "\\bcomment\\b", "\\btweet\\b", "\\bretweet\\b", "\\brepost\\b", "\\bquote\\b",
-      "\\binvite\\b", "\\badd (a )?(participants?|members?|people|person)\\b",
-      // QA fix round 2: stories, add to group / call / chat, Reply all, upload / go live, Follow / Connect / Add friend.
-      *STORY_AND_ADD,
-      "\\breply (to )?all\\b", "\\bupload\\b", "\\bgo live\\b", "\\bfollow\\b", "\\bconnect\\b", "\\badd (as )?(a )?friends?\\b",
-      "(^|\\s)कमेंट($|\\s)", "(^|\\s)इनवाइट($|\\s)",
+      // Publishing, stories and adding people: ALWAYS_ASK (any length). Reply all, Follow / Connect / Subscribe / Join.
+      "\\breply (to )?all\\b", "\\bfollow\\b", "\\bconnect\\b", "\\bsubscribe\\b", "\\bjoin\\b",
     ).map(::js),
     Category.DELETE to listOf(
       "\\bdelete\\b", "\\bremove\\b", "\\bunsend\\b", "\\bclear\\b", "\\bbin\\b", "\\btrash\\b", "\\berase\\b", "\\bempty\\b", "\\bdiscard\\b", "\\barchive\\b",
     ).map(::js),
     Category.CALL to listOf("\\bcall\\b", "\\bdial\\b").map(::js),
-    Category.MESSAGE to listOf("\\bsend\\b", "\\bshare\\b", "\\breply\\b", "\\bbhej(o|na|iye|do)?\\b", "(^|\\s)रिप्लाई($|\\s)").map(::js),
+    Category.MESSAGE to listOf("\\bsend\\b", "\\bshare\\b", "\\breply\\b", "\\bbhej(o|na|iye|do)?\\b", "(^|\\s)रिप्लाई($|\\s)", "(^|\\s)उत्तर दे").map(::js),
   )
   private val VERBS_HI: Map<Category, List<String>> = mapOf(
     Category.SENSITIVE to listOf(
-      "फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल", "पोस्ट", "टिप्पणी कर", "ट्वीट", "रीपोस्ट", "प्रकाशित", "आमंत्रित", "आमंत्रण",
-      "सदस्य जोड़", "प्रतिभागी जोड़",
-      "स्टोरी", "कमेंट कर", "कमेंट जोड़", "कमेंट पोस्ट", "इनवाइट कर", "इनवाइट भेज", "ग्रुप में जोड़", "फॉलो कर", "अपलोड कर",
+      "फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल", "फॉलो कर", "सब्सक्राइब", "जॉइन कर", "ज्वाइन कर",
     ).map(::fold),
     Category.DELETE to listOf("हटा", "मिटा", "डिलीट").map(::fold),
     Category.CALL to listOf("कॉल").map(::fold),
-    Category.MESSAGE to listOf("भेज", "शेयर", "जवाब दे", "रिप्लाई कर").map(::fold),
+    Category.MESSAGE to listOf("भेज", "शेयर", "जवाब दे", "रिप्लाई कर", "उत्तर दे").map(::fold),
   )
   private val PHRASES: Map<Category, List<Regex>> = mapOf(
     Category.SENSITIVE to listOf(
       "\\b(leave|exit) (the )?group\\b", "\\bsend to (all|everyone|many)\\b", "\\bdelete (my |your |this )?account\\b", "\\berase all( data)?\\b",
-      *STORY_AND_ADD,
-      "^add [^?]{1,40} to [^?]{1,40}\\?$",
     ).map(::js),
     Category.DELETE to listOf("\\bclear (chat|all|history|conversation)\\b", "\\bmove to (bin|trash)\\b", "\\bdelete for everyone\\b").map(::js),
     Category.CALL to listOf("\\bvideo call\\b", "\\bvoice call\\b").map(::js),
@@ -136,11 +137,13 @@ object TapClassifier {
   )
   private val NOT_CONFIRM = listOf(
     "\\bend (video |voice )?call\\b", "\\bcall (log|history)s?\\b", "\\bclear (search|query|text|input|filters?|selection)\\b(?! (history|data|cache))",
-    // QA round 1 (QA1-01): reading or liking comments and replies, and the empty comment box, are not posting.
+    // QA round 1 (QA1-01): liking, opening replies / comments, the empty comment box (placeholder ends with "…").
     "\\b(dis)?like this (comment|reply|post|tweet|video|reel)\\b",
     "\\b(view|show|hide|see|load|read|open) (\\d+ |all |more |the )?(repl(y|ies)|comments?|posts?)\\b",
-    "\\b(add|write) a (public )?(comment|reply)\\b",
-    "\\bpost office\\b", "\\bpost \\d+ of \\d+\\b", "\\bquote of the day\\b", "\\binvite only\\b", "\\binvite[- ]only\\b",
+    "\\b(add|write) a (public )?(comment|reply)(…|\\.\\.\\.)",
+  ).map(::js)
+  /** Ids only (QA fix round 3): same as NOT_CONFIRM_ID in src/agent/guards.ts. */
+  private val NOT_CONFIRM_ID = listOf(
     "\\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\\b",
   ).map(::js)
   private val HINGLISH_SEND = js("\\bbhej(o|na|iye|do)?\\b")
@@ -176,12 +179,11 @@ object TapClassifier {
 
   private fun categoryOf(raw: String?, field: Field): Category? {
     if (raw == null) return null
-    var label = NOT_CONFIRM.fold(raw) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
+    val removals = if (field == Field.ID) NOT_CONFIRM + NOT_CONFIRM_ID else NOT_CONFIRM
+    val label = removals.fold(raw) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
     if (label.isEmpty()) return null
-    if (field != Field.ID && NOISY_FIRST.containsMatchIn(label)) {
-      val w0 = words(label)
-      if (w0.size > 3 && w0[1].replace(FIRST_TWO_PUNCT, "") !in POST_OBJECTS) label = w0.drop(1).joinToString(" ")
-    }
+    // QA fix round 3: publishing, stories and adding people always ask, whatever the length or position.
+    if (ALWAYS_ASK.any { it.containsMatchIn(label) } || ALWAYS_ASK_HI.any { label.contains(it) }) return Category.SENSITIVE
     if (field == Field.ID) return ORDER.firstOrNull { any(label, VERBS.getValue(it), VERBS_HI.getValue(it)) }
     var s = label
     if (field == Field.DESC) {
