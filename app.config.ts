@@ -22,19 +22,36 @@ const debugTools = DEBUG_PROFILES.includes(profile);
  */
 const EAS_PROJECT_ID: string | undefined = 'f8827085-6e06-4898-9bca-ac4c2eee5026';
 
+/**
+ * Version policy (docs/RELEASE.md):
+ *  - NATIVE_BUILD (Android versionCode) goes up by 1 for EVERY installable build given to anyone (APK or AAB),
+ *    and never goes down. Remote config `min_native_version` / `recommended_native_version` (UPD-2) use this
+ *    same number.
+ *  - APP_VERSION (versionName, shown to people) follows the milestones: 0.<milestone>.<fix>. It may stay the
+ *    same across builds; over-the-air updates do not change either number.
+ *  - Neither number is part of the native fingerprint (Expo skips versions), so bumping them alone does not
+ *    cut phones off from over-the-air updates; native code, native packages and the config plugins do (UPD-3).
+ * Build 1 = every APK up to the M5 phone-checkpoint build (c5c31fd8). Build 2 = the next build (M6–M8).
+ */
+export const NATIVE_BUILD = 2;
+export const APP_VERSION = '0.8.0';
+
+/** UPD-1: Expo's update server for this project (EAS Update). */
+const UPDATES_URL = EAS_PROJECT_ID ? `https://u.expo.dev/${EAS_PROJECT_ID}` : undefined;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: brand.displayName,
   owner: 'balrajdhawan',
   slug: brand.slug,
-  version: '0.1.0',
+  version: APP_VERSION,
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: brand.scheme,
   userInterfaceStyle: 'automatic',
   android: {
     package: brand.androidPackage,
-    versionCode: 1,
+    versionCode: NATIVE_BUILD,
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/images/android-icon-foreground.png',
@@ -43,12 +60,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
   },
+  // UPD-3: an over-the-air update only reaches builds with the SAME runtime version, and the runtime version is a
+  // fingerprint of everything native (native code, native packages, config plugins, app config). So an update
+  // made after a native change can never land on an older, incompatible APK.
+  runtimeVersion: { policy: 'fingerprint' },
+  // UPD-1: the app checks and downloads in JS (src/updates/controller.ts) so it can wait until no task runs;
+  // the native side only checks by itself to recover from an update that crashes at start-up. Start-up never
+  // waits for the network (fallbackToCacheTimeout 0): a downloaded update is used at the next launch.
+  updates: UPDATES_URL
+    ? { url: UPDATES_URL, enabled: true, checkAutomatically: 'ON_ERROR_RECOVERY', fallbackToCacheTimeout: 0 }
+    : { enabled: false },
   web: {
     output: 'single',
     favicon: './assets/images/favicon.png',
   },
   plugins: [
     'expo-router',
+    'expo-updates',
     [
       'expo-splash-screen',
       {

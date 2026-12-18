@@ -14,6 +14,11 @@ export const brand = {
   /** Expo project slug (neutral, does not contain the name). */
   slug: 'phone-agent',
   primaryColor: '#208AEF',
+  /**
+   * Official download page for new installable versions (UPD-2 "Update needed" screen), used when remote
+   * config has no `update_download_url`. Only official links (OSS: install from official links only).
+   */
+  releasesUrl: 'https://github.com/BalrajDhawan/Seedha/releases/latest',
   /** Privacy / support contact shown in the privacy policy and terms (chosen by the owner for public use). */
   contactEmail: 'balrajdhawan600@gmail.com',
 } as const;
