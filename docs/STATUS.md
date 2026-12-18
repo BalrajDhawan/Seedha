@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M9 — Open-source readiness: **PASS** in round 3 (`docs/review/M9-round3.md`); ready for the owner to merge. All milestones M0–M9 have now passed review |
+| Current milestone | All milestones M0–M9 **PASS** and merged (M9 via PR #11, 868c463). Phone checkpoints 1–4 with build 2 (owner), then Loop B — QA |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -16,7 +16,7 @@
 | M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
 | M8 | Round 1: CHANGES_REQUESTED (`docs/review/M8-round1.md`, 2 MUST); round 2: **PASS** (`docs/review/M8-round2.md`). Built (section "M8" below): over-the-air updates (beta / production), critical updates never mid-task, "Update needed" screen + banner, fingerprint runtime + check script, RELEASE.md. **Needs a new APK** (expo-updates; build number 2) — the combined M6 + M7 + M8 build at the next phone checkpoint |
 | M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: CHANGES_REQUESTED (`docs/review/M9-round2.md`, 1 MUST: secret-scan ignore file); round 3: **PASS** (`docs/review/M9-round3.md`). **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
-| Next | Owner merges M9; then the M9 migration (additive) goes on the hosted project; Notion sync for M6–M9; phone checkpoints 1–3 (M5 APK, owner) and phone checkpoint 4 with one combined APK (M6–M9, build 2 — owner's call when to build); then Loop B — QA (`docs/qa/TEST-CASES.md`, QA reports until GO) |
+| Next | Owner: phone checkpoints 1–4 with build 2 (HUMAN-TODO 26) and a debug report; Notion sync for M6–M9 (in progress); Loop B — QA (`docs/qa/TEST-CASES.md`, QA reports until GO) |
 
 ## M9 — Open-source readiness (round 1)
 **Plan (round 1):** OSS-1 (`LICENSE`, `NOTICE`, `TRADEMARK.md`, DCO in `CONTRIBUTING.md` + `scripts/check-dco.sh` in CI), OSS-2 (`.github/CODEOWNERS`, `docs/GITHUB-SECURITY.md`), OSS-3 (`.github/workflows/ci.yml`, `codeql.yml`, `.github/dependabot.yml`, gitleaks step; actions pinned to commit SHAs), OSS-4 (About screen `src/app/about.tsx` with the signing certificate fingerprint read from the phone + the published one in `src/brand.ts`, native `getSigningCertSha256`, `docs/RELEASE.md`, draft `release-verify.yml` with `fingerprint:check --strict`), OSS-5 (secret scan, `.gitleaksignore`, self-hosting guide), OSS-6 (README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ROADMAP, issue / PR templates), OSS-7 ("What we collect" screen `src/app/collect.tsx` with one analytics switch that also stops crash reports; saved setting tied to the account — carried forward 47; consent log kind `analytics` migration). Cheap carried-forward items: 4 / 14 (`cross-env`), 50, 51, 52. Phone checkpoint 4 section in PHONE-CHECKLIST.
@@ -415,9 +415,14 @@
 - Read the owner's debug report from phone checkpoints 1–3 (`public.debug_reports`, service role), grade each step, fix issues, record the AGT-9 decision in DECISIONS.md.
 - Next phone checkpoint: one combined APK (M6 voice + M7 Sentry + whatever M8 adds), then PHONE-CHECKLIST steps 86–116.
 - Check the ChatGPT sign-in (AI-5) against OpenAI's official docs (developers.openai.com/siwc/token-sharing-open-source and /sign-in) — the site served a bot-check page; waits on HUMAN-TODO 15. Do not use a headless browser to get past the check.
-- ~~Apply the M3 migration~~ (after the M4 merge) and ~~the two M7 migrations~~ (after the M7 merge, PR #9) to the hosted project — done via the Management API SQL endpoint + history rows. Checked after M7: `setup_events` has RLS, the 8 `admin` views exist, `anon`/`authenticated` have no usage on `admin`, PostgREST exposes only `public,graphql_public`, remote-config serves the unverified price table.
+- ~~Apply the M3, M7, M8 and M9 migrations~~ (M9 after PR #11: `consents_kind_check` now allows `analytics`, RLS on) to the hosted project — done via the Management API SQL endpoint + history rows. Checked after M7: `setup_events` has RLS, the 8 `admin` views exist, `anon`/`authenticated` have no usage on `admin`, PostgREST exposes only `public,graphql_public`, remote-config serves the unverified price table.
 
-## Phone checkpoints 1 + 2 + 3
+## Phone checkpoints 1–4 (build 2)
+- **App build 2 (M0–M9, version 0.9.0, from main 868c463, `beta` update channel, runtime `663a7a8e…`) — use this for all checkpoints:** https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/14293c15-7f31-4f90-9d84-9d0b722fad09
+- Practice app (unchanged): https://expo.dev/accounts/balrajdhawan/projects/phone-agent-sandbox/builds/31a49a5c-b8e7-4484-bb7d-dcf48242ca7d
+- Steps: HUMAN-TODO 26.
+
+### Older builds (superseded)
 Preview builds (open on the phone, install both):
 - App (M0–M5, built from main 7339ac4 — use this one for checkpoints 1, 2 and 3): https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/c5c31fd8-9e4f-4509-9cb7-e3ab5634f40d
 - (M0–M4 app build, superseded: https://expo.dev/accounts/balrajdhawan/projects/phone-agent/builds/125be556-961b-41ab-9c85-d7545e03d2d1)
@@ -530,7 +535,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 53. ~~M8: apply migration `20261220000000_m8_updates.sql` to the hosted project~~ — done after the M8 merge (PR #10): history row added; remote-config serves `update_download_url` null, `critical_updates` null/null, min/recommended native version 1/1.
 54. M9 round 3 review SHOULD-1: the secrets job compares the PR with main's current tip (`ci.yml:134,144`, `git diff "$BASE_SHA" "$HEAD_SHA"`); a contributor PR can fail falsely if main changed the ignore list or markers after they branched. Fails safe; use the branch point (`"$BASE_SHA...$HEAD_SHA"`).
 55. M9 round 3 review SHOULD-2: document that an ignore entry the owner adds in his own PR only takes effect after merging; for a false positive inside his own PR, use an inline `gitleaks:allow` marker.
-56. M9: apply migration `20261221000000_m9_analytics_consent.sql` (additive) to the hosted project after the M9 merge; until then the analytics switch works but its consent-log row is skipped.
+56. ~~M9: apply migration `20261221000000_m9_analytics_consent.sql` to the hosted project~~ — done after the M9 merge (PR #11): the kind check now allows `analytics` (it only widened; checked before and after).
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
