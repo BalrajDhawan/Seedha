@@ -116,7 +116,7 @@ export interface PhoneAgentCoreNative {
   /** M5: the user's levels and the app lists for the native guard. Pushed before every step. */
   setSafetyPolicy(policy: NativeSafetyPolicy): void;
   /** M5 SAFE-2a: the user's command for the native recipient check (memory only); null clears it. */
-  setTaskCommand(command: string | null): void;
+  setTaskCommand(command: string | null, answers: string | null): void;
   /** Posts the task result as a normal (dismissable) notification (AGT-7). */
   notifyResult(title: string, text: string): void;
   waitForChange(timeoutMs: number): Promise<boolean>;

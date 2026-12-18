@@ -76,7 +76,8 @@ export function foldLabel(s: string): string {
  *    "Fare 230", "Pay 500", "Bill 450", "राशि 500", "कुल 500", "किराया 230" (round 8).
  *  - a money verb within 40 characters of a big amount (k / lakh / crore / thousand, or "2,000"):
  *    "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo", "राहुल को 2k दें".
- *  - M6: a number word right before a currency word: "five hundred rupees", "paanch sau rupaye", "पांच सौ रुपये".
+ *  - M6: a number word next to a currency word, either order: "five hundred rupees", "paanch sau rupaye",
+ *    "पांच सौ रुपये", "Rupees five hundred", "₹ five hundred", "USD fifty", "रुपये पांच सौ".
  */
 /** Money words that make the number after them money (round 8: also pay, paid, total, MRP, fare, fee, bill, … — not "due", which is mostly followed by a date). */
 const MONEY_WORDS = 'amount|price|balance|payable|pay|paid|total|subtotal|grand total|mrp|fare|fee|fees|bill|cashback|charges?|cost';
@@ -96,7 +97,9 @@ export const MONEY_PATTERN = new RegExp(
     String.raw`\b(${MONEY_WORDS})\b\s?[:·-]?\s?\d|(${MONEY_WORDS_HI})\s?[:·-]?\s?\d`,
     // A money verb next to a big amount without a currency: "Send 2k", "Transfer 2,000", "Rahul ko 5 lakh bhejo".
     String.raw`${MONEY_VERB}.{0,40}?(${BIG_AMOUNT})|(${BIG_AMOUNT}).{0,40}?${MONEY_VERB}`,
-    String.raw`\b(${NUM_WORDS})\s(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\b|(${NUM_WORDS_HI})\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
+    String.raw`\b(${NUM_WORDS})\s(rupees?|rupay|rupaye|rupaiye|rupaya|rupiya|rs\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\b|(${NUM_WORDS_HI})\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)`,
+    // Review M6-round2 SHOULD-1: the currency first — "Rupees five hundred", "₹ five hundred", "USD fifty", "रुपये पांच सौ".
+    String.raw`(\p{Sc}|\brs\.?|\binr|\busd|\beur|\bgbp|\baed|\brupees?|\brupay|\brupaye)\s?(${NUM_WORDS})\b|(रुपये|रुपए|रुपया|रु\.?)\s?(${NUM_WORDS_HI})`,
   ].join('|'),
   'u',
 );

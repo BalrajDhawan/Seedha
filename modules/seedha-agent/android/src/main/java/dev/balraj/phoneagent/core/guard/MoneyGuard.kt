@@ -43,7 +43,8 @@ object MoneyGuard {
       "\\d[\\d,.]*\\s?(k|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|लाख|करोड|हजार)\\s?(rupees?|rupaye|rs\\b|inr|रुपये|रुपए|रु)",
       "\\b($MONEY_WORDS)\\b\\s?[:·-]?\\s?\\d|($MONEY_WORDS_HI)\\s?[:·-]?\\s?\\d",
       "$MONEY_VERB.{0,40}?($BIG_AMOUNT)|($BIG_AMOUNT).{0,40}?$MONEY_VERB",
-      "\\b($NUM_WORDS)\\s(rupees?|rupaye|rupaiye|rupaya|rupiya|rs\\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\\b|($NUM_WORDS_HI)\\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
+      "\\b($NUM_WORDS)\\s(rupees?|rupay|rupaye|rupaiye|rupaya|rupiya|rs\\b|inr|usd|dollars?|euros?|pounds?|bucks|paise|paisa)\\b|($NUM_WORDS_HI)\\s?(रुपये|रुपए|रुपया|रुपयों|रु|पैसे)",
+      "(\\p{Sc}|\\brs\\.?|\\binr|\\busd|\\beur|\\bgbp|\\baed|\\brupees?|\\brupay|\\brupaye)\\s?($NUM_WORDS)\\b|(रुपये|रुपए|रुपया|रु\\.?)\\s?($NUM_WORDS_HI)",
     ).joinToString("|"),
   )
 

@@ -6,6 +6,7 @@ import android.provider.Settings
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
+import dev.balraj.phoneagent.core.guard.TaskWords
 import dev.balraj.phoneagent.core.launch.LaunchToken
 import dev.balraj.phoneagent.core.launch.QuickLaunch
 import dev.balraj.phoneagent.core.loopback.LoopbackServer
@@ -185,9 +186,14 @@ class PhoneAgentModule : Module() {
     }
 
     /** M5 SAFE-2a: the running task's command, memory only; null at the end of a task (also drops any grant). */
-    Function("setTaskCommand") { command: String? ->
-      AgentRuntime.paymentTask = MoneyGuard.isPaymentCommand(command) // the full command, like JS
-      AgentRuntime.taskCommand = command?.take(2000)
+    /**
+     * M6 round 3: [command] = the original command (named-recipient check); [answers] = the user's answers
+     * to clarifying questions, used ONLY for the payment refusal (TaskWords). A name given only in an
+     * answer therefore still needs the user's Confirm natively (QUESTIONS 20).
+     */
+    Function("setTaskCommand") { command: String?, answers: String? ->
+      AgentRuntime.paymentTask = TaskWords.paymentTask(command, answers) // command + answers, like JS
+      AgentRuntime.taskCommand = TaskWords.forRecipient(command)
       AgentRuntime.grants.clear()
     }
 

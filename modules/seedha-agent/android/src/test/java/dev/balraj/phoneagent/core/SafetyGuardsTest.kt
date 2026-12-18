@@ -2,6 +2,7 @@ package dev.balraj.phoneagent.core
 
 import dev.balraj.phoneagent.core.guard.ActionGuard
 import dev.balraj.phoneagent.core.guard.GrantStore
+import dev.balraj.phoneagent.core.guard.TaskWords
 import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.SafetyLists
@@ -149,6 +150,22 @@ class SafetyGuardsTest {
     assertTrue(decide(listOf(send), auto, screen = twoTicked) is TapPolicy.Decision.Block)
     // Delete needs no recipient.
     assertEquals(TapPolicy.Decision.Automatic(TapClassifier.Category.DELETE, true), decide(listOf(TapClassifier.classify(null, "Delete", null)), auto))
+  }
+
+  /** Review M6-round2 MUST-1 / QUESTIONS 20: a name given only in an answer is not "named" natively. */
+  @Test fun aNameOnlyInAnAnswerNeedsAConfirmInFullyAutomatic() {
+    val priya = listOf(node(0, id = "conversation_contact_name", text = "Priya", top = 60)) + whatsappMom.drop(1)
+    // The module stores only the original command for the recipient check (answer "Priya" is not in it).
+    val command = TaskWords.forRecipient("Message Rahul: running late")
+    assertTrue(blocked(decide(listOf(send), auto, screen = priya, command = command)).startsWith(TapPolicy.CONFIRM_MARKER))
+    // With the user's Confirm (JS asks for such a person) the tap is allowed.
+    assertEquals(TapPolicy.Decision.AllowWithGrant, decide(listOf(send), auto, screen = priya, command = command, grant = true))
+    // Named in the command itself: Fully automatic as before.
+    assertTrue(decide(listOf(send), auto, screen = priya, command = TaskWords.forRecipient("Message Priya: running late")) is TapPolicy.Decision.Automatic)
+    // Answers still count for the payment refusal.
+    assertTrue(TaskWords.paymentTask("Message Rahul", "and send him 500 rupees"))
+    assertFalse(TaskWords.paymentTask("Message Rahul", "Priya"))
+    assertFalse(TaskWords.paymentTask(null, null))
   }
 
   @Test fun privacySettingsAlwaysAskButNavigationDoesNot() {
