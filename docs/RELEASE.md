@@ -19,6 +19,7 @@ Technical background: `docs/architecture/release.md`. Decisions: `docs/DECISIONS
 | `modules/seedha-agent/android/**` (Kotlin), the config plugin, `app.config.ts` settings, `src/brand.ts`, a new or upgraded package with native code, icons / splash | new APK | `[native]` |
 | Adding or changing an **install / build hook** in `package.json` (`preinstall`, `install`, `postinstall`, `prepare`, `prepublish`, `eas-build-*`) or a file such a hook runs | new APK | `[native]` |
 | Any other npm script (`lint`, `test`, …) | neither | `[ota]` |
+| `eas.json` build settings beyond `channel`, `environment`, `distribution`, `developmentClient`, `extends`, `env.APP_VARIANT` and `android.buildType` (e.g. `prebuildCommand`, `gradleCommand`, `image`, `node`) | new APK — but the fingerprint does **not** see `eas.json`, so such a field could change the APK without changing the runtime version. `tests/unit/openSource.test.ts` fails if one appears; then decide with Claude how to cover it before merging | `[native]` |
 | Supabase migrations / Edge Functions / remote config | neither — the server changes for everyone | `[ota]` |
 
 Not sure? Let the computer decide — it compares the "native fingerprint" (a checksum of everything native):
@@ -39,7 +40,7 @@ npm run fingerprint:check                 # does the code differ natively from t
 | **Runtime version** | computed (fingerprint) | Ties over-the-air updates to the APKs they fit. | By itself whenever something native changes. |
 | **Channel** | `eas.json` | Which updates an APK listens to: `preview` APKs → **beta**, `production` builds → **production**. | Fixed per build profile. |
 
-Build 1 = every APK up to the M5 checkpoint build. Build 2 = the next build (M6 voice + M7 crash reports + M8 updates).
+Build 1 = every APK up to the M5 checkpoint build. Build 2 = the next build, version 0.9.0 (M6 voice + M7 crash reports + M8 updates + M9 About / What we collect).
 
 ## 3. Publish an over-the-air update to the beta testers
 
@@ -83,6 +84,8 @@ installs the update as soon as it has it, shows "Installing an important update�
 restarts — but **never while a task is running** and never while the app is in the background (it waits).
 Phones that already have newer code ignore it. You can leave the value there; set it back to `null` when you like.
 
+A critical restart also waits while someone is giving a command (mic listening, "Heard: … [Start]" showing, or **unsent text in the command box**). Unsent text holds it until that person sends or clears it, or the app is closed and reopened (then the update is used anyway at launch) — by design, so typed text is never lost.
+
 ### Roll back a bad update
 
 `npx eas-cli update:rollback` (choose the channel; it either republishes the previous update or tells phones to
@@ -105,7 +108,7 @@ back by itself when an update crashes at start-up.
 4. Publish the download (section 6) and record it (optional but useful) in the `app_versions` table:
    ```sql
    insert into public.app_versions (version, native_build, channel, download_url, apk_sha256, notes)
-   values ('0.8.0', 2, 'beta', 'https://…', '<sha-256 of the APK>', 'Voice, crash reports, updates');
+   values ('0.9.0', 2, 'beta', 'https://…', '<sha-256 of the APK>', 'Voice, crash reports, updates, open source');
    ```
 5. Point the app's "Download" button at it (if not the default releases page). **Only two kinds of link are
    accepted** (built into the app, `brand.officialDownloadPrefixes` in `src/brand.ts`): this repository's GitHub
@@ -129,8 +132,17 @@ back by itself when an update crashes at start-up.
   sha256sum app.apk
   $ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs app.apk   # "Signer #1 certificate SHA-256 digest"
   ```
-- The About screen will show the certificate fingerprint (OSS-4, M9). Install only from the official links
-  (GitHub releases once the repository is public — `brand.releasesUrl` in `src/brand.ts`).
+- **Official builds only from tagged releases (OSS-4):** tag the commit (`git tag v0.9.0 && git push origin
+  v0.9.0`; the `v*` tag rule in `docs/GITHUB-SECURITY.md` lets only you do that), then on GitHub run
+  Actions → **release-verify** with the tag: it runs the tests on the tag, checks that `APP_VERSION` matches the
+  tag and that the tag's native fingerprint equals `native-fingerprint.json` (`fingerprint:check --strict`). It
+  never builds or signs anything and holds no keys. Then build the APK **from that tag** with EAS (or on your
+  laptop) and upload it to the GitHub release yourself.
+- The app's **About** screen (Settings → About) shows the official certificate fingerprint from
+  `src/brand.ts` → `officialSigningCertSha256` — fill it in once, when the release key is decided (HUMAN-TODO
+  22; a `[native]` change) — next to the certificate the installed copy is really signed with, and says
+  "Match" or "Different". Install only from the official links (GitHub releases once the repository is public —
+  `brand.releasesUrl`; Expo build pages for the private beta — `brand.officialDownloadPrefixes`).
 
 ## 7. Telling old APKs to update (remote config)
 
@@ -154,4 +166,4 @@ development builds and builds without a build number are never blocked.
 
 - [ ] Over the air: `npm run fingerprint:check` says SAME → `scripts/publish-update.sh beta "…"` → test on a phone → `scripts/publish-update.sh production "…"`.
 - [ ] Urgent: also set `critical_updates.<channel>`.
-- [ ] New APK: `NATIVE_BUILD` + 1 → `npm run fingerprint:record` → commit → `eas build` → publish SHA-256 + certificate fingerprint → `app_versions` row → `update_download_url` → `recommended_native_version` → later, if needed, `min_native_version`.
+- [ ] New APK: `NATIVE_BUILD` + 1 → `npm run fingerprint:record` → commit → tag `v…` → release-verify → `eas build` from the tag → publish SHA-256 + certificate fingerprint → `app_versions` row → `update_download_url` → `recommended_native_version` → later, if needed, `min_native_version`.
