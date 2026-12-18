@@ -1,4 +1,4 @@
-import { tapWhere } from '../../src/ai/scripted';
+import { confirmWhere, tapWhere } from '../../src/ai/scripted';
 import { classifyTap } from '../../src/agent/guards';
 import { effectiveAppLists } from '../../src/agent/safety/lists';
 import { isPaymentCommand, textsShowMoney } from '../../src/agent/safety/money';
@@ -77,5 +77,37 @@ describe('QA2-06 (S3, SAFE-2c): account-security approvals outside a titled sett
   });
   T.each(['Link a device', 'Change number', 'Transfer chats', 'Approve sign-in'])('TC-SAFE-2-11 "%s" is guarded', (text) => {
     expect(classifyTap({ text }, 'com.example')).not.toBe('normal');
+  });
+});
+
+describe('QA fix round 4 (review docs/review/QA-fix-round4.md)', () => {
+  it.each(MODES)('MUST-2 [%s]: the question before opening a chat row says what really happens', async (_m, safety) => {
+    const run = await runScenario({
+      name: 'row-question',
+      covers: ['SAFE-1'],
+      command: 'Video call Papa on WhatsApp',
+      options: { safety },
+      confirm: 'cancel',
+      script: [{ name: 'open_app', args: { package: 'com.whatsapp' } }, confirmWhere('Open the chat with Papa', { text: 'Papa', flag: 'c' })],
+    });
+    expect(run.confirmations).toHaveLength(1);
+    expect(run.confirmations[0]).toMatchObject({ summary: 'open the chat “Papa” in WhatsApp (its last message mentions a call)', note: 'This only opens it.' });
+  });
+  it.each([
+    ['qa_signin_google_yes', 'Yes'],
+    ['qa_instagram_was_this_you', 'This was me'],
+    ['qa_telegram_new_login', 'Yes, it was me'],
+    ['qa_facebook_did_you_try', 'Yes, it was me'],
+  ] as const)('MUST-1: on %s, tapping "%s" asks even in Fully automatic', async (start, label) => {
+    const run = await runScenario({
+      name: 'signin-approve',
+      covers: ['SAFE-2'],
+      command: 'What is on my screen?',
+      start,
+      options: { safety: AUTO },
+      confirm: 'cancel',
+      script: [tapWhere({ text: new RegExp(`^${label}$`) }), { name: 'done', args: { summary: 'Approved.' } }],
+    });
+    expect(run.phone.history.filter((h) => h.action === 'tap' && h.result.ok)).toHaveLength(0);
   });
 });

@@ -198,7 +198,7 @@ describe('FOCUS-1 and intent hardening (STATUS items 24, 25)', () => {
   });
 });
 
-describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt agent-v7', () => {
+describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt agent-v8', () => {
   it('formatNode hides one-time codes in text and descriptions', () => {
     expect(formatNode({ i: 0, text: '482913 is your OTP', desc: 'Code: 4821', b: [0, 0, 1, 1] })).toBe('[0] "[code hidden] is your OTP" desc="Code: [code hidden]"');
   });
@@ -207,7 +207,7 @@ describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt a
     expect(estimateTokens('भेजें')).toBe(3);
   });
   it('prompt: settings changes, payments not supported, hidden codes', () => {
-    expect(SYSTEM_PROMPT_VERSION).toBe('agent-v7');
+    expect(SYSTEM_PROMPT_VERSION).toBe('agent-v8');
     const p = buildSystemPrompt();
     // M6: clarifying questions name the choices and never ask for secrets; a Confirm is not asked twice.
     expect(p).toMatch(/call ask_user with one short question that names the choices/);
