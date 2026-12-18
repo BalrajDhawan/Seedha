@@ -95,7 +95,8 @@ connected) plus profiles, consents and tasks. No admin UI in the app.
 ## OSS-7 — "What we collect" (`src/app/collect.tsx`, M9)
 - **The list** comes from `src/analytics/whatWeCollect.ts` (data, next to the row builders): sent only while the
   switch is on — usage numbers per task, each AI request, setup steps, crash reports, and command text (only with
-  "Help improve" too); always kept — account, consent records, the device row; never collected — screen
+  "Help improve" too); always kept — account, consent records, the device row (install id, platform, maker / model, Android
+  and app version, last opened — all its columns are checked by the test too); never collected — screen
   contents, AI keys, passwords / codes / payment details, voice, contacts / location / files, names and messages
   (except inside opted-in command text). `tests/unit/openSource.test.ts` fails if a column the app sends
   (`tasks`, `ai_calls`, `setup_events`) is missing from the list, or if the privacy policy loses the switch.
@@ -104,7 +105,8 @@ connected) plus profiles, consents and tasks. No admin UI in the app.
     (`pending` until the server confirms), `stopCrashReporting()` runs at once (`Sentry.close()`), and the queue
     is cleared. Then `profiles.analytics_enabled = false` is saved and a consent record (kind `analytics`,
     migration `20261221000000_m9_analytics_consent.sql`) is logged. Offline: stays off on the phone; every
-    later flush first retries saving "off" on the server, and the server's older "on" never overrides it.
+    later flags read first retries saving "off" on the server — the same two requests, profile **and** consent
+    record (review M9-round1 MUST-1) — and the server's older "on" never overrides it.
   - **On** is saved on the server first (fails = stays off); crash reporting then starts again through the root
     layout's `syncCrashReporting` (consent still required).
 - **Reachable** from Settings → Privacy, from the consent screen (also before accepting — `gate.ts`

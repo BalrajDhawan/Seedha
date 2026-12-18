@@ -32,7 +32,9 @@ Signed-off-by: Your Name <you@example.com>
 
 `git commit -s` adds it for you. Forgot? `git rebase --signoff origin/main` and `git push --force-with-lease`.
 The `dco` check on every pull request (`scripts/check-dco.sh`) fails without it. Check locally with
-`npm run check:dco -- origin/main HEAD`. (The maintainer's own pull requests are exempt; bots too.)
+`npm run check:dco -- origin/main HEAD`. (Dependabot's pull requests are skipped. In the maintainer's own pull
+requests only commits by the authors listed in `.github/dco-exempt-authors` are skipped — every other commit is
+checked.)
 
 ## Run it on your computer
 

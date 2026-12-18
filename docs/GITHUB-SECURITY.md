@@ -15,7 +15,8 @@ Goal: anyone can read the code and suggest changes, but **nothing reaches `main`
 - [ ] Require review from Code Owners (`.github/CODEOWNERS` lists only you)
 - [ ] Dismiss stale approvals when new commits are pushed
 - [ ] Require status checks to pass: `ci`, `web`, `db`, `native`, `secrets`, `dco`, `codeql` (they appear in the list after they have run once — open or update any pull request first). Also tick "Require branches to be up to date before merging".
-- [ ] `dco` is skipped on your own pull requests (you hold the copyright; DECISIONS M9) and counts as passed; outside contributors must sign off every commit (`git commit -s`, CONTRIBUTING.md)
+- [ ] `dco`: outside contributors must sign off every commit (`git commit -s`, CONTRIBUTING.md). In **your** pull requests, commits by the addresses in `.github/dco-exempt-authors` are skipped (Claude's commits; add your own git email there once, via a normal PR); any other commit in your PR — e.g. one taken over from a contributor — is still checked. Dependabot PRs are skipped (DECISIONS M9)
+- [ ] Changes to `.github/` and `scripts/` in someone else's pull request deserve a careful look: a pull request runs its own version of the workflow files (the `dco` checker and the gitleaks ignore list are read from `main`, but a changed workflow could skip them)
 - [ ] Require linear history (then merge pull requests with "Squash and merge" or "Rebase and merge"; merge commits are refused)
 - [ ] Add a second ruleset for tags `v*`: only you can create, nobody can delete or move them
 

@@ -13,12 +13,12 @@ Requirements: OSS-1 … OSS-7. Diagrams: [`../diagrams/release-flow.drawio`](../
 ## Repository files
 | File | What it does | Req. |
 |---|---|---|
-| `LICENSE`, `NOTICE` | Apache License 2.0 (canonical text, includes a patent licence); copyright "the project authors" (QUESTIONS 25) | OSS-1 |
+| `LICENSE`, `NOTICE` | Apache License 2.0 (canonical text, includes a patent licence); copyright "Balraj Dhawan" (QUESTIONS 25, answered on the owner's behalf; licence confirm at go-public) | OSS-1 |
 | `TRADEMARK.md` | The name (today "Seedha", may change — it lives in `src/brand.ts`), logo, application id, official download places and fingerprint are reserved; checklist for renaming a fork | OSS-1 |
 | `CONTRIBUTING.md` | Ground rules (safety in both layers, payments paused, no secrets, name only in `brand.ts`), DCO sign-off, running locally (Windows-friendly scripts via `cross-env`), tests, commit tags | OSS-1, OSS-6 |
 | `CODE_OF_CONDUCT.md` | Contributor Covenant 2.1; reports to the contact address in `src/brand.ts` | OSS-6 |
 | `SECURITY.md` | Private reports (GitHub private vulnerability reporting, or e-mail); what is wanted (safety-rule bypasses, prompt injection, key leaks, RLS, update / download tricks) and out of scope; 7-day reply | OSS-6 |
-| `README.md`, `ROADMAP.md` | What it is, safety promises, **install only from official links** + how to check an APK, self-hosting, contributing; public roadmap (no pricing) | OSS-4, OSS-6 |
+| `README.md`, `ROADMAP.md` | What it is, safety promises, **install only from official links** + how to check an APK, self-hosting, contributing; public roadmap (pricing: free now, any later decision is the owner's — PRD Phase 4–5; no promise either way) | OSS-4, OSS-6 |
 | `.github/CODEOWNERS` | `* @BalrajDhawan` — every change needs the owner's review | OSS-2 |
 | `.github/ISSUE_TEMPLATE/*`, `PULL_REQUEST_TEMPLATE.md` | Bug / idea forms (warn about personal data; security → private link); PR checklist (sign-off, tests, both safety layers, no secrets / pricing / hard-coded name, `[native]` / `[ota]`) | OSS-6 |
 | `docs/SELF-HOSTING.md` | Own Supabase project, migrations, Edge Functions, auth URLs; builds without analytics (`EXPO_PUBLIC_ANALYTICS=off`) | OSS-5 |
@@ -30,8 +30,8 @@ Requirements: OSS-1 … OSS-7. Diagrams: [`../diagrams/release-flow.drawio`](../
 | `ci` / `web` | `npm run test:web` (Playwright on the web build, runner's Chrome, fake backend) | |
 | `ci` / `db` | `npm run test:db` (migrations + RLS tests in a Supabase Postgres container) | |
 | `ci` / `native` | `expo prebuild` + `./gradlew :seedha-agent:testDebugUnitTest` (Kotlin guards, JDK 17) | heaviest job |
-| `ci` / `secrets` | gitleaks (Docker image pinned by digest) over the PR's commits; whole history on `main`; `.gitleaksignore` lists known fake values | OSS-5 |
-| `ci` / `dco` | `scripts/check-dco.sh base head`: every commit has a `Signed-off-by` trailer with its author's email; bots and the owner's own PRs exempt (DECISIONS M9) | OSS-1 |
+| `ci` / `secrets` | gitleaks (Docker image pinned by digest) over the PR's commits; whole history on `main`. On PRs the known-harmless list (`.gitleaksignore`) is read from the target branch, a PR-supplied `.gitleaks.toml` is refused, and new `gitleaks:allow` markers fail unless the owner opened the PR (review M9-round1 SHOULD-2) | OSS-5 |
+| `ci` / `dco` | The checker (`scripts/check-dco.sh`) is read from the target branch: every commit needs a `Signed-off-by` trailer with its author's email. Dependabot PRs skipped by the verified PR author; in the owner's PRs only commits by `.github/dco-exempt-authors` (from the target branch) are skipped, every other commit is checked (DECISIONS M9 r2) | OSS-1 |
 | `codeql` / `codeql` | CodeQL `javascript-typescript` + `actions`, `security-extended`, weekly too | OSS-3 |
 | `release-verify` / `verify` | **manual only** (`workflow_dispatch`): tests on a tag, `APP_VERSION` = tag, `fingerprint:check --strict` against `native-fingerprint.json`. Never builds or signs | OSS-4 |
 

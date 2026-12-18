@@ -26,7 +26,7 @@ These rules are checked twice — in the app's TypeScript and again in its Andro
 confused AI or a trick message on screen cannot get around them:
 
 - **You decide how much it may do alone.** "Ask first" (default) asks before every message, call or delete;
-  "Fully automatic" has a 3-second Undo.
+  "Fully automatic" has a 3-second Undo (on by default; it can be switched off).
 - **Only the people you named.** It never messages or calls someone you didn't mention without asking you;
   forwarding and group messages always ask.
 - **Payments are paused.** It never pays, buys or places an order, never opens payment, UPI, bank or wallet

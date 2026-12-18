@@ -44,5 +44,5 @@ All of this lives in `src/brand.ts` and `app.config.ts`:
 
 ## Questions
 
-Ask in a GitHub discussion or issue, or write to the contact address in `src/brand.ts`. Registering the name as
+Open a GitHub issue, or write to the contact address in `src/brand.ts` (see also `SECURITY.md` for anything security-related, such as a fake copy of the app). Registering the name as
 a trademark may happen later; this policy applies either way.
