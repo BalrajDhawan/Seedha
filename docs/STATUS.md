@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Current milestone | M8 — Updates & release prep: **PASS** in round 2 (`docs/review/M8-round2.md`); ready for the owner to merge |
+| Current milestone | M9 — Open-source readiness: round 1 in progress on `m9-open-source` (M8 PASS, merged via PR #10, 138b170) |
 | M0 | **PASS** (`docs/review/M0-round2.md`), merged to `main` via PR #1. Phone checkpoint 1 not yet run |
 | M1 | **PASS** (`docs/review/M1-round2.md`), merged to `main` |
 | Branch | `m2-permissions` merged via PR #4 (1111f4d). `m3-ai` merged via PR #5 (7cfd87b). `m4-agent-core` merged via PR #6 (4d0e42c). M5 on `m5-safety`. |
@@ -15,7 +15,7 @@
 | M6 | Round 1: CHANGES_REQUESTED (`docs/review/M6-round1.md`, 3 MUST); round 2: CHANGES_REQUESTED (`docs/review/M6-round2.md`, 1 MUST); round 3: **PASS** (`docs/review/M6-round3.md`); polish (repeat rule narrowed to actions done before a question): **PASS** (`docs/review/M6-round3b.md`). **Needs a new APK** (speech recognition, text-to-speech, shortcuts / Ask notification / long-press home, bringing the app forward for a question) |
 | M7 | Round 1: CHANGES_REQUESTED (`docs/review/M7-round1.md`, 1 MUST: privacy texts); round 2: CHANGES_REQUESTED (`docs/review/M7-round2.md`, 1 MUST: duplicate crash-reporting start); round 3: **PASS** (`docs/review/M7-round3.md`). Round 1 built (usage counting, My usage, analytics rows with an offline queue, owner-only admin views, Sentry crash reports behind a DSN. **Needs a new APK** for crash reports (Sentry SDK is native); everything else is JS + two new database migrations (not yet on the hosted project) |
 | M8 | Round 1: CHANGES_REQUESTED (`docs/review/M8-round1.md`, 2 MUST); round 2: **PASS** (`docs/review/M8-round2.md`). Built (section "M8" below): over-the-air updates (beta / production), critical updates never mid-task, "Update needed" screen + banner, fingerprint runtime + check script, RELEASE.md. **Needs a new APK** (expo-updates; build number 2) — the combined M6 + M7 + M8 build at the next phone checkpoint |
-| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 + M7 (in progress); owner merges M8, then the M8 migration goes on the hosted project; then M9 — Open-source readiness (phone checkpoint 4); M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
+| Next | Phone checkpoints 1 + 2 + 3 with the M5 APK (owner); owner confirms QUESTIONS 16–17 (18–20 answered by the session watcher on the owner's behalf); Notion sync for M6 + M7 (in progress); M9 — Open-source readiness, then phone checkpoint 4 with one combined APK (M6–M9); M6 APK deferred by the owner to the next phone checkpoint (one combined build) |
 
 ## M8 round 2 — review fixes (plain words)
 - **Download link can only point to official places (MUST-1):** the "Download the new version" button now accepts a link from the server only if it goes to this project's GitHub releases or its Expo build pages, written in plain characters. Any other link (a look-alike site, hidden characters, tricks with `%` or `..`) is ignored and the button shows the GitHub releases page. QUESTIONS 23 answered by you: exactly these two places.
@@ -491,7 +491,7 @@ The next session has 5 environment variables: `EXPO_TOKEN`, `GEMINI_API_KEY`, `S
 50. M8 round 2 review SHOULD-1: `eas.json` is not part of the fingerprint (Expo default); fields such as `prebuildCommand`, `gradleCommand` or `buildType` could change the APK without changing the hash. None exist today. Add a RELEASE.md row or a test that fails if one appears.
 51. M8 round 2 review SHOULD-2: the fingerprint counts only files an install/build hook names directly, not files those scripts load in turn — say so in the `fingerprint.config.js` comment.
 52. M8 round 2 review SHOULD-3: unsent text in the command box holds a critical restart until the app is reopened (by design) — mention it in RELEASE.md.
-53. M8: apply migration `20261220000000_m8_updates.sql` (adds `update_download_url`, `critical_updates`; non-destructive) to the hosted project after the M8 merge.
+53. ~~M8: apply migration `20261220000000_m8_updates.sql` to the hosted project~~ — done after the M8 merge (PR #10): history row added; remote-config serves `update_download_url` null, `critical_updates` null/null, min/recommended native version 1/1.
 
 ## M2 — Permission setup (rounds 1–2)
 **Round 2 (review fixes):**
