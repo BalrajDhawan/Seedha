@@ -79,6 +79,8 @@ export function decideTap(
   const status = personal ? recipientStatus(command, recipient) : null;
   if (status === 'not_named') note = `${recipient} wasn't named in your command.`;
   if (status === 'unknown') note = 'I could not see who this goes to.';
+  // QA fix round 4 (MUST-2): on a chat / list row the recipient notes would mislead — the tap only opens the row.
+  if (isListRow(n) && cls.kind === 'confirm' && !isSensitiveSettingsScreen(screen.pkg, screen.nodes, screen.h)) note = 'This only opens it.';
   const needsConfirm = category === 'sensitive' || settings.levels[category] === 'ask' || (personal && status !== 'named');
   return { action: 'guarded', category, needsConfirm, recipient, recipientStatus: status, note };
 }
@@ -109,14 +111,40 @@ export function appName(pkg: string): string {
  * `send "I'll be late" to Mom on WhatsApp`. Falls back to the AI's own words when the screen
  * does not show enough.
  */
+/**
+ * QA fix round 4 (review MUST-2, option b): a chat / list row — its id names a row / conversation / contact / item, or
+ * its text holds a time or day ("Papa Yesterday Call me") or a "Name: message" preview. Used ONLY for the wording of the
+ * question (the tap still asks; no safety rule depends on it).
+ */
+const ROW_ID = /row|conversation|contact|item|cell|list|thread/i;
+const ROW_TIME = /\b(\d{1,2}:\d{2}( ?[ap]m)?|yesterday|today|mon|tue|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}\/\d{1,2}(\/\d{2,4})?)\b/i;
+export function isListRow(n: Pick<ScreenNode, 'text' | 'desc' | 'id'>): boolean {
+  const label = (n.text ?? n.desc ?? '').trim();
+  if (!label || label.split(/\s+/).length < 3) return false;
+  return ROW_ID.test(n.id ?? '') || ROW_TIME.test(label) || /^[^:]{1,40}: \S/.test(label);
+}
+const PREVIEW_MENTIONS: Record<GuardCategory, string> = {
+  call: 'a call',
+  message: 'sending or sharing',
+  delete: 'deleting',
+  sensitive: 'forwarding, posting or a group change',
+};
+/** "Open the chat “Papa” in WhatsApp (its last message mentions a call)". */
+function describeRowOpen(app: string, label: string, category: GuardCategory): string {
+  const name = (label.split(ROW_TIME)[0] ?? label).split(':')[0]!.trim().split(/\s+/).slice(0, 4).join(' ');
+  return `open the chat “${name}” in ${app} (its last message mentions ${PREVIEW_MENTIONS[category]})`;
+}
+
 export function describeGuardedAction(
   screen: ScreenSnapshot,
-  target: Pick<ScreenNode, 'text' | 'desc'>,
+  target: Pick<ScreenNode, 'text' | 'desc'> & { id?: string },
   category: GuardCategory,
   recipient: string | null,
   aiWords: string,
 ): string {
   const app = appName(screen.pkg);
+  // QA fix round 4: a tap on a chat / list row only opens it — say so, never "call someone" or "send …".
+  if (isListRow(target)) return describeRowOpen(app, (target.text ?? target.desc ?? '').trim(), category);
   const typed = screen.nodes.find((x) => hasFlag(x, 'e') && !hasFlag(x, 'p') && (x.text ?? '').trim() && x.id !== 'to' && x.id !== 'subject')?.text?.trim();
   const short = (s: string) => (s.length > 60 ? `${s.slice(0, 59)}…` : s);
   const who = recipient ? short(recipient) : 'someone (not shown)';
