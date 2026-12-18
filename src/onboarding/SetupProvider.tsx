@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { trackSetupStep } from '../analytics/client';
 import { registerLocalWiper } from '../backend/account';
 
 /**
@@ -34,6 +35,7 @@ export function SetupProvider({ children }: { children: ReactNode }) {
   }, []);
   const markDone = useCallback(async () => {
     setStatus('done');
+    trackSetupStep('setup_finished');
     await AsyncStorage.setItem(SETUP_KEY, 'done');
   }, []);
   return <Ctx.Provider value={{ status, markDone }}>{children}</Ctx.Provider>;
