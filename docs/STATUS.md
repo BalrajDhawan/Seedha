@@ -18,6 +18,9 @@
 | M9 | Round 1: CHANGES_REQUESTED (`docs/review/M9-round1.md`, 2 MUST); round 2: CHANGES_REQUESTED (`docs/review/M9-round2.md`, 1 MUST: secret-scan ignore file); round 3: **PASS** (`docs/review/M9-round3.md`). **Needs a new APK** (About screen reads the signing certificate natively; version 0.9.0) — goes into the combined build 2 for phone checkpoint 4 |
 | Next | Owner: phone checkpoints 1–4 with build 2 (HUMAN-TODO 26) and a debug report; Loop B — QA (`docs/qa/TEST-CASES.md`, QA reports until GO) |
 
+## QA round 4 fixes (QA report round 4 = conditional GO, live pending)
+**In plain words:** buttons named only by an internal code (like "iv_right") now count as unlabelled and ask in chat apps; more ways of asking for money in a message are refused ("kindly arrange 5000", "500 bhijwa do", "Rahul ko bolo 500 chahiye"); card numbers split by words or long dot runs are caught; a send with several filled text boxes always asks, even in Fully automatic. The final live AI run is still to do.
+
 ## Fix round 5d (review `docs/review/QA-fix-round5c.md`)
 **In plain words:** inside a marked message, times, room numbers, scores and dates are ignored; a remaining amount is refused if the message is very short ("Send Rahul: 500?") or asks for it ("can you spare 500", "500 mil sakte hain?"). Everyday messages like "Send Mom: please call me at 5" or "Send Rahul: room 304, please come" go through.
 
