@@ -16,4 +16,4 @@ body:
   - type: markdown
     attributes:
       value: |
-        Not planned for now (see ROADMAP.md): paying or buying anything automatically, iPhone, reading notifications in the background, any paid plan.
+        Not planned for now (see ROADMAP.md): paying or buying anything automatically, reading notifications in the background without being asked. A limited iPhone version is a later phase.

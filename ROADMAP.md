@@ -42,7 +42,13 @@ fixing what they find, and making the repository public with official releases.
 
 ## Not planned
 
-Paying or buying anything automatically (payments are paused for safety), reading notifications in the
-background without being asked, and any paid plan inside the app.
+Paying or buying anything automatically (payments are paused for safety) and reading notifications in the
+background without being asked.
+
+## Pricing
+
+The app is free in the current plan, with no pricing, plans or credits. Whether there will ever be a paid
+option is the maintainer's decision and is not part of this roadmap (the requirements keep it for a much later
+phase, `docs/PRD.md` "Phase 4–5"). The code stays open source either way.
 
 Ideas welcome: open an issue with the "Idea or request" form.
