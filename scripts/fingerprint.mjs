@@ -35,6 +35,8 @@ const [cmd = 'check', ref] = args.filter((a) => !a.startsWith('--'));
 function summarize(fp) {
   const sources = {};
   for (const s of fp.sources) {
+    // A source without a hash (e.g. the gitignored local android/ folder in the managed workflow) adds nothing.
+    if (s.hash === null || s.hash === undefined) continue;
     const key = s.type === 'package' ? `package:${s.name}` : s.type === 'contents' ? `contents:${s.id}` : `${s.type}:${s.filePath}`;
     sources[key] = s.hash;
   }
