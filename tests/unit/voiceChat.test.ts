@@ -31,6 +31,7 @@ const result = (status: TaskResult['status'], summary: string): TaskResult => ({
   summary,
   steps: [],
   usage: { inputTokens: 0, outputTokens: 0 },
+  aiCalls: [],
   durationMs: 1,
   promptVersion: 'agent-v5',
 });

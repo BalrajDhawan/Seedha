@@ -51,12 +51,21 @@ export type StepRecord = {
 
 export type TaskStatus = 'done' | 'failed' | 'cancelled' | 'needs_user';
 
+/**
+ * USE-1: one AI call of a task — provider, model, the token counts the provider itself reported, and how
+ * long the call took. Only numbers and names: never the request or the answer.
+ */
+export type AiCallRecord = { provider: string; model: string; inputTokens: number; outputTokens: number; latencyMs: number; at: number };
+
 export type TaskResult = {
   status: TaskStatus;
   summary: string;
   error?: ErrorCategory;
   steps: StepRecord[];
+  /** USE-1: totals of `aiCalls` for the task. */
   usage: Usage;
+  /** USE-1: every AI call that answered, in order (failed calls report no tokens and are not listed). */
+  aiCalls: AiCallRecord[];
   durationMs: number;
   /** CMD-5: the sends / calls / deletes done in this run (for a continuation after a question). */
   guardedDone?: DoneAction[];
@@ -239,6 +248,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
     return d;
   };
   const usage: Usage = { inputTokens: 0, outputTokens: 0 };
+  const aiCalls: AiCallRecord[] = [];
   const messages: ChatMessage[] = [
     { role: 'system', content: opts.systemPrompt ?? buildSystemPrompt() },
     // The user's command is the only trusted instruction (AGT-8).
@@ -266,6 +276,7 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       error,
       steps,
       usage,
+      aiCalls,
       durationMs: now() - started,
       promptVersion,
       finalPkg: lastPkg,
@@ -361,6 +372,14 @@ export async function runAgent(opts: RunOptions): Promise<TaskResult> {
       }
       usage.inputTokens += response.usage.inputTokens;
       usage.outputTokens += response.usage.outputTokens;
+      aiCalls.push({
+        provider: provider.id,
+        model,
+        inputTokens: response.usage.inputTokens,
+        outputTokens: response.usage.outputTokens,
+        latencyMs: response.latencyMs,
+        at: now(),
+      });
       // AGT-5 / review M4-round1 SHOULD-7: the provider's real count next to our estimate.
       log(`step ${step}: AI usage in=${response.usage.inputTokens} out=${response.usage.outputTokens} (screen estimate ~${screenTokens})`);
 
