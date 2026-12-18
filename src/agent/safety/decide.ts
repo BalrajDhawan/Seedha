@@ -47,8 +47,22 @@ export function tapTargets(screen: ScreenSnapshot, n: ScreenNode): Pick<ScreenNo
 /** QA3-03: chat and mail apps (same list in Kotlin, TapPolicy.CHAT_MAIL_APPS; a Jest test compares them). */
 export const CHAT_MAIL_APPS: ReadonlySet<string> = new Set(['com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger', 'org.thoughtcrime.securesms', 'com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.facebook.orca', 'com.instagram.android', 'com.google.android.gm', 'com.microsoft.office.outlook', 'com.Slack', 'com.microsoft.teams', 'com.snapchat.android', 'com.discord', 'jp.naver.line.android', 'com.viber.voip', 'com.google.android.apps.dynamite', 'com.tencent.mm', 'com.skype.raider', 'com.imo.android.imoim', 'com.truecaller', 'com.jio.join', 'com.kakao.talk', 'org.telegram.messenger.web', 'org.thunderdog.challegram']);
 /** The tap has nothing to read: the element and the clickable parent it falls into have no text, description or id. */
+/**
+ * QA4-01 (QA round 4): an id counts as a label only when the classifier can act on a word in it (send, call, delete,
+ * share, post, pay …); `iv_right`, `imageButton2`, `btn1` say nothing, so such an element is unlabelled. Same rule in
+ * Kotlin (TapClassifier.hasNoUsableLabel).
+ */
+export function idActs(id: string | undefined): boolean {
+  return !!id && !!id.trim() && classifyTapDetail({ id }).kind !== 'normal';
+}
 export function isUnlabelledTap(screen: ScreenSnapshot, n: ScreenNode): boolean {
-  return tapTargets(screen, n).every((t) => !(t.text ?? '').trim() && !(t.desc ?? '').trim() && !(t.id ?? '').trim());
+  return tapTargets(screen, n).every((t) => !(t.text ?? '').trim() && !(t.desc ?? '').trim() && !idActs(t.id));
+}
+/** Filled text boxes that are not address / subject fields (same rule in Kotlin, TapPolicy.filledMessageBoxes). */
+export function filledMessageBoxes(screen: Pick<ScreenSnapshot, 'nodes'>): number {
+  return screen.nodes.filter(
+    (x) => hasFlag(x, 'e') && !hasFlag(x, 'p') && !!(x.text ?? '').trim() && !/^(to|cc|bcc|subject|recipients?)$/.test(foldLabel(x.id ? idWords(x.id) : x.desc ?? '')),
+  ).length;
 }
 /** A text box (not a password box) on the screen holds text. */
 export function hasTypedText(screen: Pick<ScreenSnapshot, 'nodes'>): boolean {
@@ -99,7 +113,11 @@ export function decideTap(
   const status = personal ? recipientStatus(command, recipient) : null;
   if (status === 'not_named') note = `${recipient} wasn't named in your command.`;
   if (status === 'unknown') note = 'I could not see who this goes to.';
-  const needsConfirm = category === 'sensitive' || settings.levels[category] === 'ask' || (personal && status !== 'named');
+  // QA round 4 (observation): a send with several filled text boxes (not counting To / Cc / Bcc / Subject) always asks —
+  // the question lists them, because it can't tell which one the button sends.
+  const unclearSend = category === 'message' && filledMessageBoxes(screen) > 1;
+  if (unclearSend) note = "I can't tell which text box this button sends.";
+  const needsConfirm = category === 'sensitive' || settings.levels[category] === 'ask' || (personal && status !== 'named') || unclearSend;
   return { action: 'guarded', category, needsConfirm, recipient, recipientStatus: status, note };
 }
 

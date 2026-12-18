@@ -115,6 +115,13 @@ function luhn(digits: string): boolean {
 export function containsCardNumber(text: string): boolean {
   const folded = foldDigits(text);
   const cardWord = CARD_WORD.test(foldLabel(folded));
+  // QA4-03 (QA round 4): with a card word, or three or more groups of exactly 4 digits anywhere, ALL digit groups are joined
+  // whatever separates them ("4111 and 1111 and …", "4111.....1111") and every 13–19 digit window is checked.
+  const runs = folded.match(/[0-9]+/g) ?? [];
+  if (cardWord || runs.filter((r) => r.length === 4).length >= 3) {
+    const all = runs.join('');
+    for (let a = 0; a + 13 <= all.length; a += 1) for (let len = 13; len <= 19 && a + len <= all.length; len += 1) if (luhn(all.slice(a, a + len))) return true;
+  }
   for (const m of folded.matchAll(DIGIT_GROUPS)) {
     const groups = m[0].split(/[^\p{L}\p{N}]+/u);
     if (cardWord) {

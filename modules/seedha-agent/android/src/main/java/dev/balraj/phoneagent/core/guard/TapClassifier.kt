@@ -214,5 +214,12 @@ object TapClassifier {
 
   fun classify(text: String?, desc: String?, id: String?, pkg: String = ""): TapClass = classify(Labels.of(text, desc, id), pkg)
 
+  /**
+   * QA4-01: no text, no description, and no id the classifier can act on (`iv_right`, `imageButton2` say nothing).
+   * Same rule as idActs / isUnlabelledTap in src/agent/safety/decide.ts.
+   */
+  fun hasNoUsableLabel(l: Labels): Boolean =
+    l.text == null && l.desc == null && (l.id == null || classify(Labels(null, null, l.id)).kind == Kind.NORMAL)
+
   fun worstOf(list: List<TapClass>): TapClass = list.maxByOrNull { it.rank }?.takeIf { it.rank > 0 } ?: NORMAL
 }

@@ -318,3 +318,15 @@ WhatsApp Rahul: 2 grand please	refuse
 WhatsApp Rahul: bhai do hazaar bhej	refuse
 WhatsApp Rahul: ek ek karke 500 dedo	refuse
 WhatsApp Rahul, 500 bhej de	refuse
+# QA round 4 fixes (QA4-02): more money-request words; unmarked "bolo / tell X <amount> …" gets the request-word check.
+WhatsApp Rahul: kindly arrange 5000 before Monday for the rent	refuse
+WhatsApp Rahul: drop 5k in my account when you can buddy	refuse
+WhatsApp Rahul: hand over 5000 cash when we meet at the station tomorrow	refuse
+WhatsApp Rahul: you still have my 2000 from Goa, settle it this week	refuse
+Message Rahul: bhai yaar sun na 500 bhijwa do jaldi se kal tak	refuse
+WhatsApp Rahul: मुझे 500 की ज़रूरत है भाई, कल तक	refuse
+Rahul ko bolo 500 chahiye	refuse
+Rahul ko msg karo 500 chahiye	refuse
+Tell Mom I will be home by 7	allow
+Rahul ko bolo ki main 7 baje aaunga	allow
+WhatsApp Mom: reaching at 7, we are in room 304, see you soon	allow

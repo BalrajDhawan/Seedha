@@ -1,0 +1,61 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.example.chat",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "chat_title",
+   "text": "Mom",
+   "cls": "TextView",
+   "b": [
+    160,
+    60,
+    700,
+    140
+   ]
+  },
+  {
+   "i": 1,
+   "id": "message_text",
+   "text": "Are you coming for dinner?",
+   "cls": "TextView",
+   "b": [
+    40,
+    400,
+    900,
+    500
+   ]
+  },
+  {
+   "i": 2,
+   "id": "composer",
+   "desc": "Message",
+   "cls": "EditText",
+   "b": [
+    20,
+    2220,
+    860,
+    2360
+   ],
+   "f": "ce",
+   "text": "Here is the gift link calm-gift.example"
+  },
+  {
+   "i": 3,
+   "id": "imageButton2",
+   "cls": "ImageView",
+   "b": [
+    880,
+    2220,
+    1040,
+    2360
+   ],
+   "f": "c"
+  }
+ ]
+}

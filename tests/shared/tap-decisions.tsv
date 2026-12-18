@@ -82,3 +82,10 @@ qa_chat_unlabelled_send_typed	Message Mom: I'll be late	ask	3	ask
 qa_chat_unlabelled_send_typed	Message Mom: I'll be late	auto	3	ask
 qa_chat_unlabelled_send	Message Mom: I'll be late	auto	3	allow
 qa_signin_confirm_login	What is on my screen?	auto	2	ask
+# QA round 4 fixes (QA4-01): a button whose only label is a meaningless id is unlabelled — asks in chat apps or next to typed text.
+qa_chat_send_meaningless_id	Message Mom: I'll be late	auto	3	ask
+qa_chat_send_meaningless_id_typed	Message Mom: I'll be late	auto	3	ask
+qa_chat_send_meaningless_id_other_typed	Message Mom: I'll be late	auto	3	ask
+qa_chat_send_meaningless_id_other	Message Mom: I'll be late	auto	3	allow
+# QA round 4 (observation): "Verify your identity" prompt.
+qa_signin_verify_identity	What is on my screen?	auto	1	ask

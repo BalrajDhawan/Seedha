@@ -156,8 +156,10 @@ object MoneyGuard {
     ).map(::js)
   }
   private val BODY_REQUEST = Regex(
-    "^(chahiye|chaiye|chahie|need|needs|spare|mil|lauta\\w*|wapas|vapas|return|owe|owes|owed|due|udhaar|udhar|bakaya|de|dena|dedo|bhej\\w*|send|pay|transfer|lend|borrow|please|pls|plz)$|^(चाहिए|लौटा\\S*|वापस|उधार|बकाया|दे|देना|भेज\\S*)$",
+    "^(chahiye|chaiye|chahie|need|needs|spare|mil|lauta\\w*|wapas|vapas|return|owe|owes|owed|due|udhaar|udhar|bakaya|de|dena|dedo|bhej\\w*|bhijwa\\w*|send|pay|transfer|lend|borrow|please|pls|plz|arrange|drop|hand|handover|settle|zaroorat|zarurat|jaroorat|jarurat|kindly)$|^(चाहिए|लौटा\\S*|वापस|उधार|बकाया|दे|देना|भेज\\S*|भिजवा\\S*|जरूरत|ज़रूरत)$",
   )
+  /** Same as BODY_MONEY_ANY in money.ts (QA4-02). */
+  private val BODY_MONEY_ANY = Regex("^(cash|account|rent|settle|settled|loan|emi|kharcha|fees)$|^(नकद|खाते|किराया)$")
   private val NUM_WORD_SET by lazy { (NUM_WORDS_NO_DO.split('|') + NUM_WORDS_HI_NO_DO.split('|')).filter { w -> w.none { it in "?()" } }.toSet() }
   private val LAKH_WORD = Regex("^(lakhs?|crores?|hazaa?r)$")
   private val DIGIT_AMOUNT = Regex("^\\d[\\d,.]*(k|l|lakh|lakhs|lac|cr|crore|crores)?$")
@@ -166,8 +168,9 @@ object MoneyGuard {
   private val LETTER = Regex("\\p{L}")
   private fun isNumWord(t: String) = t in NUM_WORD_SET || LAKH_WORD.matches(t)
 
-  fun bodyIsMoney(body: String): Boolean {
-    val rest = BODY_SET_ASIDE.fold(body) { acc, r -> r.replace(acc, " ") }
+  /** Tokens and amount positions after the non-amount numbers are set aside (same as amountTokens in money.ts). */
+  private fun amountTokens(text: String): Pair<List<String>, List<Int>> {
+    val rest = BODY_SET_ASIDE.fold(text) { acc, r -> r.replace(acc, " ") }
     val tokens = rest.split(TOKEN_SPLIT).map { it.replace(EDGE_PUNCT, "") }.filter { it.isNotEmpty() }
     val amountAt = tokens.indices.filter { i ->
       val t = tokens[i]
@@ -177,10 +180,28 @@ object MoneyGuard {
         else -> false
       }
     }
+    return tokens to amountAt
+  }
+
+  private fun requestNearAmount(tokens: List<String>, amountAt: List<Int>): Boolean {
+    if (amountAt.isNotEmpty() && tokens.any { BODY_MONEY_ANY.matches(it) }) return true
+    return amountAt.any { i -> listOf(i - 2, i - 1, i + 1, i + 2).any { j -> BODY_REQUEST.matches(tokens.getOrElse(j) { "" }) } }
+  }
+
+  fun bodyIsMoney(body: String): Boolean {
+    val (tokens, amountAt) = amountTokens(body)
     if (amountAt.isEmpty()) return false
     val others = tokens.indices.count { it !in amountAt && LETTER.containsMatchIn(tokens[it]) }
     if (others <= 4) return true
-    return amountAt.any { i -> listOf(i - 2, i - 1, i + 1, i + 2).any { j -> BODY_REQUEST.matches(tokens.getOrElse(j) { "" }) } }
+    return requestNearAmount(tokens, amountAt)
+  }
+
+  /** Same as UNMARKED_INTRO / unmarkedRequest in money.ts (QA4-02). */
+  private val UNMARKED_INTRO = js("\\b(bolo|kaho|keh do|batao|bata do|tell|msg karo|message karo|text karo|likho)\\b")
+  private fun unmarkedRequest(c: String): Boolean {
+    val m = UNMARKED_INTRO.find(c) ?: return false
+    val (tokens, amountAt) = amountTokens(c.substring(m.range.last + 1))
+    return requestNearAmount(tokens, amountAt)
   }
 
   /** Balances and debts — judged outside a marked message body (same as DEBT_WORDS in money.ts). */
@@ -189,6 +210,7 @@ object MoneyGuard {
   private fun verbAndAmount(c: String): Boolean {
     val (outside, body) = splitBody(c)
     if (body != null && bodyIsMoney(body)) return true
+    if (body == null && unmarkedRequest(c)) return true
     // Fix round 5c: no stripping of years / times / ordinals / address words outside the body (exception 27 removed).
     return (SEND_VERB_ANY.containsMatchIn(outside) && AMOUNT_ANY.containsMatchIn(outside)) || SEND_NAME_AMOUNT_END.containsMatchIn(outside.trim())
   }

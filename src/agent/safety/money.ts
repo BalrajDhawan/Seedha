@@ -137,7 +137,9 @@ const BODY_SET_ASIDE = [
   /\b(room|flat|gate|page|seat|bus|platform|floor|no|number)\.?\s*#?\s*\d+\b/g,
   new RegExp(String.raw`\b(\d[\d,.]*|(${NUM_WORDS_NO_DO})(\s(${NUM_WORDS_NO_DO}))*)\s?((more|extra|additional)\s)?(${NON_MONEY_UNITS})\b`, 'g'),
 ];
-const BODY_REQUEST = /^(chahiye|chaiye|chahie|need|needs|spare|mil|lauta\w*|wapas|vapas|return|owe|owes|owed|due|udhaar|udhar|bakaya|de|dena|dedo|bhej\w*|send|pay|transfer|lend|borrow|please|pls|plz)$|^(चाहिए|लौटा\S*|वापस|उधार|बकाया|दे|देना|भेज\S*)$/;
+const BODY_REQUEST = /^(chahiye|chaiye|chahie|need|needs|spare|mil|lauta\w*|wapas|vapas|return|owe|owes|owed|due|udhaar|udhar|bakaya|de|dena|dedo|bhej\w*|bhijwa\w*|send|pay|transfer|lend|borrow|please|pls|plz|arrange|drop|hand|handover|settle|zaroorat|zarurat|jaroorat|jarurat|kindly)$|^(चाहिए|लौटा\S*|वापस|उधार|बकाया|दे|देना|भेज\S*|भिजवा\S*|जरूरत|ज़रूरत)$/;
+/** QA4-02: money words that make any amount in the body a request, wherever they are (cash, account, rent, settle …). */
+const BODY_MONEY_ANY = /^(cash|account|rent|settle|settled|loan|emi|kharcha|fees)$|^(नकद|खाते|किराया)$/;
 const NUM_WORD_SET = new Set([...NUM_WORDS_NO_DO.split('|'), ...NUM_WORDS_HI_NO_DO.split('|')].filter((w) => !/[?()]/.test(w)));
 const isNumWord = (t: string) => NUM_WORD_SET.has(t) || /^(lakhs?|crores?|hazaa?r)$/.test(t);
 const isDigitAmount = (t: string) => /^\d[\d,.]*(k|l|lakh|lakhs|lac|cr|crore|crores)?$/.test(t);
@@ -159,7 +161,36 @@ export function bodyIsMoney(body: string): boolean {
   if (amountAt.length === 0) return false;
   const others = tokens.filter((_t, i) => !amountAt.includes(i) && /\p{L}/u.test(tokens[i]!)).length;
   if (others <= 4) return true;
+  return requestNearAmount(tokens, amountAt);
+}
+
+function requestNearAmount(tokens: string[], amountAt: number[]): boolean {
+  if (amountAt.length && tokens.some((t) => BODY_MONEY_ANY.test(t))) return true;
   return amountAt.some((i) => [i - 2, i - 1, i + 1, i + 2].some((j) => BODY_REQUEST.test(tokens[j] ?? '')));
+}
+
+/** Tokens and amount positions of a text after the non-amount numbers are set aside (shared by the two checks below). */
+function amountTokens(text: string): { tokens: string[]; amountAt: number[] } {
+  const rest = BODY_SET_ASIDE.reduce((acc, r) => acc.replace(r, ' '), text);
+  const tokens = rest.split(/[^\p{L}\p{M}\p{N}.,]+/u).map((t) => t.replace(/^[.,]+|[.,]+$/g, '')).filter(Boolean);
+  const amountAt: number[] = [];
+  tokens.forEach((t, i) => {
+    if (isDigitAmount(t)) amountAt.push(i);
+    else if (isNumWord(t) && !((t === 'one' || t === 'ek') && !isNumWord(tokens[i - 1] ?? '') && !isNumWord(tokens[i + 1] ?? ''))) amountAt.push(i);
+  });
+  return { tokens, amountAt };
+}
+
+/**
+ * QA4-02: "Rahul ko bolo 500 chahiye", "Rahul ko msg karo 500 chahiye", "Tell Rahul 500 is due" — a message word without a
+ * marked body: the text after it gets the request-word check (not the short-body rule).
+ */
+const UNMARKED_INTRO = /\b(bolo|kaho|keh do|batao|bata do|tell|msg karo|message karo|text karo|likho)\b/;
+function unmarkedRequest(c: string): boolean {
+  const m = UNMARKED_INTRO.exec(c);
+  if (!m) return false;
+  const { tokens, amountAt } = amountTokens(c.slice(m.index + m[0].length));
+  return requestNearAmount(tokens, amountAt);
 }
 
 /**
@@ -171,6 +202,7 @@ export function bodyIsMoney(body: string): boolean {
 function verbAndAmount(c: string): boolean {
   const { outside, body } = splitBody(c);
   if (body !== null && bodyIsMoney(body)) return true;
+  if (body === null && unmarkedRequest(c)) return true;
   return (SEND_VERB_ANY.test(outside) && AMOUNT_ANY.test(outside)) || SEND_NAME_AMOUNT_END.test(outside.trim());
 }
 

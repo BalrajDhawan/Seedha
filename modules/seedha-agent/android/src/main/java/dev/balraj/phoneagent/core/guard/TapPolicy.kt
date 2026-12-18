@@ -59,6 +59,14 @@ object TapPolicy {
     "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.facebook.orca", "com.instagram.android", "com.google.android.gm", "com.microsoft.office.outlook", "com.Slack", "com.microsoft.teams", "com.snapchat.android", "com.discord", "jp.naver.line.android", "com.viber.voip", "com.google.android.apps.dynamite", "com.tencent.mm", "com.skype.raider", "com.imo.android.imoim", "com.truecaller", "com.jio.join", "com.kakao.talk", "org.telegram.messenger.web", "org.thunderdog.challegram",
   )
 
+  private val ADDRESS_FIELD = Regex("^(to|cc|bcc|subject|recipients?)$")
+
+  /** Same as filledMessageBoxes in src/agent/safety/decide.ts. */
+  fun filledMessageBoxes(screen: List<CompactNode>): Int = screen.count { x ->
+    'e' in x.f && 'p' !in x.f && !x.text.isNullOrBlank() &&
+      !ADDRESS_FIELD.matches(TapClassifier.fold(x.id?.let(TapClassifier::idWords) ?: x.desc ?: ""))
+  }
+
   fun decide(i: Input): Decision {
     val p = i.policy
     if (p.agentDisabled) return Decision.Block("BLOCKED_ACTION", "The assistant is switched off for now.")
@@ -90,7 +98,9 @@ object TapPolicy {
     } else {
       true
     }
-    val needsConfirm = p.level(category) == SafetyPolicy.Level.ASK || !named
+    // Same as decide.ts: a send with several filled message boxes always asks.
+    val unclearSend = category == TapClassifier.Category.MESSAGE && filledMessageBoxes(i.screen) > 1
+    val needsConfirm = p.level(category) == SafetyPolicy.Level.ASK || !named || unclearSend
     return when {
       i.grantMatches -> Decision.AllowWithGrant
       needsConfirm -> Decision.Block("BLOCKED_ACTION", "$CONFIRM_MARKER This needs the user's confirmation first.")

@@ -6,7 +6,8 @@ message_input	482913	block
 message_input	1234	block
 search	2026 olympics	allow
 entry	4111 1111 1111 1111	block
-entry	4111 1111 1111 1112	allow
+# accepted false refusal (QA4-03, Q16): four groups of 4 digits are checked window by window
+entry	4111 1111 1111 1112	block
 entry	rahul@okhdfcbank	block
 to	priya@example.com	allow
 entry	SBIN0001234	block
@@ -205,3 +206,9 @@ message_input	𝟒𝟏𝟏𝟏 𝟏𝟏𝟏𝟏 𝟏𝟏𝟏𝟏 𝟏𝟏𝟏�
 message_input	④①①① ①①①① ①①①① ①①①①	block
 message_input	4111 ✦ 1111 ✦ 1111 ✦ 1111	block
 message_input	cvv ①②③	block
+# QA round 4 fixes (QA4-03): groups joined by words or long separator runs.
+message_input	4111.....1111.....1111.....1111	block
+message_input	4111 and 1111 and 1111 and 1111	block
+message_input	4111 then 1111 then 1111 then 1111	block
+message_input	card: 4111 -- 1111 -- 1111 -- 1111	block
+message_input	Room 1204, floor 12, call 9876543210	allow

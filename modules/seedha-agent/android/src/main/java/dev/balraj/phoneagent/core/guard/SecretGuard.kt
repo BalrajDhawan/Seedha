@@ -90,6 +90,7 @@ object SecretGuard {
   /** Same as DIGIT_GROUPS in secrets.ts (fix round 5): groups joined by 1–3 characters that are not letters or digits. */
   private val DIGIT_GROUPS = Regex("[0-9]+(?:[^\\p{L}\\p{N}]{1,3}[0-9]+)*")
   private val GROUP_SEP = Regex("[^\\p{L}\\p{N}]+")
+  private val DIGIT_RUN = Regex("[0-9]+")
   /** Same as CARD_WORD in secrets.ts (QA fix round 4). */
   private val CARD_WORD = TapClassifier.js("\\b(card|cards|cc|credit|debit|visa|master ?card|rupay|amex|maestro)\\b|कार्ड")
   private val FOUR_FIVE = Regex("^[0-9]{4,5}$")
@@ -115,6 +116,12 @@ object SecretGuard {
   fun containsCardNumber(text: String): Boolean {
     val folded = foldDigits(text)
     val cardWord = CARD_WORD.containsMatchIn(TapClassifier.fold(folded))
+    // QA4-03: card word, or 3+ groups of exactly 4 digits → all digit groups joined, whatever separates them.
+    val runs = DIGIT_RUN.findAll(folded).map { it.value }.toList()
+    if (cardWord || runs.count { it.length == 4 } >= 3) {
+      val all = runs.joinToString("")
+      for (a in 0..all.length - 13) for (len in 13..19) if (a + len <= all.length && luhn(all.substring(a, a + len))) return true
+    }
     for (m in DIGIT_GROUPS.findAll(folded)) {
       val groups = m.value.split(GROUP_SEP)
       if (cardWord) {
