@@ -109,6 +109,10 @@ export interface PhoneAgentCoreNative {
     sid: number | null,
     index: number | null,
   ): Promise<'confirm' | 'cancel' | 'timeout' | 'unavailable'>;
+  /** Carried forward 40: keep the user's grant for the identical element one more read; never creates one. */
+  renewConfirmation(sid: number, index: number): boolean;
+  /** CMD-4: the per-install launch token for the app's own shortcut / notification / assist links. */
+  getLaunchToken(): string;
   /** M5: the user's levels and the app lists for the native guard. Pushed before every step. */
   setSafetyPolicy(policy: NativeSafetyPolicy): void;
   /** M5 SAFE-2a: the user's command for the native recipient check (memory only); null clears it. */
