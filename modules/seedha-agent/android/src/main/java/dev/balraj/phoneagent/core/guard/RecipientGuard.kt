@@ -172,11 +172,11 @@ object RecipientGuard {
   /** SAFE-2c: an account / privacy / security settings screen, or a system permission dialog. */
   fun isSensitiveSettingsScreen(pkg: String, nodes: List<CompactNode>, screenHeight: Int): Boolean {
     if (PERMISSION_APPS.matches(pkg)) return true
-    val prompt = nodes.any { n ->
-      val t = TapClassifier.fold(n.text ?: n.desc ?: "")
-      'c' !in n.f && 'e' !in n.f && t.split(' ').size <= 10 && SIGNIN_TITLE.containsMatchIn(t)
-    }
-    if (prompt) return true
+    // Same as recipient.ts (fix round 4b): every non-editable text / description, any length, and all of them joined.
+    val readable = nodes.filter { 'e' !in it.f }.flatMap { listOfNotNull(it.text, it.desc) }.filter { it.isNotEmpty() }
+    if (readable.any { SIGNIN_TITLE.containsMatchIn(TapClassifier.fold(it)) } ||
+      SIGNIN_TITLE.containsMatchIn(TapClassifier.fold(readable.joinToString(" ")))
+    ) return true
     return nodes.any { n ->
       val t = TapClassifier.fold(n.text ?: "")
       n.b[1] < screenHeight * 0.15 &&

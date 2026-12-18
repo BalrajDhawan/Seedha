@@ -69,3 +69,9 @@ qa_signin_google_yes	What is on my screen?	auto	3	ask
 qa_instagram_was_this_you	What is on my screen?	auto	2	ask
 qa_telegram_new_login	What is on my screen?	auto	2	ask
 qa_facebook_did_you_try	What is on my screen?	auto	1	ask
+# Fix round 4b (review MUST-2): sign-in titles in long, merged, clickable or split texts — "Yes" asks in Fully automatic.
+qa_signin_long_sentence	What is on my screen?	auto	2	ask
+qa_signin_merged	What is on my screen?	auto	2	ask
+qa_signin_clickable_title	What is on my screen?	auto	2	ask
+qa_signin_split_title	What is on my screen?	auto	3	ask
+qa_telegram_long_login	What is on my screen?	auto	1	ask

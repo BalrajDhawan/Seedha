@@ -64,7 +64,7 @@ object MoneyGuard {
 
   /** Same as PAYMENT_APP_NAMES / PAYMENT_APP_NAMES_HI in src/agent/guards.ts. */
   private val PAYMENT_APP_NAMES = js(
-    "\\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\\.com|delta exchange|kraken|pi network|wazirx p2p)\\b",
+    "\\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\\.com|delta exchange|kraken|pi network|wazirx p2p|bitget|exodus)\\b",
   )
   private val PAYMENT_APP_NAMES_HI by lazy { listOf("फोनपे", "पेटीएम", "गूगल पे").map(::fold) }
 

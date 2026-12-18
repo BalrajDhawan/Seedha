@@ -160,7 +160,7 @@ const PAYMENT_WORDS_HI = ['भुगतान', 'खरीद', 'पेमें
  * out here; their packages are blocked anyway (src/agent/safety/lists.ts).
  */
 export const PAYMENT_APP_NAMES =
-  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\.com|delta exchange|kraken|pi network|wazirx p2p)\b/;
+  /\b(google pay|gpay|g pay|phonepe|phone pe|paytm|amazon pay|mobikwik|freecharge|cred|whatsapp pay|samsung pay|samsung wallet|google wallet|paypal|payzapp|yono|imobile|bob world|super\.money|supermoney|axis bank|kotak|zerodha|groww|venmo|zelle|cash ?app|apple pay|apple cash|revolut|alipay|wechat pay|skrill|payoneer|western union|remitly|m-?pesa|gcash|paymaya|lazypay|airtel money|jio ?money|ola money|transferwise|binance|wazirx|coinbase|coindcx|coinswitch|zebpay|mudrex|bitbns|kucoin|bybit|okx|metamask|trust wallet|exodus wallet|crypto\.com|delta exchange|kraken|pi network|wazirx p2p|bitget|exodus)\b/;
 export const PAYMENT_APP_NAMES_HI = ['फोनपे', 'पेटीएम', 'गूगल पे'].map(foldLabel);
 
 const any = (label: string | undefined, res: RegExp[], hi: string[]) =>
@@ -289,6 +289,26 @@ function categoryOfLabel(raw: string | undefined, kind: 'id' | 'desc' | 'text'):
   // QA2-05 (QA round 2, Q16 principle): exception 7 removed — a guarded verb or phrase ANYWHERE in a text or
   // description of any length counts, like in an id. "I understand, delete it" and a chat row "Papa · Call me" ask.
   return CATEGORY_ORDER.find((c) => any(label, VERBS[c], VERBS_HI[c]) || PHRASES[c].some((r) => r.test(label))) ?? null;
+}
+
+/**
+ * Fix round 4b: the word or phrase that made an element guarded, as written in its (folded) label — shown in the
+ * confirmation question ("it mentions “call”"). Wording only; the decision is made by [confirmCategory].
+ */
+export function guardedWord(n: Labeled): string | null {
+  const l = labelsOf(n);
+  for (const [raw, kind] of [[l.text, 'text'], [l.desc, 'desc'], [l.id, 'id']] as const) {
+    if (!raw) continue;
+    const label = [...NOT_CONFIRM, ...(kind === 'id' ? NOT_CONFIRM_ID : [])].reduce((acc, r) => acc.replace(r, ' '), raw).replace(/\s+/g, ' ').trim();
+    const res = [...ALWAYS_ASK, ...CATEGORY_ORDER.flatMap((c) => [...VERBS[c], ...PHRASES[c]])];
+    for (const r of res) {
+      const m = r.exec(label);
+      if (m) return m[0].trim();
+    }
+    const hi = [...ALWAYS_ASK_HI, ...CATEGORY_ORDER.flatMap((c) => VERBS_HI[c])].find((w) => label.includes(w));
+    if (hi) return hi;
+  }
+  return null;
 }
 
 /** Category of a send/call/delete/… element, or null if it is not guarded. */

@@ -194,8 +194,11 @@ const NAVIGATION = /^(navigate up|back|up|search|search settings|more options|me
 /** SAFE-2c: an account / privacy / security settings screen, or a system permission dialog. */
 export function isSensitiveSettingsScreen(pkg: string, nodes: N[], screenHeight: number): boolean {
   if (PERMISSION_APPS.test(pkg)) return true;
-  // A sign-in / login approval prompt: any text that is not a button or text box, anywhere on the screen.
-  if (nodes.some((n) => !/[ce]/.test(n.f ?? '') && foldLabel(n.text ?? n.desc ?? '').split(' ').length <= 10 && SIGNIN_TITLE.test(foldLabel(n.text ?? n.desc ?? '')))) return true;
+  // A sign-in / login approval prompt (fix round 4b, review MUST-2): any text or description of any non-editable
+  // element, any length, clickable or not — and the joined text of all of them, so a title split over two
+  // elements ("Trying to" / "sign in?") counts too. False asks ("Was this you in the photo?") are accepted (Q16).
+  const readable = nodes.filter((n) => !(n.f ?? '').includes('e')).flatMap((n) => [n.text, n.desc]).filter((t): t is string => !!t);
+  if (readable.some((t) => SIGNIN_TITLE.test(foldLabel(t))) || SIGNIN_TITLE.test(foldLabel(readable.join(' ')))) return true;
   return nodes.some(
     (n) =>
       // A title: near the top, not a button, list row or text box, and short.
