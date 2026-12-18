@@ -187,7 +187,7 @@ const SENSITIVE_TITLE =
  * Same pattern in Kotlin (RecipientGuard.SIGNIN_TITLE).
  */
 const SIGNIN_TITLE =
-  /\b(trying to (sign|log) ?in|are you trying to (sign|log) ?in|was (this|it|that) you|is (this|it) you|did you just try to (sign|log) ?in|new (sign ?-?in|log ?-?in|login|device|session)|(sign ?-?in|login|log ?-?in) (request|attempt)|verify (it'?s|it’s) you|confirm (it'?s|it’s) you|approve (sign ?-?in|login|this (sign ?-?in|login|device))|someone (is trying|tried) to (sign|log) ?in)\b|क्या यह आप|क्या ये आप|साइन इन करने की कोशिश|लॉगिन करने की कोशिश|नया लॉगिन|नया साइन इन|क्या आप साइन इन/;
+  /\b(trying to (sign|log) ?in|are you trying to (sign|log) ?in|was (this|it|that) you|is (this|it) you|did you just try to (sign|log) ?in|new (sign ?-?in|log ?-?in|login|device|session)|(sign ?-?in|login|log ?-?in) (request|attempt)|verify (it'?s|it’s) you|confirm (it'?s|it’s) you|approve (sign ?-?in|login|this (sign ?-?in|login|device))|someone (is trying|tried) to (sign|log) ?in)\b|क्या यह आप|क्या ये आप|साइन इन करने की कोशिश|लॉगिन करने की कोशिश|नया लॉगिन|नया साइन इन|क्या आप साइन इन|साइन इन का प्रयास|साइन-इन का प्रयास|लॉगिन का प्रयास|लॉग इन का प्रयास|साइन इन की कोशिश|लॉगिन की कोशिश|क्या यह आप थे|क्या ये आप थे/;
 const PERMISSION_APPS = /^com\.(google\.)?android\.(permissioncontroller|packageinstaller)$/;
 const NAVIGATION = /^(navigate up|back|up|search|search settings|more options|menu|close|cancel|open navigation drawer)$/;
 

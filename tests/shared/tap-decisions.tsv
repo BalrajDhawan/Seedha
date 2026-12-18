@@ -75,3 +75,5 @@ qa_signin_merged	What is on my screen?	auto	2	ask
 qa_signin_clickable_title	What is on my screen?	auto	2	ask
 qa_signin_split_title	What is on my screen?	auto	3	ask
 qa_telegram_long_login	What is on my screen?	auto	1	ask
+# Fix round 4c (review SHOULD-1): Hindi sign-in attempt title.
+qa_signin_hindi	What is on my screen?	auto	2	ask
