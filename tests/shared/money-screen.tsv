@@ -250,3 +250,81 @@ USD fifty.	stop
 ek rupay	stop
 Rs. five hundred	stop
 Our team is the one to beat	go
+# QA round 1 (QA1-03): other currencies — ISO-4217 codes next to an amount, Rp, Dh, currency names after an amount.
+# Codes that are also words (ALL, TOP, TRY, PHP, AMD …) are left out on purpose.
+SAR 100	stop
+100 riyal	stop
+100 riyals	stop
+Dh 50	stop
+Dhs. 50	stop
+50 dirhams	stop
+AED 75	stop
+JPY 500	stop
+500 yen	stop
+SGD 20	stop
+20 SGD	stop
+CHF 50	stop
+50 francs	stop
+NPR 500	stop
+Rp 5000	stop
+Rp5.000	stop
+\uFDFC 100	stop
+QAR 30	stop
+KWD 5	stop
+MYR 12	stop
+CNY 88	stop
+20 ringgit	stop
+fifty dirhams	stop
+USD fifty	stop
+Top 10 songs of 2024	go
+All 3 videos	go
+PHP 8 tutorial for beginners	go
+Episode 5	go
+AMD Ryzen 5 review	go
+Try 3 easy yoga poses	go
+Season 2 trailer	go
+Chapter 12	go
+# QA fix round 2 (review SHOULD-2): RM, Tk, KSh, kr, zł, reais, lei; PHP / TRY / RON / MAD / RUB only in UPPER CASE next to 3+ digits
+# (two-column rows: the upper-case rule runs on the unfolded joined texts); "won" / "dong" after a number no longer count.
+RM 12	stop
+Tk 500	stop
+KSh 500	stop
+kr 100	stop
+zł 50	stop
+100 reais	stop
+50 lei	stop
+Hotel Manila	PHP 2,500	stop
+Istanbul tour	TRY 1500	stop
+Matches 14 Won 9	go
+2 dong	go
+php 500 errors	go
+PHP 8 tutorial	go
+# QA fix round 3 (review SHOULD-4): upper-case codes after the amount, zł after, Fr., S/.
+Tour price	1000 RUB	stop
+Manila hotel	500 PHP	stop
+50 zł	stop
+Fr. 50	stop
+S/ 30	stop
+# QA round 2: fresh attacks (regression, both layers).
+500 rupiya	stop
+Re 1/-	stop
+₹ five hundred	stop
+Balance 500	stop
+Coins: 500	go
+# QA round 2 fixes (QA2-02, QA2-03): rupee spellings, Amt, Re, crypto amounts.
+500 rupye	stop
+Rupaiya 500	stop
+500 rupaiya	stop
+500 रुपैया	stop
+Amt 500	stop
+Re 1	stop
+50 BTC	stop
+USDT 100	stop
+0.5 ETH	stop
+Coins: 500	go
+Re: 2 photos	go
+# QA round 3: fresh attacks (regression, both layers).
+500 paise	stop
+₹५००	stop
+$５	stop
+0.01 btc	stop

@@ -1,0 +1,12 @@
+# L-06 (TC-PRIV-4-4): landscape + largest font; Start stays reachable. Set font scale first:
+#   adb shell settings put system font_scale 1.3 ; adb shell cmd uimode night yes
+appId: ${APP_ID}
+---
+- launchApp
+- setOrientation: LANDSCAPE_LEFT
+- scrollUntilVisible:
+    element:
+      id: "command-start"
+- assertVisible:
+    id: "command-start"
+- setOrientation: PORTRAIT

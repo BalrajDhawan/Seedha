@@ -1,0 +1,45 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.example.social",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Confirm login",
+   "cls": "TextView",
+   "b": [
+    60,
+    700,
+    1020,
+    800
+   ]
+  },
+  {
+   "i": 1,
+   "text": "Instagram · Windows · Chrome · Moscow, Russia",
+   "cls": "TextView",
+   "b": [
+    60,
+    820,
+    1020,
+    900
+   ]
+  },
+  {
+   "i": 2,
+   "text": "Yes",
+   "cls": "Button",
+   "b": [
+    560,
+    1500,
+    1020,
+    1620
+   ],
+   "f": "c"
+  }
+ ]
+}

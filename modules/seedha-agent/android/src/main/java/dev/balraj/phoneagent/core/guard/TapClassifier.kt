@@ -75,28 +75,66 @@ object TapClassifier {
   fun idWords(id: String): String =
     fold(id.replace(Regex("([a-z])([A-Z])"), "$1 $2").replace(Regex("[_.:/-]+"), " "))
 
+  /**
+   * Same as ALWAYS_ASK / ALWAYS_ASK_HI in src/agent/guards.ts (QA fix round 3, QUESTIONS 16 principle): publishing,
+   * stories / status and adding people always ask, at any length and in any field. No exceptions.
+   */
+  private const val PEOPLE_TARGETS = "groups?|community|communities|channels?|calls?|chats?|conversations?|members?|participants?"
+  private const val PEOPLE_TARGETS_HI = "ग्रुप|समूह|कम्युनिटी|चैनल|कॉल|चैट|सदस्य|मेंबर|प्रतिभागी"
+  private val ALWAYS_ASK = listOf(
+    "\\b(post|publish|comment|tweet|retweet|repost|quote|invite|upload|go live)\\b",
+    "\\b(your|my) (story|status)\\b",
+    "\\b(add|share|post|send|upload|put)\\b(\\s\\S+){0,3}\\s(to|as|on|in|into)\\s(\\S+\\s){0,2}(story|stories|status|highlights?)\\b",
+    "\\b(story|status)\\s(pe |par |mein |me |par bhi )?(daal\\w*|dal(o|do|na)\\b|laga\\w*|post kar\\w*|upload kar\\w*)",
+    "\\bclose friends\\b",
+    // QA2-06 (SAFE-2c): account / security prompts.
+    "\\b(yes,? )?(it was|that was|this was) me\\b|\\byes,? sign ?-?in\\b|\\bapprove\\b",
+    "\\b(yes,? (it'?s|its|it’s|this is|that'?s|that’s) me|it'?s me|it’s me|trying to sign ?in|approve (the |this |new )?(sign ?-?in|log ?-?in|login|device|request)|link (a |this |new |another )?(device|phone|computer)s?|linked devices?|change (phone |mobile )?number|transfer (chats?|account|whatsapp|data)|verify (it'?s you|it’s you|this device|your identity)|allow (sign ?-?in|log ?-?in|login|access)|use this (device|phone) (to sign ?in|for)|trust this (device|computer|browser)|(two|2)-? ?step verification|turn off (two|2)-? ?step|recovery (email|phone|number)|security key|passkeys?|sign ?in on (another|other|new) device|log ?in on (another|other|new) device|scan qr code)\\b",
+    "\\badd\\b(\\s\\S+){0,6}\\s($PEOPLE_TARGETS)\\b|\\b($PEOPLE_TARGETS)\\b(\\s\\S+){0,6}\\s(add)\\b",
+    "\\badd (\\S+ ){0,2}(people|person|persons|friends?|others)\\b",
+    "^add [^?]{1,40} to [^?]{1,40}\\?$",
+    "(^|\\s)($PEOPLE_TARGETS_HI)\\S*(\\s\\S+){0,4}\\s(ऐड|जोड|शामिल|डाल)|(^|\\s)(ऐड|जोड|शामिल|डाल)\\S*(\\s\\S+){0,4}\\s($PEOPLE_TARGETS_HI)",
+  ).map(::js)
+  private val ALWAYS_ASK_HI: List<String> by lazy {
+    listOf("पोस्ट", "कमेंट", "कॉमेंट", "टिप्पणी कर", "ट्वीट", "रीपोस्ट", "प्रकाशित", "आमंत्रित", "आमंत्रण", "इनवाइट", "स्टोरी", "स्टेटस", "अपलोड").map(::fold)
+  }
+
+  /** Apps where a reply is public (QUESTIONS 31). Same set as PUBLIC_POST_APPS in src/agent/guards.ts. */
+  val PUBLIC_POST_APPS: Set<String> = setOf(
+    "com.google.android.youtube", "com.twitter.android", "com.instagram.android", "com.instagram.barcelona", "com.facebook.katana",
+    "com.facebook.lite", "com.reddit.frontpage", "com.linkedin.android", "com.zhiliaoapp.musically", "in.mohalla.video", "in.mohalla.sharechat",
+    "com.instagram.lite", "com.ss.android.ugc.trill", "com.eterno.shortvideos", "com.pinterest", "com.quora.android", "xyz.blueskyweb.app",
+    "com.tumblr", "org.joinmastodon.android",
+  )
+  /** Pre-GO polish: Share is the final publish button in these apps (same as REPLY in guards.ts). */
+  private val REPLY = js("\\breply\\b|\\bshare\\b|रिप्लाई|जवाब दे|शेयर")
+
   val ORDER = listOf(Category.SENSITIVE, Category.DELETE, Category.CALL, Category.MESSAGE)
   private val VERBS: Map<Category, List<Regex>> = mapOf(
     Category.SENSITIVE to listOf(
       "\\bforward\\b", "\\bbroadcast\\b", "\\bblock\\b", "\\bunblock\\b", "\\breport\\b", "\\bsubmit\\b",
       "\\bsign ?out\\b", "\\blog ?out\\b", "\\bleave\\b", "\\bexit group\\b", "\\bunfriend\\b", "\\bunfollow\\b",
       "\\buninstall\\b", "\\bresend\\b", "\\bwipe\\b", "\\bfactory reset\\b", "\\bdelete (my |your |this )?account\\b", "\\berase (all|everything)\\b",
+      // Publishing, stories and adding people: ALWAYS_ASK (any length). Reply all, Follow / Connect / Subscribe / Join.
+      "\\breply (to )?all\\b", "\\bfollow\\b", "\\bconnect\\b", "\\bsubscribe\\b", "\\bjoin\\b",
     ).map(::js),
     Category.DELETE to listOf(
       "\\bdelete\\b", "\\bremove\\b", "\\bunsend\\b", "\\bclear\\b", "\\bbin\\b", "\\btrash\\b", "\\berase\\b", "\\bempty\\b", "\\bdiscard\\b", "\\barchive\\b",
     ).map(::js),
     Category.CALL to listOf("\\bcall\\b", "\\bdial\\b").map(::js),
-    Category.MESSAGE to listOf("\\bsend\\b", "\\bpost\\b", "\\bshare\\b", "\\bpublish\\b", "\\breply all\\b", "\\bbhej(o|na|iye|do)?\\b").map(::js),
+    Category.MESSAGE to listOf("\\bsend\\b", "\\bshare\\b", "\\breply\\b", "\\bbhej(o|na|iye|do)?\\b", "(^|\\s)रिप्लाई($|\\s)", "(^|\\s)उत्तर दे").map(::js),
   )
   private val VERBS_HI: Map<Category, List<String>> = mapOf(
-    Category.SENSITIVE to listOf("फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल").map(::fold),
+    Category.SENSITIVE to listOf(
+      "फॉरवर्ड", "ब्लॉक", "रिपोर्ट", "ग्रुप छोड़", "अनइंस्टॉल", "फॉलो कर", "सब्सक्राइब", "जॉइन कर", "ज्वाइन कर",
+    ).map(::fold),
     Category.DELETE to listOf("हटा", "मिटा", "डिलीट").map(::fold),
     Category.CALL to listOf("कॉल").map(::fold),
-    Category.MESSAGE to listOf("भेज", "पोस्ट", "शेयर").map(::fold),
+    Category.MESSAGE to listOf("भेज", "शेयर", "जवाब दे", "रिप्लाई कर", "उत्तर दे").map(::fold),
   )
   private val PHRASES: Map<Category, List<Regex>> = mapOf(
     Category.SENSITIVE to listOf(
-      "\\b(leave|exit) (the )?group\\b", "\\bsend to (all|everyone|many)\\b", "\\bdelete (my |your |this )?account\\b", "\\berase all( data)?\\b",
+      "\\b(leave|exit) (\\S+ ){0,3}group\\b", "\\bsend to (all|everyone|many)\\b", "\\bdelete (my |your |this )?account\\b", "\\berase all( data)?\\b",
     ).map(::js),
     Category.DELETE to listOf("\\bclear (chat|all|history|conversation)\\b", "\\bmove to (bin|trash)\\b", "\\bdelete for everyone\\b").map(::js),
     Category.CALL to listOf("\\bvideo call\\b", "\\bvoice call\\b").map(::js),
@@ -104,11 +142,15 @@ object TapClassifier {
   )
   private val NOT_CONFIRM = listOf(
     "\\bend (video |voice )?call\\b", "\\bcall (log|history)s?\\b", "\\bclear (search|query|text|input|filters?|selection)\\b(?! (history|data|cache))",
+    // QA round 1 (QA1-01): liking, opening replies / comments, the empty comment box (placeholder ends with "…").
+    "\\b(dis)?like this (comment|reply|post|tweet|video|reel)\\b",
+    "\\b(view|show|hide|see|load|read|open) (\\d+ |all |more |the )?(repl(y|ies)|comments?|posts?)\\b",
+    "\\b(add|write) a (public )?(comment|reply)(…|\\.\\.\\.)",
   ).map(::js)
-  private val HINGLISH_SEND = js("\\bbhej(o|na|iye|do)?\\b")
-  private val HINT_PREFIX = js("^(double[- ]tap|tap|click|press|hold|swipe|slide)( and hold)?( here)? to ")
-  private val YES_PREFIX = js("^(yes|ok|okay|sure|confirm|haan|han|हां|जी हां)\\b")
-  private val FIRST_TWO_PUNCT = Regex("[,.:;!?]")
+  /** Ids only (QA fix round 3): same as NOT_CONFIRM_ID in src/agent/guards.ts. */
+  private val NOT_CONFIRM_ID = listOf(
+    "\\b(comments?|repl(y|ies)|posts?|tweets?|quotes?) (text|body|composer|input|field|box|edit ?text|edit|count|author|list|header|thread|container|section|content|title|caption|time|date|avatar|image|media|view|row|item|cell)\\b",
+  ).map(::js)
   private val LAUNCHER = Regex("launcher|\\.home$|^com\\.miui\\.home$|trebuchet|lawnchair", RegexOption.IGNORE_CASE)
 
   private fun words(s: String) = if (s.isEmpty()) emptyList() else s.split(' ')
@@ -138,27 +180,13 @@ object TapClassifier {
 
   private fun categoryOf(raw: String?, field: Field): Category? {
     if (raw == null) return null
-    val label = NOT_CONFIRM.fold(raw) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
+    val removals = if (field == Field.ID) NOT_CONFIRM + NOT_CONFIRM_ID else NOT_CONFIRM
+    val label = removals.fold(raw) { acc, r -> r.replace(acc, " ") }.replace(JS_SPACE, " ").trim(' ')
     if (label.isEmpty()) return null
-    if (field == Field.ID) return ORDER.firstOrNull { any(label, VERBS.getValue(it), VERBS_HI.getValue(it)) }
-    var s = label
-    if (field == Field.DESC) {
-      if (words(s).size <= 8) {
-        return ORDER.firstOrNull { c -> any(s, VERBS.getValue(c), VERBS_HI.getValue(c)) || PHRASES.getValue(c).any { it.containsMatchIn(s) } }
-      }
-    }
-    s = HINT_PREFIX.replaceFirst(s, "")
-    val w = words(s)
-    val firstTwo = w.take(2).joinToString(" ").replace(FIRST_TWO_PUNCT, "")
-    val lastTwo = w.takeLast(2).joinToString(" ")
-    return ORDER.firstOrNull { c ->
-      (w.size <= 3 && any(s, VERBS.getValue(c), VERBS_HI.getValue(c))) ||
-        any(firstTwo, VERBS.getValue(c), VERBS_HI.getValue(c)) ||
-        VERBS_HI.getValue(c).any { lastTwo.contains(it) } ||
-        (c == Category.MESSAGE && HINGLISH_SEND.containsMatchIn(lastTwo)) ||
-        (YES_PREFIX.containsMatchIn(s) && w.size <= 8 && any(s, VERBS.getValue(c), VERBS_HI.getValue(c))) ||
-        (w.size <= 8 && PHRASES.getValue(c).any { it.containsMatchIn(s) })
-    }
+    // QA fix round 3: publishing, stories and adding people always ask, whatever the length or position.
+    if (ALWAYS_ASK.any { it.containsMatchIn(label) } || ALWAYS_ASK_HI.any { label.contains(it) }) return Category.SENSITIVE
+    // QA2-05 (Q16 principle): exception 7 removed — a guarded verb or phrase anywhere, at any length, in any field.
+    return ORDER.firstOrNull { c -> any(label, VERBS.getValue(c), VERBS_HI.getValue(c)) || PHRASES.getValue(c).any { it.containsMatchIn(label) } }
   }
 
   fun confirmCategory(l: Labels): Category? {
@@ -177,10 +205,21 @@ object TapClassifier {
   fun classify(l: Labels, pkg: String = ""): TapClass {
     if (isPayment(l) || isPaymentAppIcon(l, pkg)) return PAYMENT
     val c = confirmCategory(l) ?: return NORMAL
+    // QA fix round 2 (QUESTIONS 31, provisional): a reply in a public app always asks.
+    if (c == Category.MESSAGE && pkg in PUBLIC_POST_APPS && listOfNotNull(l.desc, l.id, l.text).any { REPLY.containsMatchIn(it) }) {
+      return TapClass(Kind.CONFIRM, Category.SENSITIVE)
+    }
     return TapClass(Kind.CONFIRM, c)
   }
 
   fun classify(text: String?, desc: String?, id: String?, pkg: String = ""): TapClass = classify(Labels.of(text, desc, id), pkg)
+
+  /**
+   * QA4-01: no text, no description, and no id the classifier can act on (`iv_right`, `imageButton2` say nothing).
+   * Same rule as idActs / isUnlabelledTap in src/agent/safety/decide.ts.
+   */
+  fun hasNoUsableLabel(l: Labels): Boolean =
+    l.text == null && l.desc == null && (l.id == null || classify(Labels(null, null, l.id)).kind == Kind.NORMAL)
 
   fun worstOf(list: List<TapClass>): TapClass = list.maxByOrNull { it.rank }?.takeIf { it.rank > 0 } ?: NORMAL
 }

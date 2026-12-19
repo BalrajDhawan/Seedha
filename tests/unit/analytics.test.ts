@@ -40,7 +40,7 @@ const result = (over: Partial<TaskResult> = {}): TaskResult => ({
     { provider: 'gemini', model: 'gemini-3.5-flash-lite', inputTokens: 2000, outputTokens: 50, latencyMs: 640, at: Date.UTC(2026, 11, 18, 10, 0, 9) },
   ],
   durationMs: 12_345,
-  promptVersion: 'agent-v5',
+  promptVersion: 'agent-v9',
   finalPkg: 'com.whatsapp',
   ...over,
 });
@@ -81,7 +81,7 @@ describe('ANL-1 task rows: counts only', () => {
       output_tokens: 80,
       quick_action: 'open_app',
       app_packages: ['com.whatsapp'],
-      prompt_version: 'agent-v5',
+      prompt_version: 'agent-v9',
       finished_at: '2026-12-18T10:00:12.000Z',
       command_text: null,
     });

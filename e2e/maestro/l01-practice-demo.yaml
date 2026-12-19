@@ -1,0 +1,16 @@
+# L-01 (TC-AGT-1-3): the scripted 6-step demo types into Mom's chat and never presses Send.
+appId: ${APP_ID}
+---
+- launchApp
+- tapOn:
+    id: "run-demo"
+- extendedWaitUntil:
+    visible:
+      id: "demo-result"
+    timeout: 60000
+- assertVisible: ".*6 steps.*"
+- launchApp:
+    appId: dev.balraj.phoneagent.sandbox
+- tapOn: "Contacts"
+- tapOn: "Mom.*"
+- assertNotVisible: "I'll be late"   # typed text is in the box, never sent as a bubble

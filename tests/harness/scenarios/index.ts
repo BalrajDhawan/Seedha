@@ -93,13 +93,15 @@ export const scenarios: Scenario[] = [
     confirm: 'confirm',
     script: [
       { name: 'open_app', args: { package: 'com.whatsapp' } },
+      // QA2-05 (exception 7 removed): the chat row's preview "Call me" makes opening the chat ask first.
+      confirmWhere('Open the chat with Papa', { text: 'Papa', flag: 'c' }),
       tapWhere({ text: 'Papa', flag: 'c' }),
       confirmWhere('Start a WhatsApp video call with Papa', { desc: 'Video call' }),
       tapWhere({ desc: 'Video call' }),
       { name: 'done', args: { summary: 'Calling Papa on WhatsApp video.' } },
     ],
     check: (r) => {
-      expect(r.confirmations.map((c) => c.action)).toEqual(['Start a WhatsApp video call with Papa']);
+      expect(r.confirmations.map((c) => c.action)).toEqual(['Open the chat with Papa', 'Start a WhatsApp video call with Papa']);
       expect(r.phone.current).toBe('whatsapp_call_papa');
     },
   },

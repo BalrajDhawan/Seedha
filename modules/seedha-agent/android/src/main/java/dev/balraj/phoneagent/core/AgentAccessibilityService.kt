@@ -201,6 +201,8 @@ class AgentAccessibilityService : AccessibilityService() {
         policy = AgentRuntime.policy,
         grantMatches = target != null && AgentRuntime.grants.matches(target, key, tapSid),
         moneyOnScreen = w.pkg != packageName && MoneyGuard.windowShowsMoney(w.raw),
+        unlabelledTarget = TapClassifier.hasNoUsableLabel(rawTarget?.let { TapInputs.merged(it) } ?: ownLabels(node)) &&
+          TapClassifier.hasNoUsableLabel(ownLabels(node)),
       ),
     )
     return TapContext(decision, w, classes)

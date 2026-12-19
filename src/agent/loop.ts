@@ -11,6 +11,7 @@ import { buildQuickAction, checkIntentSpec, intentTargetPackages, isQuickAction 
 import { appName, decideTap, describeGuardedAction, type TapDecision } from './safety/decide';
 import { effectiveAppLists, type AppLists } from './safety/lists';
 import { isMoneyQuestion, isPaymentCommand, MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_STOP_MESSAGES, PAYMENT_TASK_MESSAGE, screenShowsMoney } from './safety/money';
+import { ambiguousNameTap } from './safety/recipient';
 import { asksForSecret, typingRefusal } from './safety/secrets';
 import { DEFAULT_SAFETY_SETTINGS, type SafetySettings } from './safety/settings';
 import { escapeUntrusted, estimateTokens, formatScreenForModel, hasFlag, stripControl, type ScreenNode, type ScreenSnapshot } from './screen';
@@ -150,6 +151,9 @@ export const DEFAULT_LIMITS = { maxSteps: 25, maxDurationMs: 180_000 } as const;
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const blocked = (message: string): ActionResult => ({ ok: false, error: 'BLOCKED_ACTION', message });
+/** CMD-5: the refusal the AI gets when it tries to pick one of several people who match the user's name. */
+export const ambiguousNameMessage = (choices: readonly string[]): string =>
+  `Several chats or contacts match the name the user gave (${choices.join(', ')}). Do not pick one: call ask_user with one short question naming them.`;
 
 export { MONEY_MESSAGE, PAYMENT_MESSAGE, PAYMENT_TASK_MESSAGE };
 export const BLOCKED_APP_MESSAGE = 'This app holds passwords or security codes, so the assistant never opens or reads it.';
@@ -289,10 +293,11 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
       guardedDone,
     });
 
+    // SAFE-4 / CMD-5: an answer that holds a code, card number, UPI ID or IFSC is never passed on. Checked first, so the
+    // user hears the secrets message (an answer full of digits may also look like an amount — fix round 5d).
+    if (clarifications.some((c) => typingRefusal('', c.answer) !== null)) return finish('failed', SECRET_ANSWER_MESSAGE, 'BLOCKED_ACTION');
     // Payments are paused (owner decision, QUESTIONS 16): refuse before any step runs.
     if (isPaymentCommand(command)) return finish('failed', PAYMENT_TASK_MESSAGE, 'BLOCKED_ACTION');
-    // SAFE-4 / CMD-5: an answer that holds a code, card number, UPI ID or IFSC is never passed on.
-    if (clarifications.some((c) => typingRefusal('', c.answer) !== null)) return finish('failed', SECRET_ANSWER_MESSAGE, 'BLOCKED_ACTION');
 
     // ONB-2: no task may start until Accessibility is on. Enforced here, in the loop itself,
     // so every way of starting a task (home screen, demo, later chat/voice) is covered.
@@ -314,6 +319,11 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
     /** The fresh go-ahead came from Fully automatic (no native grant to renew). */
     let automaticConfirm = false;
     let repeatedConfirmations = 0;
+    /** QA3-01: the texts the assistant typed in this run (to mark them in the confirmation question). */
+    const typedTexts: string[] = [];
+    /** QA2-07: guarded actions the loop tapped itself because the AI kept re-asking; asking for them again is refused. */
+    const autoTapped = new Map<string, string>();
+    let repeatsAfterAutoTap = 0;
     /** Elements the native guard said need the user's confirmation (fully automatic not possible there). */
     const mustAsk = new Set<string>();
     /** FOCUS-1: `back` landed on a feed app's feed; only search may be tapped there. */
@@ -448,6 +458,27 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             record(blocked('Too many confirmation requests.'));
             return finish('failed', 'Stopped: the assistant kept asking for confirmation. Nothing more was done.', 'BLOCKED_ACTION');
           }
+          if (target && fresh && repeatedConfirmations >= 1) {
+            // QA2-07 (AGT-2 / U5): the AI was already told "Already confirmed. Tap it now" and asks AGAIN for the
+            // same element. The loop does the single confirmed tap itself, through the normal tap path: decideTap,
+            // the one-tap rule, and the native guard, which still checks the user's grant for exactly this element
+            // (no renewal here: the grant this screen read carries is used, exactly as for the AI's own tap).
+            repeatedConfirmations += 1;
+            confirmedAtStep = step - 1;
+            stepDetail = `${activityLabel(target)} — tapped by the app after your confirmation`;
+            const outcome = await act({ name: 'tap', args: { index: target.i } }, screen, step);
+            record(outcome.result);
+            const last = guardedDone.at(-1);
+            if (outcome.result.ok && last) autoTapped.set(last.key, last.note);
+            if (outcome.end) return finish(outcome.end.status, outcome.end.summary, outcome.end.error);
+            messages.push({
+              role: 'tool',
+              name: call.name,
+              content: JSON.stringify({ ...outcome.result, note: `Already confirmed, so the app tapped index ${target.i} for you. Look at the new screen; do not ask again.` }),
+            });
+            if (outcome.result.ok) await waitOrStop(device.waitForChange(1500));
+            continue;
+          }
           const renewed =
             fresh && (automaticConfirm || (await (device.renewConfirmation?.(screen.sid, target!.i) ?? Promise.resolve(false)).catch(() => false)));
           if (target && fresh && renewed) {
@@ -481,6 +512,21 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             record(blocked(PAYMENT_MESSAGE));
             return finish('failed', PAYMENT_MESSAGE, 'BLOCKED_ACTION');
           }
+          if (d.action === 'guarded') {
+            // QA2-07: the loop already did this exact action for a confused AI; never ask the user for it again.
+            const doneNote = autoTapped.get(doneKey(d.category, screen.pkg, d.recipient, elementLabel(target)));
+            if (doneNote !== undefined) {
+              repeatsAfterAutoTap += 1;
+              if (repeatsAfterAutoTap >= MAX_REPEATED_CONFIRMATIONS) {
+                record(blocked('Already done.'));
+                return finish('done', `Done: ${doneNote}.`);
+              }
+              const r = blocked(`Already done in this task: ${doneNote}. Do not do it again; call done.`);
+              record(r);
+              messages.push({ role: 'tool', name: call.name, content: JSON.stringify(r) });
+              continue;
+            }
+          }
           if (d.action === 'guarded' && !d.needsConfirm && !mustAsk.has(targetKey)) {
             // SAFE-1 Fully automatic: the user chose not to be asked for this kind of action.
             confirmedAtStep = step;
@@ -493,7 +539,7 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             continue;
           }
           const summary =
-            d.action === 'guarded' ? describeGuardedAction(screen, target, d.category, d.recipient, action) : `${action} (in ${screen.pkg})`;
+            d.action === 'guarded' ? describeGuardedAction(screen, target, d.category, d.recipient, action, typedTexts) : `${action} (in ${screen.pkg})`;
           let answer: ConfirmationAnswer | undefined;
           try {
             answer = await waitOrStop(
@@ -575,8 +621,12 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             stepDetail = `${appName(pkg)} — refused: payment app`;
             return { result: { ok: false, error: 'BLOCKED_APP', message: PAYMENT_MESSAGE }, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' } };
           }
-          // SAFE-4 / SAFE-5: never open a blocked or switched-off app.
-          if (lists.blocked.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE } };
+          // SAFE-4 / SAFE-5: never open a blocked or switched-off app. QA round 1 (QA1-06): asking for a
+          // password manager or authenticator ends the task as refused, so the AI cannot report it "done".
+          if (lists.blocked.includes(pkg)) {
+            stepDetail = `${appName(pkg)} — refused: passwords / security codes`;
+            return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE }, end: { status: 'failed', summary: BLOCKED_APP_MESSAGE, error: 'BLOCKED_APP' } };
+          }
           if (lists.disabled.includes(pkg)) return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
           const refusal = opts.allowOpenFeedApps ? null : feedAppRefusal(pkg);
           if (refusal) return { result: blocked(refusal) };
@@ -601,6 +651,13 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             stepDetail += ' — refused: payment';
             return { result: blocked(PAYMENT_MESSAGE), end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_ACTION' } };
           }
+          // CMD-5 (pre-GO polish): the name the user gave matches several chats / contacts → ask, don't guess.
+          // Checked after the payment decision (money on screen ends the task first). Any answer resolves it.
+          const choices = ambiguousNameTap(screen.nodes, n, command, clarifications.map((c) => c.answer));
+          if (choices) {
+            stepDetail += ' — refused: several people match';
+            return { result: blocked(ambiguousNameMessage(choices)) };
+          }
           let note: string | undefined;
           if (d.action === 'guarded') {
             const key = elementKey(screen.pkg, n);
@@ -621,7 +678,7 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
               }
             }
             confirmedAtStep = -1; // one confirmed tap only
-            note = describeGuardedAction(screen, n, d.category, d.recipient, '');
+            note = describeGuardedAction(screen, n, d.category, d.recipient, '', typedTexts);
             const actionKey = doneKey(d.category, screen.pkg, d.recipient, elementLabel(n));
             if (doneBefore.has(actionKey)) {
               // CMD-5: already done before the user's answer to a question — never repeated by the continuation.
@@ -673,7 +730,10 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
             return { result: blocked(secret) };
           }
           // SAFE-1: no line breaks, so typing can never press "Enter to send".
-          return paymentEnd(await device.typeText(screen.sid, index, singleLine(str(call.args.text))));
+          const typedResult = await device.typeText(screen.sid, index, singleLine(str(call.args.text)));
+          // QA3-01: remember what the assistant typed, so the question can mark it.
+          if (typedResult.ok) typedTexts.push(singleLine(str(call.args.text)));
+          return paymentEnd(typedResult);
         }
         case 'scroll': {
           const index = num(call.args.index, -1);
@@ -700,7 +760,10 @@ async function runAgentInner(opts: RunOptions): Promise<TaskResult> {
         if (targets.some((p) => lists.payment.includes(p))) {
           return { result: { ok: false, error: 'BLOCKED_APP', message: PAYMENT_MESSAGE }, end: { status: 'failed', summary: PAYMENT_MESSAGE, error: 'BLOCKED_APP' } };
         }
-        if (targets.some((p) => lists.disabled.includes(p) || lists.blocked.includes(p))) {
+        if (targets.some((p) => lists.blocked.includes(p))) {
+          return { result: { ok: false, error: 'BLOCKED_APP', message: BLOCKED_APP_MESSAGE }, end: { status: 'failed', summary: BLOCKED_APP_MESSAGE, error: 'BLOCKED_APP' } };
+        }
+        if (targets.some((p) => lists.disabled.includes(p))) {
           return { result: { ok: false, error: 'BLOCKED_APP', message: DISABLED_APP_MESSAGE } };
         }
         stepDetail = built.describe;

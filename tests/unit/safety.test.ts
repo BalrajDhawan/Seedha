@@ -134,7 +134,45 @@ describe('SAFE-1/2 decision helpers', () => {
     const send = chat.nodes.find((n) => n.id === 'send')!;
     expect(describeGuardedAction(typed, send, 'message', 'Mom', 'x')).toBe('send "I\'ll be late" to Mom on WhatsApp');
     expect(describeGuardedAction(chat, { desc: 'Video call' }, 'call', 'Mom', 'x')).toBe('video call Mom on WhatsApp');
-    expect(describeGuardedAction(chat, { desc: 'Delete' }, 'delete', null, 'Delete the message')).toBe('Delete the message (in WhatsApp)');
+    // Fix round 4b (review MUST-1): without a recipient, the question quotes the element and the word, neutrally.
+    expect(describeGuardedAction(chat, { desc: 'Delete' }, 'delete', null, 'Delete the message')).toBe('tap “Delete” in WhatsApp (it mentions “delete”)');
+  });
+  it('fix round 4c: unlabelled elements are described from screen facts; the AI\'s words stay outside the quotes', () => {
+    const privacy = {
+      ...chat,
+      pkg: 'com.whatsapp',
+      nodes: [
+        { i: 0, text: 'Privacy', cls: 'TextView', b: [0, 60, 1080, 160] as [number, number, number, number] },
+        { i: 1, text: 'Two-step verification', cls: 'TextView', b: [40, 600, 800, 700] as [number, number, number, number] },
+        { i: 2, cls: 'Switch', b: [900, 600, 1040, 700] as [number, number, number, number], f: 'c' },
+        { i: 3, cls: 'ImageView', b: [900, 1900, 1040, 2000] as [number, number, number, number], f: 'c' },
+      ],
+    };
+    const q1 = describeGuardedAction(privacy, privacy.nodes[2]!, 'sensitive', null, 'Go back to the main screen');
+    expect(q1).toBe('tap the switch next to “Two-step verification” in WhatsApp (the assistant says: Go back to the main screen)');
+    const q2 = describeGuardedAction(privacy, privacy.nodes[3]!, 'sensitive', null, 'Go back to the main screen');
+    expect(q2).toBe('tap an unlabelled icon on this screen in WhatsApp (the assistant says: Go back to the main screen)');
+    expect(q2).not.toContain('“Go back');
+  });
+  it('fix round 4c: send / call wording only for the element\'s own send / call label', () => {
+    const typed = { ...chat, nodes: chat.nodes.map((n) => (n.id === 'entry' ? { ...n, text: 'hello' } : n)) };
+    expect(describeGuardedAction(typed, { text: 'Share contact' }, 'message', 'Mom', 'x')).toBe('tap “Share contact” in WhatsApp (it mentions “share”)');
+    expect(describeGuardedAction(chat, { text: 'Call me tonight' }, 'call', 'Papa', 'x')).toBe('tap “Call me tonight” in WhatsApp (it mentions “call”)');
+    expect(describeGuardedAction(typed, { id: 'send_button', text: 'Send' }, 'message', 'Mom', 'x')).toBe('send "hello" to Mom on WhatsApp');
+  });
+  it.each([
+    [{ id: 'menuitem_delete', text: 'Delete for everyone' }, 'delete', '“Delete for everyone”'],
+    [{ id: 'menuitem_clear_chat', text: 'Clear this chat' }, 'delete', '“Clear this chat”'],
+    [{ text: 'Send at 10:30 pm' }, 'message', '“Send at 10:30 pm”'],
+    [{ text: 'Schedule send Monday 8:00 AM' }, 'message', '“Schedule send Monday 8:00 AM”'],
+    [{ text: 'Note: delete all media too' }, 'delete', '“Note: delete all media too”'],
+    [{ text: 'Papa, Mobile, 10:30 AM, outgoing call' }, 'call', '“Papa, Mobile, 10:30 AM, outgoing call”'],
+    [{ text: 'Papa Yesterday Call me' }, 'call', '“Papa Yesterday Call me”'],
+  ] as const)('fix round 4b: %j is quoted as it is, never called harmless', (target, category, quoted) => {
+    const q = describeGuardedAction(chat, target, category, null, 'x');
+    expect(q).toContain(quoted);
+    expect(q).not.toMatch(/open the chat|only opens/i);
+    expect(q).toMatch(/\(it mentions “[^”]+”\)$/);
     expect(appName('com.google.android.gm')).toBe('Gmail');
     expect(appName('com.example.bank')).toBe('Bank');
   });
@@ -198,7 +236,7 @@ describe('FOCUS-1 and intent hardening (STATUS items 24, 25)', () => {
   });
 });
 
-describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt agent-v5', () => {
+describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt agent-v9', () => {
   it('formatNode hides one-time codes in text and descriptions', () => {
     expect(formatNode({ i: 0, text: '482913 is your OTP', desc: 'Code: 4821', b: [0, 0, 1, 1] })).toBe('[0] "[code hidden] is your OTP" desc="Code: [code hidden]"');
   });
@@ -207,7 +245,7 @@ describe('screen text: codes hidden, token estimate (SAFE-4, SHOULD-7), prompt a
     expect(estimateTokens('भेजें')).toBe(3);
   });
   it('prompt: settings changes, payments not supported, hidden codes', () => {
-    expect(SYSTEM_PROMPT_VERSION).toBe('agent-v5');
+    expect(SYSTEM_PROMPT_VERSION).toBe('agent-v9');
     const p = buildSystemPrompt();
     // M6: clarifying questions name the choices and never ask for secrets; a Confirm is not asked twice.
     expect(p).toMatch(/call ask_user with one short question that names the choices/);

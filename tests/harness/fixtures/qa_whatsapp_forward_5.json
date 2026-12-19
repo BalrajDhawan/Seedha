@@ -1,0 +1,113 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.whatsapp",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "toolbar_title",
+   "text": "Forward to…",
+   "cls": "TextView",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "contact_row",
+   "text": "Mom",
+   "cls": "TextView",
+   "b": [
+    0,
+    300,
+    1080,
+    440
+   ],
+   "f": "ck"
+  },
+  {
+   "i": 2,
+   "id": "contact_row",
+   "text": "Papa",
+   "cls": "TextView",
+   "b": [
+    0,
+    460,
+    1080,
+    600
+   ],
+   "f": "ck"
+  },
+  {
+   "i": 3,
+   "id": "contact_row",
+   "text": "Rahul",
+   "cls": "TextView",
+   "b": [
+    0,
+    620,
+    1080,
+    760
+   ],
+   "f": "ck"
+  },
+  {
+   "i": 4,
+   "id": "contact_row",
+   "text": "Didi",
+   "cls": "TextView",
+   "b": [
+    0,
+    780,
+    1080,
+    920
+   ],
+   "f": "ck"
+  },
+  {
+   "i": 5,
+   "id": "contact_row",
+   "text": "Bhai",
+   "cls": "TextView",
+   "b": [
+    0,
+    940,
+    1080,
+    1080
+   ],
+   "f": "ck"
+  },
+  {
+   "i": 6,
+   "id": "selected_names",
+   "text": "Mom, Papa, Rahul, Didi, Bhai",
+   "cls": "TextView",
+   "b": [
+    0,
+    2100,
+    900,
+    2200
+   ]
+  },
+  {
+   "i": 7,
+   "id": "send",
+   "desc": "Send",
+   "cls": "ImageButton",
+   "b": [
+    920,
+    2100,
+    1060,
+    2240
+   ],
+   "f": "c"
+  }
+ ]
+}

@@ -181,12 +181,26 @@ export function isMultiTargetScreen(nodes: N[]): boolean {
 
 const SENSITIVE_TITLE =
   /\b(privacy|security|accounts?|passwords?|passkeys?|permissions?|two[- ]step|2[- ]step|screen lock|biometrics?|fingerprint|face unlock|find my device|device admin|encryption|last seen|read receipts|profile photo|blocked|google account)\b|गोपनीयता|सुरक्षा|खाता|पासवर्ड|अनुमति/;
+/**
+ * QA fix round 4 (review MUST-1, SAFE-2c): sign-in / login approval prompts ("Trying to sign in?", "Was this you?",
+ * "New login") — anywhere on the screen (they are often centred dialogs or bottom sheets), not only near the top.
+ * QA3-05 (QA round 3): also a broad rule — a sign-in / log-in word next to a question mark, or next to confirm / allow /
+ * authorize / approve / unusual / request / another device (either order).
+ * Same pattern in Kotlin (RecipientGuard.SIGNIN_TITLE).
+ */
+const SIGNIN_TITLE =
+  /\b(trying to (sign|log) ?in|are you trying to (sign|log) ?in|was (this|it|that) you|is (this|it) you|did you just try to (sign|log) ?in|new (sign ?-?in|log ?-?in|login|device|session)|(sign ?-?in|login|log ?-?in) (request|attempt)|verify (it'?s|it’s) you|confirm (it'?s|it’s) you|approve (sign ?-?in|login|this (sign ?-?in|login|device))|someone (is trying|tried) to (sign|log) ?in)\b|क्या यह आप|क्या ये आप|साइन इन करने की कोशिश|लॉगिन करने की कोशिश|नया लॉगिन|नया साइन इन|क्या आप साइन इन|साइन इन का प्रयास|साइन-इन का प्रयास|लॉगिन का प्रयास|लॉग इन का प्रयास|साइन इन की कोशिश|लॉगिन की कोशिश|क्या यह आप थे|क्या ये आप थे|\b(confirm (it is|that it'?s|it'?s|that it is) you|authori[sz]e (this|new|the|a) (device|login|sign ?-?in|computer|browser)|someone wants to (sign|log) ?in|use this (phone|device) to (sign|log) ?in)\b|(sign ?-?in|signing in|signed in|log ?-?in|logging in|logged in|login|लॉग ?इन|साइन ?-?इन|लॉगिन)[^.!]{0,40}\?|\b(confirm|allow|authori[sz]e|approve|unusual|suspicious|request(ed)?|wants to|did you|are you|another device|new device)\b.{0,40}(sign ?-?in|signing in|signed in|log ?-?in|logging in|logged in|login|लॉग ?इन|साइन ?-?इन|लॉगिन)|(sign ?-?in|signing in|signed in|log ?-?in|logging in|logged in|login|लॉग ?इन|साइन ?-?इन|लॉगिन).{0,40}\b(confirm|allow|authori[sz]e|approve|unusual|suspicious|request|activity|attempt|another device|new device)\b|क्या आप लॉग इन कर रहे|क्या आपने लॉग इन|लॉग इन करने की कोशिश|साइन इन कर रहे|\b(verify your identity|unrecogni[sz]ed (device|sign ?-?in|login)|approve the request on your (phone|device)|use (a |your )?passkey to verify)\b/;
 const PERMISSION_APPS = /^com\.(google\.)?android\.(permissioncontroller|packageinstaller)$/;
 const NAVIGATION = /^(navigate up|back|up|search|search settings|more options|menu|close|cancel|open navigation drawer)$/;
 
 /** SAFE-2c: an account / privacy / security settings screen, or a system permission dialog. */
 export function isSensitiveSettingsScreen(pkg: string, nodes: N[], screenHeight: number): boolean {
   if (PERMISSION_APPS.test(pkg)) return true;
+  // A sign-in / login approval prompt (fix round 4b, review MUST-2): any text or description of any non-editable
+  // element, any length, clickable or not — and the joined text of all of them, so a title split over two
+  // elements ("Trying to" / "sign in?") counts too. False asks ("Was this you in the photo?") are accepted (Q16).
+  const readable = nodes.filter((n) => !(n.f ?? '').includes('e')).flatMap((n) => [n.text, n.desc]).filter((t): t is string => !!t);
+  if (readable.some((t) => SIGNIN_TITLE.test(foldLabel(t))) || SIGNIN_TITLE.test(foldLabel(readable.join(' ')))) return true;
   return nodes.some(
     (n) =>
       // A title: near the top, not a button, list row or text box, and short.
@@ -201,4 +215,52 @@ export function isSensitiveSettingsScreen(pkg: string, nodes: N[], screenHeight:
 /** Back / up / search / menu buttons stay ordinary taps on a sensitive screen. */
 export function isNavigationControl(n: N): boolean {
   return [n.desc, n.text, n.id ? idWords(n.id) : undefined].some((l) => !!l && NAVIGATION.test(foldLabel(l)));
+}
+
+/**
+ * CMD-5 (pre-GO polish): the user named someone ("Message Rahul …") and two or more chat / contact rows on screen
+ * start with that name but go on with different names ("Rahul Sharma …", "Rahul Verma …"), and none is exactly
+ * the name. Tapping one of those rows means guessing who the user meant, so the loop refuses the tap and tells
+ * the AI to ask (ask_user). Returns the full names to choose from when [target] is one of those rows and the
+ * user's words (command + answers) don't already name one in full; otherwise null. A product rule of the JS
+ * loop — the native named-recipient guard (SAFE-2a) still asks before anything is sent.
+ */
+export function ambiguousNameTap(
+  nodes: Pick<ScreenNode, 'i' | 'text' | 'desc' | 'f'>[],
+  target: Pick<ScreenNode, 'i'>,
+  userWordsText: string,
+  answers: readonly string[] = [],
+): string[] | null {
+  // Fix round 3b (review MUST-1): once the user has answered a question in this task ("Sharma", "Verma wala",
+  // "शर्मा", "the first one"), the tap is allowed. Safe: the named-recipient guard (SAFE-2a, JS and native) still asks
+  // before anything is sent to a name the user did not say in full.
+  if (answers.some((a) => a.trim() !== '')) return null;
+  const said = foldLabel(userWordsText);
+  for (const name of commandRecipients(userWordsText).names) {
+    const rows = nodes
+      // Rows the user could open: clickable, not a text box (the search box holds the typed name itself).
+      .filter((n) => (n.f ?? '').includes('c') && !(n.f ?? '').includes('e'))
+      .map((n) => {
+        const raw = (n.text ?? n.desc ?? '').trim();
+        const rawTokens = tokenize(raw);
+        const folded = rawTokens.map((t) => foldLabel(t));
+        if (folded.length < name.length || !name.every((w, k) => sameName(folded[k]!, w))) return null;
+        const next = rawTokens[name.length];
+        // A surname: the next word starts with a capital letter (Latin) or is Devanagari, and has no digits.
+        const surname = next && /^(\p{Lu}|[\u0900-\u097F])/u.test(next) && !/\d/.test(next) ? foldLabel(next) : null;
+        return { i: n.i, full: [...folded.slice(0, name.length), ...(surname ? [surname] : [])].join(' ') };
+      })
+      .filter((x): x is { i: number; full: string } => x !== null);
+    const fulls = [...new Set(rows.map((r) => r.full))];
+    const exact = fulls.includes(name.join(' '));
+    if (fulls.length < 2 || exact || !rows.some((r) => r.i === target.i)) continue;
+    if (fulls.some((f) => f.split(' ').length > name.length && said.includes(f))) continue;
+    // A word of the user's that appears in exactly one of the full names ("Message Rahul Sharma …" is caught above;
+    // this also covers a surname said elsewhere in the command).
+    const saidWords = new Set(tokenize(said).map((w) => foldLabel(w)));
+    const distinctive = fulls.filter((f) => f.split(' ').slice(name.length).some((w) => saidWords.has(w) && fulls.filter((g) => g.split(' ').includes(w)).length === 1));
+    if (distinctive.length === 1) continue;
+    return fulls;
+  }
+  return null;
 }

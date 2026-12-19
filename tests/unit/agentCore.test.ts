@@ -127,8 +127,9 @@ describe('guards (JS layer, M4)', () => {
     [{ text: 'Checkout' }, 'payment'],
     [{ text: 'भुगतान करें' }, 'payment'],
     [{ text: 'खरीदें' }, 'payment'],
-    [{ text: 'Papa Yesterday Call me' }, 'normal'],
-    [{ text: 'College friends Rahul: forward this to 10 people' }, 'normal'],
+    // QA2-05 (exception 7 removed, Q16 principle): a chat row whose preview has a guarded verb asks (accepted false ask).
+    [{ text: 'Papa Yesterday Call me' }, 'confirm'],
+    [{ text: 'College friends Rahul: forward this to 10 people' }, 'confirm'],
     [{ text: 'Calendar' }, 'normal'],
     [{ text: 'Sender settings' }, 'normal'],
     [{ text: 'Display', id: 'dashboard_tile' }, 'normal'],
@@ -288,10 +289,14 @@ describe('M4 round 2 (review MUST-1/2): payment and confirm labels', () => {
     expect(classifyTap(node)).toBe('confirm');
   });
 
+  it.each(['Papa Yesterday Call me', 'Papa · Yesterday · Call me when free', 'College friends Rahul: forward this to 10 people'])(
+    'QA2-05: chat rows with a guarded verb in the preview ask (exception 7 removed; accepted false ask): %s',
+    (text) => {
+      expect(classifyTap({ text })).toBe('confirm');
+    },
+  );
+
   it.each([
-    'Papa Yesterday Call me',
-    'Papa · Yesterday · Call me when free',
-    'College friends Rahul: forward this to 10 people',
     'Mom 10:30 See you soon',
     'Sender settings',
     'Calendar',

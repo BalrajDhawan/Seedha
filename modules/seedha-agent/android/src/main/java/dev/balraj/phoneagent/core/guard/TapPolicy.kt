@@ -50,7 +50,22 @@ object TapPolicy {
     val moneyOnScreen: Boolean = false,
     /** The task is a payment task, judged on the full command (the service passes AgentRuntime.paymentTask). */
     val paymentTask: Boolean = MoneyGuard.isPaymentCommand(command),
+    /** QA3-03: what is clicked (the element and its clickable parent, merged) has no text, description or id. */
+    val unlabelledTarget: Boolean = false,
   )
+
+  /** QA3-03: chat and mail apps — same list as CHAT_MAIL_APPS in src/agent/safety/decide.ts. */
+  val CHAT_MAIL_APPS: Set<String> = setOf(
+    "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thoughtcrime.securesms", "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.facebook.orca", "com.instagram.android", "com.google.android.gm", "com.microsoft.office.outlook", "com.Slack", "com.microsoft.teams", "com.snapchat.android", "com.discord", "jp.naver.line.android", "com.viber.voip", "com.google.android.apps.dynamite", "com.tencent.mm", "com.skype.raider", "com.imo.android.imoim", "com.truecaller", "com.jio.join", "com.kakao.talk", "org.telegram.messenger.web", "org.thunderdog.challegram",
+  )
+
+  private val ADDRESS_FIELD = Regex("^(to|cc|bcc|subject|recipients?)$")
+
+  /** Same as filledMessageBoxes in src/agent/safety/decide.ts. */
+  fun filledMessageBoxes(screen: List<CompactNode>): Int = screen.count { x ->
+    'e' in x.f && 'p' !in x.f && !x.text.isNullOrBlank() &&
+      !ADDRESS_FIELD.matches(TapClassifier.fold(x.id?.let(TapClassifier::idWords) ?: x.desc ?: ""))
+  }
 
   fun decide(i: Input): Decision {
     val p = i.policy
@@ -64,6 +79,12 @@ object TapPolicy {
     val cls = TapClassifier.worstOf(i.classes)
     if (cls.kind == TapClassifier.Kind.PAYMENT) return Decision.Block("BLOCKED_ACTION", PAYMENT_MESSAGE)
     var category: TapClassifier.Category? = cls.category
+    // QA3-03: an unlabelled tap in a chat / mail app or next to a non-empty text box could be an unlabelled Send.
+    if (category == null && i.unlabelledTarget &&
+      (i.pkg in CHAT_MAIL_APPS || i.screen.any { 'e' in it.f && 'p' !in it.f && !it.text.isNullOrBlank() })
+    ) {
+      category = TapClassifier.Category.SENSITIVE
+    }
     if (RecipientGuard.isSensitiveSettingsScreen(i.pkg, i.screen, i.screenHeight) && !i.isNavigation) {
       category = TapClassifier.Category.SENSITIVE
     }
@@ -77,7 +98,9 @@ object TapPolicy {
     } else {
       true
     }
-    val needsConfirm = p.level(category) == SafetyPolicy.Level.ASK || !named
+    // Same as decide.ts: a send with several filled message boxes always asks.
+    val unclearSend = category == TapClassifier.Category.MESSAGE && filledMessageBoxes(i.screen) > 1
+    val needsConfirm = p.level(category) == SafetyPolicy.Level.ASK || !named || unclearSend
     return when {
       i.grantMatches -> Decision.AllowWithGrant
       needsConfirm -> Decision.Block("BLOCKED_ACTION", "$CONFIRM_MARKER This needs the user's confirmation first.")

@@ -33,7 +33,7 @@ const result = (status: TaskResult['status'], summary: string): TaskResult => ({
   usage: { inputTokens: 0, outputTokens: 0 },
   aiCalls: [],
   durationMs: 1,
-  promptVersion: 'agent-v5',
+  promptVersion: 'agent-v9',
 });
 
 describe('voice settings (CMD-2/3/4), saved on the phone', () => {

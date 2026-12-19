@@ -118,3 +118,6 @@ One app has everything, so you can do all four checkpoints with it (it replaces 
 Not needed. `supabase start` could not download some images (blocked host `pkg-containers.githubusercontent.com`, Docker Hub rate limits); tests use a lighter setup. To enable it, add `pkg-containers.githubusercontent.com` to the allowed domains.
 
 ### 6. (Merged into item 9.)
+
+## Check the crypto app package names (QA round 2 fixes, QUESTIONS 35)
+On your phone, open the Play Store pages of **ZebPay** and **Mudrex**, tap Share → Copy link, and check the `id=` part: the app blocks `zebpay.Application` and `com.mudrex`. If either is different, tell Claude the right name (or add it in Settings → Safety → "Payment and banking (never opened)"; remote config `payment_apps` also works without an app update).

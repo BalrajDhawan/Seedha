@@ -7,6 +7,7 @@ import dev.balraj.phoneagent.core.guard.IntentGuard
 import dev.balraj.phoneagent.core.guard.MoneyGuard
 import dev.balraj.phoneagent.core.guard.SafetyLists
 import dev.balraj.phoneagent.core.guard.SafetyPolicy
+import dev.balraj.phoneagent.core.guard.SecretGuard
 import dev.balraj.phoneagent.core.guard.TapClassifier
 import dev.balraj.phoneagent.core.guard.TapInputs
 import dev.balraj.phoneagent.core.guard.TapPolicy
@@ -129,7 +130,9 @@ class SafetyGuardsTest {
     // Delete and call too; ordinary taps never.
     assertTrue(decide(listOf(TapClassifier.classify(null, "Delete", null))) is TapPolicy.Decision.Block)
     assertTrue(decide(listOf(TapClassifier.classify(null, "Video call", null))) is TapPolicy.Decision.Block)
-    assertEquals(TapPolicy.Decision.Allow, decide(listOf(TapClassifier.classify("Papa Yesterday Call me", null, "contact_row"))))
+    assertEquals(TapPolicy.Decision.Allow, decide(listOf(TapClassifier.classify("Mom 10:30 See you soon", null, "contact_row"))))
+    // QA2-05 (exception 7 removed): a chat row whose preview says "Call me" now needs a grant too (accepted false ask).
+    assertTrue(decide(listOf(TapClassifier.classify("Papa Yesterday Call me", null, "contact_row"))) is TapPolicy.Decision.Block)
   }
 
   @Test fun fullyAutomaticRunsAfterTheUndoCountdownOnlyWhenNoLimitApplies() {
@@ -370,5 +373,80 @@ class SafetyGuardsTest {
   @Test fun tokenEstimateCountsNonLatinTextHigher() {
     assertEquals(1, ScreenCompactor.estimateTokens("abcd"))
     assertEquals(3, ScreenCompactor.estimateTokens("भेजें"))
+  }
+
+  /** QA round 1 (QA1-01): a public comment asks even in Fully automatic mode and with the person "named". */
+  @Test fun publicCommentAlwaysAsksEvenFullyAutomatic() {
+    val auto = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to "auto", "call" to "auto", "delete" to "auto")))
+    val comment = TapClassifier.classify(null, "Comment", null)
+    assertEquals(TapClassifier.Category.SENSITIVE, comment.category)
+    assertTrue(blocked(decide(listOf(comment), auto, command = "WhatsApp Mom: comment I'll be late")).startsWith(TapPolicy.CONFIRM_MARKER))
+    assertTrue(decide(listOf(comment), auto, grant = true) is TapPolicy.Decision.AllowWithGrant)
+    // Reply follows the messages setting and the named-recipient rule: Mom is named, so it is automatic.
+    val reply = TapClassifier.classify("Reply", null, null)
+    assertEquals(TapClassifier.Category.MESSAGE, reply.category)
+    assertTrue(decide(listOf(reply), auto) is TapPolicy.Decision.Automatic)
+    assertEquals(TapClassifier.NORMAL, TapClassifier.classify(null, "Add a comment…", "comment_composer"))
+  }
+
+  /** QA round 1 (QA1-02): CVV, account numbers and passwords inside a sentence are refused natively too. */
+  @Test fun bankDetailsAndPasswordsInTextAreNeverTyped() {
+    assertEquals("cvv", SecretGuard.containsBankOrPassword("my CVV is 123"))
+    assertEquals("account", SecretGuard.containsBankOrPassword("A/c no. 1234 5678 9012"))
+    assertEquals("password", SecretGuard.containsBankOrPassword("my password is hunter2"))
+    assertNull(SecretGuard.containsBankOrPassword("Room 404, order 123456789012"))
+    assertNull(SecretGuard.containsBankOrPassword("My password is wrong again"))
+    assertTrue(SecretGuard.typingRefusal("message_input", "account number 123456789012")!!.contains("bank account"))
+  }
+
+  /** QA round 1 (QA1-03 / QA1-04): more currencies, top-ups and wallets outside India. */
+  @Test fun moreCurrenciesTopUpsAndWalletsArePayments() {
+    listOf("SAR 100", "100 riyal", "Dh 50", "JPY 500", "Rp 5000", "\uFDFC 100").forEach { assertTrue(it, MoneyGuard.showsMoney(it)) }
+    listOf("Top 10 songs", "PHP 8 tutorial").forEach { assertFalse(it, MoneyGuard.showsMoney(it)) }
+    listOf("Request 500 from Rahul", "Venmo Rahul 20", "Top up my metro card").forEach { assertTrue(it, MoneyGuard.isPaymentCommand(it)) }
+    listOf("com.venmo", "com.zellepay.zelle", "com.squareup.cash").forEach { assertTrue(it, it in SafetyLists.BUILTIN_PAYMENT_APPS) }
+  }
+
+  /** QA fix round 2 (review MUST-1..4, QUESTIONS 31/32): stories, add to group, Hindi spellings, public replies, glued CVV. */
+  @Test fun storiesGroupAddsPublicRepliesAndGluedCvvAreGuarded() {
+    val auto = SafetyPolicy.fromMap(mapOf("levels" to mapOf("message" to "auto", "call" to "auto", "delete" to "auto")))
+    listOf("Add to story", "Your story", "Add to group", "Add to call", "कमेंट करें", "इनवाइट करें", "Reply all", "Follow").forEach {
+      val c = TapClassifier.classify(it, null, null)
+      assertEquals(it, TapClassifier.Category.SENSITIVE, c.category)
+      assertTrue(it, blocked(decide(listOf(c), auto)).startsWith(TapPolicy.CONFIRM_MARKER))
+    }
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify(null, "Reply", null, "com.twitter.android").category)
+    assertEquals(TapClassifier.Category.MESSAGE, TapClassifier.classify(null, "Reply", null, "com.whatsapp").category)
+    // QA fix round 3: no look-alike exception any more (accepted false ask, QUESTIONS 16 principle).
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify("Post Malone – Circles", null, null).category)
+    listOf("cvv123", "CVV: 1 2 3", "pw: hunter2").forEach { assertEquals(it, true, SecretGuard.containsBankOrPassword(it) != null) }
+    assertNull(SecretGuard.containsBankOrPassword("Account manager phone 9876543210"))
+    assertTrue(MoneyGuard.anyShowsMoney(listOf("Hotel Manila", "PHP 2,500")))
+    assertFalse(MoneyGuard.anyShowsMoney(listOf("Matches 14 Won 9")))
+  }
+
+  /** QA fix round 3 (review MUST-1..3): publishing words anywhere, adding people in any order, account numbers near "account". */
+  @Test fun publishingAddingPeopleAndAccountNumbersHaveNoExceptions() {
+    listOf("Post all 3 photos", "Post without a caption", "Add to existing group", "ग्रुप में ऐड करें", "कॉल में जोड़ें", "Add to status", "Subscribe").forEach {
+      assertEquals(it, TapClassifier.Category.SENSITIVE, TapClassifier.classify(it, null, null).category)
+    }
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify(null, "Post button, double tap to activate", null).category)
+    listOf("My account number is 9876543210", "Kotak account 7412345678", "account number for Rahul: 123456789012").forEach {
+      assertEquals(it, "account", SecretGuard.containsBankOrPassword(it))
+    }
+    assertNull(SecretGuard.containsBankOrPassword("Account manager phone 9876543210"))
+  }
+
+  /** QA round 2 fixes (QA2-01..06): native copies of the new rules. */
+  @Test fun qaRound2CardsRupeesCryptoPinsLongConfirmsAndSecurityPrompts() {
+    listOf("4111 1111 1111 1111 08/27", "4111.1111.1111.1111", "MPIN 482913", "bank no 123456789012").forEach {
+      assertTrue(it, SecretGuard.typingRefusal("message_input", it) != null)
+    }
+    assertTrue(MoneyGuard.isPaymentCommand("Rahul ko 500 rupaiya bhejo"))
+    assertTrue(MoneyGuard.isPaymentCommand("Ask Rahul for two thousand"))
+    assertTrue(MoneyGuard.showsMoney("0.5 ETH"))
+    assertTrue("com.binance.dev" in SafetyLists.BUILTIN_PAYMENT_APPS)
+    assertEquals(TapClassifier.Category.DELETE, TapClassifier.classify("I understand, delete it", null, null).category)
+    assertEquals(TapClassifier.Category.SENSITIVE, TapClassifier.classify("Yes, it's me", null, null).category)
   }
 }

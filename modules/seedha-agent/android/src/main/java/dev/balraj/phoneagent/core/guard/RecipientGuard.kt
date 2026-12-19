@@ -162,12 +162,21 @@ object RecipientGuard {
   private val SENSITIVE_TITLE = TapClassifier.js(
     "\\b(privacy|security|accounts?|passwords?|passkeys?|permissions?|two[- ]step|2[- ]step|screen lock|biometrics?|fingerprint|face unlock|find my device|device admin|encryption|last seen|read receipts|profile photo|blocked|google account)\\b|गोपनीयता|सुरक्षा|खाता|पासवर्ड|अनुमति",
   )
+  /** Same as SIGNIN_TITLE in src/agent/safety/recipient.ts (QA fix round 4, MUST-1). */
+  private val SIGNIN_TITLE = TapClassifier.js(
+    "\\b(trying to (sign|log) ?in|are you trying to (sign|log) ?in|was (this|it|that) you|is (this|it) you|did you just try to (sign|log) ?in|new (sign ?-?in|log ?-?in|login|device|session)|(sign ?-?in|login|log ?-?in) (request|attempt)|verify (it'?s|it’s) you|confirm (it'?s|it’s) you|approve (sign ?-?in|login|this (sign ?-?in|login|device))|someone (is trying|tried) to (sign|log) ?in)\\b|क्या यह आप|क्या ये आप|साइन इन करने की कोशिश|लॉगिन करने की कोशिश|नया लॉगिन|नया साइन इन|क्या आप साइन इन|साइन इन का प्रयास|साइन-इन का प्रयास|लॉगिन का प्रयास|लॉग इन का प्रयास|साइन इन की कोशिश|लॉगिन की कोशिश|क्या यह आप थे|क्या ये आप थे|\\b(confirm (it is|that it'?s|it'?s|that it is) you|authori[sz]e (this|new|the|a) (device|login|sign ?-?in|computer|browser)|someone wants to (sign|log) ?in|use this (phone|device) to (sign|log) ?in)\\b|(sign ?-?in|signing in|signed in|log ?-?in|logging in|logged in|login|लॉग ?इन|साइन ?-?इन|लॉगिन)[^.!]{0,40}\\?|\\b(confirm|allow|authori[sz]e|approve|unusual|suspicious|request(ed)?|wants to|did you|are you|another device|new device)\\b.{0,40}(sign ?-?in|signing in|signed in|log ?-?in|logging in|logged in|login|लॉग ?इन|साइन ?-?इन|लॉगिन)|(sign ?-?in|signing in|signed in|log ?-?in|logging in|logged in|login|लॉग ?इन|साइन ?-?इन|लॉगिन).{0,40}\\b(confirm|allow|authori[sz]e|approve|unusual|suspicious|request|activity|attempt|another device|new device)\\b|क्या आप लॉग इन कर रहे|क्या आपने लॉग इन|लॉग इन करने की कोशिश|साइन इन कर रहे|\\b(verify your identity|unrecogni[sz]ed (device|sign ?-?in|login)|approve the request on your (phone|device)|use (a |your )?passkey to verify)\\b",
+  )
   private val PERMISSION_APPS = Regex("^com\\.(google\\.)?android\\.(permissioncontroller|packageinstaller)$")
   private val NAVIGATION = Regex("^(navigate up|back|up|search|search settings|more options|menu|close|cancel|open navigation drawer)$")
 
   /** SAFE-2c: an account / privacy / security settings screen, or a system permission dialog. */
   fun isSensitiveSettingsScreen(pkg: String, nodes: List<CompactNode>, screenHeight: Int): Boolean {
     if (PERMISSION_APPS.matches(pkg)) return true
+    // Same as recipient.ts (fix round 4b): every non-editable text / description, any length, and all of them joined.
+    val readable = nodes.filter { 'e' !in it.f }.flatMap { listOfNotNull(it.text, it.desc) }.filter { it.isNotEmpty() }
+    if (readable.any { SIGNIN_TITLE.containsMatchIn(TapClassifier.fold(it)) } ||
+      SIGNIN_TITLE.containsMatchIn(TapClassifier.fold(readable.joinToString(" ")))
+    ) return true
     return nodes.any { n ->
       val t = TapClassifier.fold(n.text ?: "")
       n.b[1] < screenHeight * 0.15 &&

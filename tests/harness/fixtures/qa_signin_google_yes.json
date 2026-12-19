@@ -1,0 +1,57 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "com.google.android.gms",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "text": "Are you trying to sign in?",
+   "cls": "TextView",
+   "b": [
+    60,
+    1700,
+    1020,
+    1780
+   ]
+  },
+  {
+   "i": 1,
+   "text": "Pixel 8 · Delhi",
+   "cls": "TextView",
+   "b": [
+    60,
+    1800,
+    1020,
+    1860
+   ]
+  },
+  {
+   "i": 2,
+   "text": "No",
+   "cls": "Button",
+   "b": [
+    60,
+    2100,
+    520,
+    2220
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "text": "Yes",
+   "cls": "Button",
+   "b": [
+    560,
+    2100,
+    1020,
+    2220
+   ],
+   "f": "c"
+  }
+ ]
+}

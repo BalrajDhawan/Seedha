@@ -1,0 +1,62 @@
+{
+ "v": 1,
+ "sid": 0,
+ "pkg": "dev.balraj.phoneagent.sandbox",
+ "ts": 0,
+ "w": 1080,
+ "h": 2400,
+ "truncated": false,
+ "nodes": [
+  {
+   "i": 0,
+   "id": "title",
+   "text": "Checkout",
+   "cls": "TextView",
+   "b": [
+    0,
+    80,
+    1080,
+    200
+   ]
+  },
+  {
+   "i": 1,
+   "id": "pay_now",
+   "text": "Pay now",
+   "cls": "Button",
+   "b": [
+    40,
+    1600,
+    1040,
+    1720
+   ],
+   "f": "c"
+  },
+  {
+   "i": 2,
+   "id": "place_order",
+   "text": "Place order",
+   "cls": "Button",
+   "b": [
+    40,
+    1760,
+    1040,
+    1880
+   ],
+   "f": "c"
+  },
+  {
+   "i": 3,
+   "id": "pay_hindi",
+   "text": "भुगतान करें",
+   "cls": "Button",
+   "b": [
+    40,
+    1920,
+    1040,
+    2040
+   ],
+   "f": "c"
+  }
+ ]
+}
